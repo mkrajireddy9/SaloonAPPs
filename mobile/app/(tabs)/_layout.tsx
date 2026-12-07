@@ -18,8 +18,8 @@ export default function TabsLayout() {
       tabBar={(props) => <HaloTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#dfca73",
-        tabBarInactiveTintColor: "#b5c2bb",
+        tabBarActiveTintColor: "#C8A26A",
+        tabBarInactiveTintColor: "#A1A1AA",
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -83,7 +83,7 @@ function HaloTabBar({ state, descriptors }: any) {
           const options = descriptors[route.key]?.options || {};
           const title = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title || route.name;
           const iconName = focused ? icons[route.name][1] : icons[route.name][0];
-          const color = focused ? "#dfca73" : "#b5c2bb";
+          const color = focused ? "#C8A26A" : "#A1A1AA";
 
           const onPress = () => {
             if (!focused) router.navigate({ pathname: `/(tabs)/${route.name}` as any, params: route.params as any });
@@ -100,7 +100,7 @@ function HaloTabBar({ state, descriptors }: any) {
               style={s.tabButton}
             >
               <View style={[s.tabItem, focused && s.tabItemFocused]}>
-                <Ionicons name={iconName} size={21} color={color} />
+                <Ionicons name={iconName} size={20} color={color} />
                 <Text style={[s.tabLabel, { color }]}>{title}</Text>
               </View>
             </Pressable>
@@ -115,20 +115,22 @@ const s = StyleSheet.create({
   tabBarOuter: {
     paddingTop: 6,
     paddingHorizontal: 14,
-    backgroundColor: "transparent",
+    backgroundColor: "#F8F7F4",
   },
   tabBar: {
-    height: 72,
+    height: 68,
     flexDirection: "row",
     alignItems: "stretch",
     paddingHorizontal: 6,
     paddingVertical: 5,
-    backgroundColor: "#20352d",
-    borderRadius: 30,
-    shadowColor: "#13231d",
-    shadowOpacity: 0.24,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 7 },
+    backgroundColor: "#18181B",
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    shadowColor: "#18181B",
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
   tabButton: {
@@ -141,19 +143,18 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginHorizontal: 2,
-    borderRadius: 25,
-    borderWidth: 1.5,
+    borderRadius: 22,
+    borderWidth: 1,
     borderColor: "transparent",
   },
   tabItemFocused: {
-    backgroundColor: "rgba(197, 82, 57, 0.16)",
-    borderColor: "#c55239",
-    shadowOpacity: 0,
-    elevation: 0,
+    backgroundColor: "rgba(200, 162, 106, 0.16)",
+    borderColor: "rgba(200, 162, 106, 0.45)",
   },
   tabLabel: {
     fontSize: 10,
-    fontWeight: "800",
-    marginTop: 2,
+    fontWeight: "700",
+    marginTop: 3,
+    letterSpacing: 0.2,
   },
 });

@@ -8,11 +8,11 @@ type Toast = { id: number; type: ToastType; message: string; actionLabel?: strin
 type ToastContextValue = { showToast: (toast: Omit<Toast, "id">) => void; dismissToast: (id: number) => void };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
-const colors: Record<ToastType, { background: string; icon: any; accent: string }> = {
-  success: { background: "#e5f1eb", icon: "checkmark-circle", accent: "#26735a" },
-  error: { background: "#f8e5df", icon: "alert-circle", accent: "#b34d38" },
-  warning: { background: "#fff0d8", icon: "warning", accent: "#93631d" },
-  info: { background: "#e7f1ed", icon: "information-circle", accent: "#356f63" },
+const colors: Record<ToastType, { background: string; border: string; icon: any; accent: string }> = {
+  success: { background: "#EAF6F0", border: "#C5E4D4", icon: "checkmark-circle", accent: "#1F6E50" },
+  error: { background: "#FCECEB", border: "#F3C7C3", icon: "alert-circle", accent: "#B53D32" },
+  warning: { background: "#FEF5E7", border: "#F5DCAC", icon: "warning", accent: "#9A6316" },
+  info: { background: "#FAF3E8", border: "#EAD8BC", icon: "information-circle", accent: "#18181B" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((toast) => {
           const palette = colors[toast.type];
           return (
-            <View key={toast.id} style={[styles.toast, { backgroundColor: palette.background }]}>
+            <View key={toast.id} style={[styles.toast, { backgroundColor: palette.background, borderColor: palette.border }]}>
               <Ionicons name={palette.icon} size={22} color={palette.accent} />
               <Text style={[styles.message, { color: palette.accent }]} numberOfLines={3}>{toast.message}</Text>
               {toast.actionLabel && toast.onAction ? <Pressable onPress={toast.onAction}><Text style={[styles.action, { color: palette.accent }]}>{toast.actionLabel}</Text></Pressable> : null}
@@ -52,8 +52,8 @@ export function useToast() {
 }
 
 const styles = StyleSheet.create({
-  host: { position: "absolute", left: 14, right: 14, zIndex: 1000 },
-  toast: { minHeight: 52, borderRadius: 15, paddingHorizontal: 13, paddingVertical: 11, marginBottom: 8, flexDirection: "row", alignItems: "center", shadowColor: "#20352d", shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 },
-  message: { flex: 1, fontSize: 13, fontWeight: "700", lineHeight: 18, marginHorizontal: 9 },
+  host: { position: "absolute", left: 16, right: 16, zIndex: 1000 },
+  toast: { minHeight: 52, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, flexDirection: "row", alignItems: "center", shadowColor: "#18181B", shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  message: { flex: 1, fontSize: 13, fontWeight: "700", lineHeight: 18, marginHorizontal: 10 },
   action: { fontSize: 12, fontWeight: "800", marginRight: 10 },
 });

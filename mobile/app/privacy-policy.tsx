@@ -9,18 +9,18 @@ export default function PrivacyPolicy() {
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
         <View style={s.nav}>
           <Pressable style={s.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={19} color="#20352d" />
+            <Ionicons name="arrow-back" size={19} color="#18181B" />
           </Pressable>
           <Text style={s.navLabel}>HALO LEGAL</Text>
         </View>
         <View style={s.hero}>
-          <View style={s.heroTop}><View style={s.heroIcon}><Ionicons name="shield-checkmark-outline" size={20} color="#dfca73" /></View><Text style={s.eyebrow}>YOUR TRUST</Text></View>
+          <View style={s.heroTop}><View style={s.heroIcon}><Ionicons name="shield-checkmark-outline" size={20} color="#C8A26A" /></View><Text style={s.eyebrow}>YOUR TRUST</Text></View>
           <Text style={s.title}>Privacy policy</Text>
           <Text style={s.subtitle}>
             A clear look at how Halo handles your information.
           </Text>
         </View>
-        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color="#4c947d" /><Text style={s.updated}>Updated 10 November 2026</Text></View>
+        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color="#9A743E" /><Text style={s.updated}>Updated 10 November 2026</Text></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Your privacy matters</Text>
           <Text style={s.body}>
@@ -47,85 +47,85 @@ export default function PrivacyPolicy() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
   content: { padding: 18, paddingBottom: 44 },
   nav: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 14,
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
+    borderColor: "#E6E3DC",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   navLabel: {
-    color: "#77817c",
-    fontWeight: "800",
+    color: "#71717A",
+    fontWeight: "700",
     letterSpacing: 1.4,
     fontSize: 10,
   },
   hero: {
-    backgroundColor: "#20352d",
+    backgroundColor: "#18181B",
     borderRadius: 24,
-    padding: 20,
+    padding: 22,
     marginBottom: 14,
   },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 9 },
-  heroIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: "rgba(223,202,115,0.16)", alignItems: "center", justifyContent: "center" },
+  heroIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(200,162,106,0.16)", alignItems: "center", justifyContent: "center" },
   eyebrow: {
-    color: "#a9c9ba",
+    color: "#C8A26A",
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "700",
     letterSpacing: 1.5,
   },
-  title: { color: "#fff", fontSize: 30, fontWeight: "800", marginTop: 14 },
-  subtitle: { color: "#c8d2cb", fontSize: 14, lineHeight: 21, marginTop: 8 },
-  updatedPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, backgroundColor: "#e7f1ed", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 12 },
+  title: { color: "#FAFAFA", fontSize: 28, fontWeight: "800", marginTop: 14 },
+  subtitle: { color: "#D4D4D8", fontSize: 14, lineHeight: 21, marginTop: 8 },
+  updatedPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginBottom: 14 },
   updated: {
-    color: "#4c947d",
-    fontSize: 10,
-    fontWeight: "800",
+    color: "#9A743E",
+    fontSize: 11,
+    fontWeight: "700",
   },
   card: {
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
-    borderRadius: 18,
+    borderColor: "#E6E3DC",
+    borderRadius: 20,
     padding: 18,
     marginBottom: 12,
-    shadowColor: "#20352d",
+    shadowColor: "#18181B",
     shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
   cardTitle: {
-    color: "#20352d",
-    fontSize: 19,
+    color: "#18181B",
+    fontSize: 18,
     fontWeight: "800",
     marginBottom: 8,
   },
-  sectionNumber: { width: 30, height: 30, borderRadius: 10, backgroundColor: "#fff1ed", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  sectionNumber: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginBottom: 10 },
   sectionNumberText: {
-    color: "#c55239",
-    fontSize: 10,
+    color: "#9A743E",
+    fontSize: 11,
     fontWeight: "800",
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
   },
   heading: {
-    color: "#20352d",
-    fontSize: 18,
+    color: "#18181B",
+    fontSize: 17,
     fontWeight: "800",
-    marginTop: 6,
-    marginBottom: 4,
+    marginTop: 4,
+    marginBottom: 6,
   },
-  body: { color: "#66756d", fontSize: 14, lineHeight: 22 },
+  body: { color: "#52525B", fontSize: 14, lineHeight: 22 },
   footer: {
-    color: "#9aa19c",
+    color: "#71717A",
     textAlign: "center",
     fontSize: 12,
     lineHeight: 18,

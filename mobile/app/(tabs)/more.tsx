@@ -28,5 +28,5 @@ export default function More() {
   );
 }
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
 });

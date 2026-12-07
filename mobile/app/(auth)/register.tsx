@@ -90,27 +90,30 @@ export default function Register() {
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          <Text style={s.eyebrow}>GET STARTED</Text>
-          <Text style={s.title}>
-            {role === "admin" ? "Request admin access" : "Create your guest account"}
-          </Text>
-          <Text style={s.copy}>
-            {role === "admin"
-              ? "Submit your salon details. The platform administrator must approve access before you can sign in."
-              : "Your appointments, preferences, and salon history in one calm place."}
-          </Text>
+          <View style={s.heroCard}>
+            <Text style={s.heroEyebrow}>GET STARTED</Text>
+            <Text style={s.title}>
+              {role === "admin" ? "Request admin access" : "Create your guest account"}
+            </Text>
+            <Text style={s.copy}>
+              {role === "admin"
+                ? "Submit your salon details. The platform administrator must approve access before you can sign in."
+                : "Your appointments, preferences, and salon history in one refined space."}
+            </Text>
+          </View>
+          <View style={s.formCard}>
           <View style={s.roles}>
             <Pressable
               style={[s.role, role === "user" && s.selected]}
               onPress={() => setRole("user")}
             >
-              <Text style={s.roleTitle}>Guest</Text>
+              <Text style={[s.roleTitle, role === "user" && s.roleTitleSelected]}>Guest</Text>
             </Pressable>
             <Pressable
               style={[s.role, role === "admin" && s.selected]}
               onPress={() => setRole("admin")}
             >
-              <Text style={s.roleTitle}>Admin</Text>
+              <Text style={[s.roleTitle, role === "admin" && s.roleTitleSelected]}>Admin</Text>
             </Pressable>
           </View>
           <Text style={s.label}>Full name</Text>
@@ -118,6 +121,7 @@ export default function Register() {
             value={name}
             onChangeText={setName}
             placeholder="Enter your full name"
+            placeholderTextColor="#A1A1AA"
             style={[s.input, submitted && !name.trim() && s.inputError]}
           />
           {role === "admin" ? (
@@ -127,6 +131,7 @@ export default function Register() {
                 value={salonName}
                 onChangeText={setSalonName}
                 placeholder="Enter your salon name"
+                placeholderTextColor="#A1A1AA"
                 style={[s.input, submitted && !salonName.trim() && s.inputError]}
               />
               <Text style={s.label}>Salon location</Text>
@@ -134,6 +139,7 @@ export default function Register() {
                 value={salonLocation}
                 onChangeText={setSalonLocation}
                 placeholder="Enter your salon location"
+                placeholderTextColor="#A1A1AA"
                 style={[s.input, submitted && !salonLocation.trim() && s.inputError]}
               />
             </>
@@ -143,6 +149,7 @@ export default function Register() {
             value={email}
             onChangeText={setEmail}
             placeholder="Enter your email address"
+            placeholderTextColor="#A1A1AA"
             autoCapitalize="none"
             keyboardType="email-address"
             style={[s.input, submitted && !email.trim() && s.inputError]}
@@ -153,6 +160,7 @@ export default function Register() {
               value={password}
               onChangeText={setPassword}
               placeholder="Create a password (8+ characters)"
+              placeholderTextColor="#A1A1AA"
               secureTextEntry={!showPassword}
               style={[s.input, s.passwordInput, submitted && password.length < 8 && s.inputError]}
             />
@@ -171,7 +179,7 @@ export default function Register() {
             onPress={() => void submit()}
           >
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color="#FAFAFA" />
             ) : (
               <Text style={s.primaryText}>
                 {role === "admin" ? "Request admin access" : "Create account"}
@@ -183,67 +191,89 @@ export default function Register() {
           <Link href="/(auth)/login" style={s.link}>
             Back to sign in
           </Link>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 24, paddingTop: 40 },
-  eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingTop: 20, paddingBottom: 40 },
+  heroCard: {
+    backgroundColor: "#18181B",
+    borderRadius: 24,
+    padding: 22,
+    marginBottom: 16,
   },
-  title: { color: "#20352d", fontSize: 30, fontWeight: "700", marginTop: 12 },
-  copy: { color: "#77817c", lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  heroEyebrow: {
+    color: "#C8A26A",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+  },
+  title: { color: "#FAFAFA", fontSize: 27, fontWeight: "800", letterSpacing: -0.4, marginTop: 8 },
+  copy: { color: "#D4D4D8", fontSize: 13, lineHeight: 20, marginTop: 8 },
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#E6E3DC",
+    padding: 20,
+    shadowColor: "#18181B",
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
   roles: { flexDirection: "row", gap: 10, marginBottom: 8 },
   role: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#d9d6ce",
-    borderRadius: 9,
+    borderColor: "#E6E3DC",
+    borderRadius: 12,
     padding: 12,
-    backgroundColor: "#fffdfa",
+    alignItems: "center",
+    backgroundColor: "#F8F7F4",
   },
-  selected: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
-  roleTitle: { color: "#20352d", fontWeight: "700" },
+  selected: { borderColor: "#18181B", backgroundColor: "#FAF3E8" },
+  roleTitle: { color: "#52525B", fontWeight: "700" },
+  roleTitleSelected: { color: "#18181B" },
   label: {
-    color: "#20352d",
+    color: "#18181B",
     fontWeight: "700",
     fontSize: 12,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: "#F8F7F4",
+    borderColor: "#E6E3DC",
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: 12,
     padding: 14,
-    color: "#20352d",
+    color: "#18181B",
+    fontSize: 14,
   },
-  inputError: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
+  inputError: { borderColor: "#B53D32", backgroundColor: "#FCECEB" },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 62 },
   passwordToggle: { position: "absolute", right: 12, padding: 6 },
-  passwordToggleText: { color: "#c55239", fontWeight: "700", fontSize: 12 },
+  passwordToggleText: { color: "#9A743E", fontWeight: "700", fontSize: 12 },
   primary: {
-    backgroundColor: "#c55239",
-    borderRadius: 9,
-    minHeight: 50,
+    backgroundColor: "#18181B",
+    borderRadius: 14,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 22,
   },
-  primaryText: { color: "#fff", fontWeight: "700" },
-  error: { color: "#c55239", textAlign: "center", marginTop: 12 },
-  success: { color: "#4c947d", textAlign: "center", marginTop: 12 },
+  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  error: { color: "#B53D32", textAlign: "center", marginTop: 12 },
+  success: { color: "#1F6E50", textAlign: "center", marginTop: 12 },
   link: {
-    color: "#c55239",
+    color: "#9A743E",
     textAlign: "center",
     marginTop: 18,
     fontWeight: "700",

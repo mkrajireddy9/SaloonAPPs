@@ -297,16 +297,18 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
         {showBack ? (
-          <Pressable onPress={() => router.back()}>
+          <Pressable onPress={() => router.back()} style={s.backRow}>
             <Text style={s.back}>‹ Back</Text>
           </Pressable>
         ) : null}
-        <Text style={s.eyebrow}>HALO STYLE STUDIO</Text>
-        <Text style={s.title}>Find your next look.</Text>
-        <Text style={s.copy}>
-          Get five salon-ready hairstyle ideas from one private photo, then see
-          one selected look on you.
-        </Text>
+        <View style={s.heroHeader}>
+          <Text style={s.eyebrow}>HALO STYLE STUDIO</Text>
+          <Text style={s.title}>Find your next look.</Text>
+          <Text style={s.copy}>
+            Get five salon-ready hairstyle ideas from one private photo, then see
+            one selected look on you.
+          </Text>
+        </View>
         {asset || resultSource ? (
           <Image
             source={{
@@ -317,9 +319,11 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
           />
         ) : (
           <View style={s.placeholder}>
-            <Text style={s.placeholderIcon}>✦</Text>
-            <Text style={s.cardTitle}>Your photo stays private</Text>
-            <Text style={s.muted}>
+            <View style={s.placeholderMark}>
+              <Text style={s.placeholderIcon}>✦</Text>
+            </View>
+            <Text style={s.placeholderTitle}>Your photo stays private</Text>
+            <Text style={s.placeholderCopy}>
               Use a clear front-facing photo with your face and hair visible.
             </Text>
           </View>
@@ -353,9 +357,9 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
                   style={s.consentSwitch}
                 value={consent}
                 onValueChange={setConsent}
-                  trackColor={{ false: "#d9d6ce", true: "#c55239" }}
-                  thumbColor={consent ? "#fffdfa" : "#77817c"}
-                  ios_backgroundColor="#d9d6ce"
+                  trackColor={{ false: "#E6E3DC", true: "#18181B" }}
+                  thumbColor={consent ? "#C8A26A" : "#71717A"}
+                  ios_backgroundColor="#E6E3DC"
               />
               <Text style={[s.muted, s.consentText]}>
                 I consent to photo processing for this session.
@@ -375,7 +379,7 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
         ) : null}
         {busy ? (
           <View style={s.loading}>
-            <ActivityIndicator color="#c55239" />
+            <ActivityIndicator color="#18181B" />
             <Text style={s.cardTitle}>{stage}</Text>
             <Text style={s.muted}>This may take a moment.</Text>
           </View>
@@ -476,112 +480,137 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 22, paddingBottom: 48 },
-  back: { color: "#c55239", fontSize: 16, marginBottom: 22 },
+  safe: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingBottom: 48 },
+  backRow: { alignSelf: "flex-start", marginBottom: 14 },
+  back: { color: "#18181B", fontSize: 15, fontWeight: "700" },
+  heroHeader: { marginBottom: 18 },
   eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "800",
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
     letterSpacing: 1.6,
   },
   title: {
-    color: "#20352d",
-    fontSize: 34,
-    lineHeight: 39,
+    color: "#18181B",
+    fontSize: 30,
+    lineHeight: 36,
     fontWeight: "800",
-    marginTop: 8,
+    letterSpacing: -0.5,
+    marginTop: 6,
   },
-  copy: { color: "#77817c", lineHeight: 21, marginTop: 10, marginBottom: 18 },
+  copy: { color: "#71717A", fontSize: 14, lineHeight: 20, marginTop: 8 },
   placeholder: {
     minHeight: 260,
-    borderRadius: 22,
-    backgroundColor: "#dceee8",
+    borderRadius: 24,
+    backgroundColor: "#18181B",
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
   },
-  placeholderIcon: { color: "#c55239", fontSize: 38, marginBottom: 10 },
+  placeholderMark: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    backgroundColor: "rgba(200,162,106,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(200,162,106,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  placeholderIcon: { color: "#C8A26A", fontSize: 28 },
+  placeholderTitle: { color: "#FAFAFA", fontSize: 18, fontWeight: "800" },
+  placeholderCopy: { color: "#D4D4D8", fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 6 },
   preview: {
     width: "100%",
-    height: 340,
-    borderRadius: 22,
-    backgroundColor: "#e4e1d9",
+    height: 350,
+    borderRadius: 24,
+    backgroundColor: "#EFECE6",
     resizeMode: "cover",
   },
-  cardTitle: { color: "#20352d", fontSize: 17, fontWeight: "800" },
-  muted: { color: "#77817c", lineHeight: 19, marginTop: 6 },
-  actions: { gap: 10 },
+  cardTitle: { color: "#18181B", fontSize: 16, fontWeight: "800" },
+  muted: { color: "#71717A", fontSize: 13, lineHeight: 19, marginTop: 6 },
+  actions: { gap: 10, marginTop: 6 },
   primary: {
-    backgroundColor: "#c55239",
-    minHeight: 48,
-    borderRadius: 10,
+    backgroundColor: "#18181B",
+    minHeight: 52,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
-    marginTop: 16,
+    marginTop: 14,
   },
-  primaryText: { color: "#fff", fontWeight: "800" },
+  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
   secondary: {
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#c55239",
-    minHeight: 48,
-    borderRadius: 10,
+    borderColor: "#E6E3DC",
+    minHeight: 50,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
     marginTop: 10,
   },
-  secondaryText: { color: "#c55239", fontWeight: "800" },
+  secondaryText: { color: "#18181B", fontWeight: "700", fontSize: 14 },
   consent: {
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
-    borderRadius: 16,
-    padding: 16,
+    borderColor: "#E6E3DC",
+    borderRadius: 20,
+    padding: 18,
     marginTop: 16,
   },
   consentRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: 10,
     marginTop: 16,
   },
   consentSwitch: { flexShrink: 0, marginTop: -4 },
   consentText: { flex: 1, lineHeight: 19, marginTop: 0 },
   link: {
-    color: "#c55239",
+    color: "#9A743E",
     fontWeight: "700",
     textAlign: "center",
     marginTop: 16,
   },
   disabled: { opacity: 0.45 },
-  loading: { alignItems: "center", padding: 24 },
+  loading: {
+    alignItems: "center",
+    padding: 24,
+    marginTop: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E6E3DC",
+  },
   sectionTitle: {
-    color: "#20352d",
-    fontSize: 24,
+    color: "#18181B",
+    fontSize: 22,
     fontWeight: "800",
-    marginTop: 26,
+    marginTop: 24,
   },
   recommendation: {
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
-    borderRadius: 16,
+    borderColor: "#E6E3DC",
+    borderRadius: 20,
     padding: 16,
     marginTop: 12,
   },
-  selected: { borderColor: "#c55239", borderWidth: 2 },
+  selected: { borderColor: "#18181B", borderWidth: 2, backgroundColor: "#FAF3E8" },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
-  badge: { color: "#4c947d", fontSize: 11, fontWeight: "700" },
-  reason: { color: "#20352d", lineHeight: 19, marginTop: 10 },
-  service: { color: "#c55239", fontWeight: "800", fontSize: 12, marginTop: 12 },
-  result: { marginTop: 4 },
-  delete: { color: "#c55239", textAlign: "center", marginTop: 18 },
-  error: { color: "#c55239", lineHeight: 20, marginTop: 16 },
+  badge: { color: "#9A743E", fontSize: 11, fontWeight: "700", backgroundColor: "#FAF3E8", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  reason: { color: "#18181B", lineHeight: 19, marginTop: 10, fontSize: 13 },
+  service: { color: "#9A743E", fontWeight: "800", fontSize: 12, marginTop: 12 },
+  result: { marginTop: 8 },
+  delete: { color: "#B53D32", textAlign: "center", marginTop: 18, fontWeight: "600" },
+  error: { color: "#B53D32", lineHeight: 20, marginTop: 16 },
 });

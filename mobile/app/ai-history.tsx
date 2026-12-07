@@ -45,7 +45,7 @@ export default function AiHistoryScreen() {
         <Text style={s.copy}>
           Your private hairstyle sessions and preview history.
         </Text>
-        {loading ? <ActivityIndicator color="#c55239" /> : null}
+        {loading ? <ActivityIndicator color="#18181B" /> : null}
         {error ? <Text style={s.error}>{error}</Text> : null}
         {!loading && !items.length ? (
           <View style={s.empty}>
@@ -92,46 +92,47 @@ export default function AiHistoryScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 22, paddingBottom: 48 },
-  back: { color: "#20352d", fontSize: 16, marginBottom: 22 },
+  safe: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingBottom: 48 },
+  back: { color: "#18181B", fontSize: 15, fontWeight: "700", marginBottom: 18 },
   eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "800",
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#20352d", fontSize: 32, fontWeight: "800", marginTop: 8 },
-  copy: { color: "#77817c", lineHeight: 20, marginTop: 8, marginBottom: 18 },
-  empty: { backgroundColor: "#fffdfa", borderRadius: 16, padding: 18 },
+  title: { color: "#18181B", fontSize: 29, fontWeight: "800", marginTop: 6 },
+  copy: { color: "#71717A", lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  empty: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 20, padding: 22 },
   card: {
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
-    borderRadius: 16,
-    padding: 16,
+    borderColor: "#E6E3DC",
+    borderRadius: 20,
+    padding: 18,
     marginTop: 12,
   },
-  cardTitle: { color: "#20352d", fontSize: 17, fontWeight: "800" },
-  muted: { color: "#77817c", lineHeight: 19, marginTop: 6 },
+  cardTitle: { color: "#18181B", fontSize: 17, fontWeight: "800" },
+  muted: { color: "#71717A", lineHeight: 19, marginTop: 6 },
   primary: {
-    backgroundColor: "#c55239",
-    minHeight: 46,
-    borderRadius: 10,
+    backgroundColor: "#18181B",
+    minHeight: 48,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 16,
   },
-  primaryText: { color: "#fff", fontWeight: "800" },
+  primaryText: { color: "#FAFAFA", fontWeight: "700" },
   secondary: {
     borderWidth: 1,
-    borderColor: "#c55239",
+    borderColor: "#E6E3DC",
+    backgroundColor: "#F8F7F4",
     minHeight: 44,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 12,
+    marginTop: 14,
   },
-  secondaryText: { color: "#c55239", fontWeight: "800" },
-  error: { color: "#c55239", marginTop: 16 },
+  secondaryText: { color: "#18181B", fontWeight: "700" },
+  error: { color: "#B53D32", marginTop: 16 },
 });

@@ -203,11 +203,11 @@ export default function SalonDetails() {
     <SafeAreaView style={s.safeArea}>
       <ScrollView style={s.screen} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <View style={s.hero}>
-          {galleryImages.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} nestedScrollEnabled>{galleryImages.map((uri, index) => <Pressable key={`${uri}-hero-${index}`} style={[s.galleryHeroSlide, { width: screenWidth }]} onPress={() => openGallery(index)}><Image source={{ uri, ...(uri.startsWith(API_URL) && accessToken ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) }} style={s.heroImage} resizeMode="cover" /></Pressable>)}</ScrollView> : heroSource ? <Image source={heroSource} style={s.heroImage} resizeMode="cover" /> : <View style={s.heroPlaceholder}><Ionicons name="sparkles-outline" size={42} color="#dfca73" /><Text style={s.heroPlaceholderText}>Halo salon</Text></View>}
+          {galleryImages.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} nestedScrollEnabled>{galleryImages.map((uri, index) => <Pressable key={`${uri}-hero-${index}`} style={[s.galleryHeroSlide, { width: screenWidth }]} onPress={() => openGallery(index)}><Image source={{ uri, ...(uri.startsWith(API_URL) && accessToken ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) }} style={s.heroImage} resizeMode="cover" /></Pressable>)}</ScrollView> : heroSource ? <Image source={heroSource} style={s.heroImage} resizeMode="cover" /> : <View style={s.heroPlaceholder}><Ionicons name="sparkles-outline" size={42} color="#C8A26A" /><Text style={s.heroPlaceholderText}>HALO SALON</Text></View>}
           <View style={s.heroShade} />
           <View style={s.heroTopBar}>
-            <Pressable style={s.roundButton} onPress={() => router.back()} accessibilityLabel="Back to salons"><Ionicons name="arrow-back" size={20} color="#20352d" /></Pressable>
-            <View style={s.heroActions}><Pressable style={s.roundButton} onPress={() => void toggleWishlist()} accessibilityRole="button" accessibilityLabel={wishlisted ? "Remove salon from wishlist" : "Save salon to wishlist"}><Ionicons name={wishlisted ? "heart" : "heart-outline"} size={20} color={wishlisted ? "#c55239" : "#20352d"} /></Pressable><Pressable style={s.roundButton} accessibilityLabel="Share salon"><Ionicons name="share-outline" size={19} color="#20352d" /></Pressable></View>
+            <Pressable style={s.roundButton} onPress={() => router.back()} accessibilityLabel="Back to salons"><Ionicons name="arrow-back" size={20} color="#18181B" /></Pressable>
+            <View style={s.heroActions}><Pressable style={s.roundButton} onPress={() => void toggleWishlist()} accessibilityRole="button" accessibilityLabel={wishlisted ? "Remove salon from wishlist" : "Save salon to wishlist"}><Ionicons name={wishlisted ? "heart" : "heart-outline"} size={20} color={wishlisted ? "#B53D32" : "#18181B"} /></Pressable><Pressable style={s.roundButton} accessibilityLabel="Share salon"><Ionicons name="share-outline" size={19} color="#18181B" /></Pressable></View>
           </View>
         </View>
 
@@ -215,7 +215,7 @@ export default function SalonDetails() {
 
         <Modal visible={galleryViewerVisible} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setGalleryViewerVisible(false)}>
           <View style={s.galleryViewer}>
-            <View style={s.galleryViewerTop}><Text style={s.galleryViewerCount}>{galleryViewerIndex + 1} / {galleryImages.length}</Text><Pressable style={s.galleryClose} onPress={() => setGalleryViewerVisible(false)} accessibilityLabel="Close image viewer"><Ionicons name="close" size={24} color="#fffdfa" /></Pressable></View>
+            <View style={s.galleryViewerTop}><Text style={s.galleryViewerCount}>{galleryViewerIndex + 1} / {galleryImages.length}</Text><Pressable style={s.galleryClose} onPress={() => setGalleryViewerVisible(false)} accessibilityLabel="Close image viewer"><Ionicons name="close" size={24} color="#FAFAFA" /></Pressable></View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: galleryViewerIndex * screenWidth, y: 0 }} onMomentumScrollEnd={(event) => setGalleryViewerIndex(Math.round(event.nativeEvent.contentOffset.x / screenWidth))}>
               {galleryImages.map((uri, index) => <View style={[s.galleryViewerSlide, { width: screenWidth, height: screenHeight - 120 }]} key={`${uri}-full-${index}`}><Image source={{ uri, ...(uri.startsWith(API_URL) && accessToken ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) }} style={s.galleryViewerImage} resizeMode="contain" /></View>)}
             </ScrollView>
@@ -223,14 +223,14 @@ export default function SalonDetails() {
         </Modal>
 
         <View style={s.profileCard}>
-          <View style={s.profileTitleRow}><View style={s.salonMark}><Text style={s.salonMarkText}>{salon.name.charAt(0).toUpperCase()}</Text></View><View style={s.profileCopy}><Text style={s.title} numberOfLines={2}>{salon.name}</Text><Text style={s.location}><Ionicons name="location-outline" size={14} color="#4c947d" /> {salon.location || "Location not set"}</Text></View></View>
-          <View style={s.profileMeta}><View style={s.metaItem}><Ionicons name="star" size={16} color="#dfca73" /><Text style={s.metaStrong}>{averageRating != null ? averageRating.toFixed(1) : "—"}</Text><Text style={s.metaMuted}>{reviews.length ? `(${reviews.length})` : "No reviews"}</Text></View>{parsedDistance != null ? <View style={s.metaItem}><Ionicons name="location-outline" size={15} color="#4c947d" /><Text style={s.metaMuted}>{parsedDistance.toFixed(1)} km away</Text></View> : null}{openStatus !== null ? <View style={[s.openPill, openStatus ? s.open : s.closed]}><Text style={[s.openText, openStatus ? s.openText : s.closedText]}>{openStatus ? "Open now" : "Closed now"}</Text></View> : null}</View>
-          {currentOffer ? <View style={s.offerPill}><Ionicons name="pricetag-outline" size={15} color="#c55239" /><Text style={s.offerPillText}>{currentOffer}</Text></View> : null}
-          <Pressable style={s.bookTopButton} onPress={() => openBooking()}><Text style={s.bookTopText}>Book appointment</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></Pressable>
+          <View style={s.profileTitleRow}><View style={s.salonMark}><Text style={s.salonMarkText}>{salon.name.charAt(0).toUpperCase()}</Text></View><View style={s.profileCopy}><Text style={s.title} numberOfLines={2}>{salon.name}</Text><Text style={s.location}><Ionicons name="location-outline" size={14} color="#9A743E" /> {salon.location || "Location not set"}</Text></View></View>
+          <View style={s.profileMeta}><View style={s.metaItem}><Ionicons name="star" size={16} color="#C8A26A" /><Text style={s.metaStrong}>{averageRating != null ? averageRating.toFixed(1) : "—"}</Text><Text style={s.metaMuted}>{reviews.length ? `(${reviews.length})` : "No reviews"}</Text></View>{parsedDistance != null ? <View style={s.metaItem}><Ionicons name="location-outline" size={15} color="#9A743E" /><Text style={s.metaMuted}>{parsedDistance.toFixed(1)} km away</Text></View> : null}{openStatus !== null ? <View style={[s.openPill, openStatus ? s.open : s.closed]}><Text style={openStatus ? s.openText : s.closedText}>{openStatus ? "Open now" : "Closed now"}</Text></View> : null}</View>
+          {currentOffer ? <View style={s.offerPill}><Ionicons name="pricetag-outline" size={15} color="#9A743E" /><Text style={s.offerPillText}>{currentOffer}</Text></View> : null}
+          <Pressable style={s.bookTopButton} onPress={() => openBooking()}><Text style={s.bookTopText}>Book appointment</Text><Ionicons name="arrow-forward" size={18} color="#C8A26A" /></Pressable>
           <View style={s.contactActions}>
-            <Pressable style={s.contactAction} onPress={() => void openSalonAction("call")}><Ionicons name="call-outline" size={18} color="#26735a" /><Text style={s.contactActionText}>Call</Text></Pressable>
-            <Pressable style={s.contactAction} onPress={() => void openSalonAction("message")}><Ionicons name="chatbubble-ellipses-outline" size={18} color="#26735a" /><Text style={s.contactActionText}>Message</Text></Pressable>
-            <Pressable style={s.contactAction} onPress={() => void openSalonAction("directions")}><Ionicons name="navigate-outline" size={18} color="#26735a" /><Text style={s.contactActionText}>Directions</Text></Pressable>
+            <Pressable style={s.contactAction} onPress={() => void openSalonAction("call")}><Ionicons name="call-outline" size={17} color="#18181B" /><Text style={s.contactActionText}>Call</Text></Pressable>
+            <Pressable style={s.contactAction} onPress={() => void openSalonAction("message")}><Ionicons name="chatbubble-ellipses-outline" size={17} color="#18181B" /><Text style={s.contactActionText}>Message</Text></Pressable>
+            <Pressable style={s.contactAction} onPress={() => void openSalonAction("directions")}><Ionicons name="navigate-outline" size={17} color="#18181B" /><Text style={s.contactActionText}>Directions</Text></Pressable>
           </View>
         </View>
 
@@ -238,21 +238,21 @@ export default function SalonDetails() {
 
         {activeTab === "services" ? (
           <View style={s.sectionCard}>
-            <View style={s.sectionHeading}><View><Text style={s.sectionEyebrow}>WHAT THIS SALON OFFERS</Text><Text style={s.sectionTitle}>Popular services</Text></View><Ionicons name="sparkles-outline" size={22} color="#c55239" /></View>
+            <View style={s.sectionHeading}><View><Text style={s.sectionEyebrow}>WHAT THIS SALON OFFERS</Text><Text style={s.sectionTitle}>Popular services</Text></View><Ionicons name="sparkles-outline" size={21} color="#9A743E" /></View>
             {details.length ? <>
-              <View style={s.serviceSearch}><Ionicons name="search-outline" size={18} color="#77817c" /><TextInput value={serviceQuery} onChangeText={setServiceQuery} placeholder="Search services..." placeholderTextColor="#9aa39e" style={s.serviceSearchInput} /></View>
+              <View style={s.serviceSearch}><Ionicons name="search-outline" size={18} color="#71717A" /><TextInput value={serviceQuery} onChangeText={setServiceQuery} placeholder="Search services..." placeholderTextColor="#A1A1AA" style={s.serviceSearchInput} /></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.serviceFilters}>{categories.map((category) => <Pressable key={category} style={[s.serviceFilter, serviceCategoryFilter === category && s.serviceFilterActive]} onPress={() => setServiceCategoryFilter(category)}><Text style={[s.serviceFilterText, serviceCategoryFilter === category && s.serviceFilterTextActive]}>{category}</Text></Pressable>)}</ScrollView>
               <View style={s.serviceSortHeader}><Text style={s.filterCaption}>Sort services</Text><Text style={s.filterHint}>{filteredDetails.length} available</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.serviceSorts}>{([['recommended', 'Recommended'], ['price-low', 'Price: low'], ['price-high', 'Price: high'], ['duration', 'Shortest']] as [ServiceSort, string][]).map(([value, label]) => <Pressable key={value} style={[s.serviceSort, serviceSort === value && s.serviceSortActive]} onPress={() => setServiceSort(value)}><Text style={[s.serviceSortText, serviceSort === value && s.serviceSortTextActive]}>{label}</Text></Pressable>)}</ScrollView>
               {filteredDetails.length ? filteredDetails.map((item, index) => <ServiceRow key={`${item.name}-${index}`} item={item} accessToken={accessToken} onBook={() => openBooking(item.name)} />) : <Text style={s.muted}>No services match your search.</Text>}
-            </> : salon.services?.length ? salon.services.map((item) => <View style={s.simpleService} key={item}><View style={s.serviceIcon}><Ionicons name="cut-outline" size={18} color="#4c947d" /></View><Text style={s.serviceName}>{item}</Text><Text style={s.priceMuted}>Price on request</Text></View>) : <Text style={s.muted}>This salon has not published its services yet.</Text>}
-            {products.length ? <><Text style={[s.sectionEyebrow, s.subsectionEyebrow]}>PRODUCTS USED</Text>{products.map((item, index) => <View style={s.productRow} key={`${item.name}-${index}`}><View style={s.productIcon}><Ionicons name="leaf-outline" size={18} color="#4c947d" /></View><View style={s.productCopy}><Text style={s.serviceName}>{item.name}</Text>{item.description ? <Text style={s.muted}>{item.description}</Text> : null}</View></View>)}</> : null}
+            </> : salon.services?.length ? salon.services.map((item) => <View style={s.simpleService} key={item}><View style={s.serviceIcon}><Ionicons name="cut-outline" size={18} color="#9A743E" /></View><Text style={s.serviceName}>{item}</Text><Text style={s.priceMuted}>Price on request</Text></View>) : <Text style={s.muted}>This salon has not published its services yet.</Text>}
+            {products.length ? <><Text style={[s.sectionEyebrow, s.subsectionEyebrow]}>PRODUCTS USED</Text>{products.map((item, index) => <View style={s.productRow} key={`${item.name}-${index}`}><View style={s.productIcon}><Ionicons name="leaf-outline" size={18} color="#9A743E" /></View><View style={s.productCopy}><Text style={s.serviceName}>{item.name}</Text>{item.description ? <Text style={s.muted}>{item.description}</Text> : null}</View></View>)}</> : null}
           </View>
         ) : null}
 
         {activeTab === "reviews" ? <View style={s.sectionCard}><View style={s.reviewSummary}><Text style={s.reviewScore}>{averageRating != null ? averageRating.toFixed(1) : "—"}</Text><View><Text style={s.stars}>{averageRating != null ? "★".repeat(Math.round(averageRating)) : "☆☆☆☆☆"}</Text><Text style={s.muted}>{reviews.length ? `${reviews.length} guest reviews` : "No reviews yet"}</Text></View></View>{reviews.length ? reviews.map((review) => <View style={s.reviewRow} key={review.id}><View style={s.reviewTopline}><Text style={s.serviceName}>{review.guestName || "Guest"}</Text><Text style={s.starsSmall}>{"★".repeat(Number(review.rating || 0))}</Text></View>{review.comment ? <Text style={s.muted}>{review.comment}</Text> : null}</View>) : <Text style={s.muted}>Reviews will appear here after guests share their experience.</Text>}</View> : null}
 
-        {activeTab === "about" ? <View style={s.sectionCard}><Text style={s.sectionEyebrow}>THE SALON</Text><Text style={s.sectionTitle}>About {salon.name}</Text><InfoRow icon="location-outline" label={salon.location || "Location not set"} /><InfoRow icon="time-outline" label={salon.openingHours ? `${salon.openingHours.open} – ${salon.openingHours.close}` : "Opening hours not published"} /><InfoRow icon="people-outline" label={salon.stylists.length ? `${salon.stylists.length} stylist${salon.stylists.length === 1 ? "" : "s"} available` : "Stylist details not published"} />{salon.branches?.length ? <><Text style={[s.sectionEyebrow, s.subsectionEyebrow]}>BRANCHES</Text>{salon.branches.map((item) => <View style={s.branchRow} key={item.id}><Ionicons name="storefront-outline" size={18} color="#4c947d" /><View style={s.productCopy}><Text style={s.serviceName}>{item.name}</Text><Text style={s.muted}>{item.location}</Text></View></View>)}</> : null}</View> : null}
+        {activeTab === "about" ? <View style={s.sectionCard}><Text style={s.sectionEyebrow}>THE SALON</Text><Text style={s.sectionTitle}>About {salon.name}</Text><InfoRow icon="location-outline" label={salon.location || "Location not set"} /><InfoRow icon="time-outline" label={salon.openingHours ? `${salon.openingHours.open} – ${salon.openingHours.close}` : "Opening hours not published"} /><InfoRow icon="people-outline" label={salon.stylists.length ? `${salon.stylists.length} stylist${salon.stylists.length === 1 ? "" : "s"} available` : "Stylist details not published"} />{salon.branches?.length ? <><Text style={[s.sectionEyebrow, s.subsectionEyebrow]}>BRANCHES</Text>{salon.branches.map((item) => <View style={s.branchRow} key={item.id}><Ionicons name="storefront-outline" size={18} color="#9A743E" /><View style={s.productCopy}><Text style={s.serviceName}>{item.name}</Text><Text style={s.muted}>{item.location}</Text></View></View>)}</> : null}</View> : null}
 
       </ScrollView>
     </SafeAreaView>
@@ -263,128 +263,128 @@ function ServiceRow({ item, accessToken, onBook }: { item: ServiceDetail; access
   const price = item.discountPrice ?? item.price;
   const imageUri = toMediaUrl(item.imageUrl);
   const imageSource = imageUri ? { uri: imageUri, ...(imageUri.startsWith(API_URL) && accessToken ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) } : undefined;
-  return <Pressable style={s.serviceRow} onPress={onBook}>{imageSource ? <Image source={imageSource} style={s.serviceImage} /> : <View style={s.serviceIcon}><Ionicons name="cut-outline" size={18} color="#4c947d" /></View>}<View style={s.serviceCopy}><Text style={s.serviceName}>{item.name}</Text><Text style={s.muted}>{item.durationMinutes || 60} minutes{item.category ? ` · ${item.category}` : ""}</Text>{item.offerText ? <Text style={s.offerText}>{item.offerText}</Text> : null}</View><View style={s.servicePrice}><Text style={s.price}>{price != null ? `₹${price.toLocaleString("en-IN")}` : "On request"}</Text><View style={s.serviceArrow}><Ionicons name="arrow-forward" size={14} color="#fffdfa" /></View></View></Pressable>;
+  return <Pressable style={s.serviceRow} onPress={onBook}>{imageSource ? <Image source={imageSource} style={s.serviceImage} /> : <View style={s.serviceIcon}><Ionicons name="cut-outline" size={18} color="#9A743E" /></View>}<View style={s.serviceCopy}><Text style={s.serviceName}>{item.name}</Text><Text style={s.muted}>{item.durationMinutes || 60} minutes{item.category ? ` · ${item.category}` : ""}</Text>{item.offerText ? <Text style={s.offerText}>{item.offerText}</Text> : null}</View><View style={s.servicePrice}><Text style={s.price}>{price != null ? `₹${price.toLocaleString("en-IN")}` : "On request"}</Text><View style={s.serviceArrow}><Ionicons name="arrow-forward" size={14} color="#C8A26A" /></View></View></Pressable>;
 }
 
 function InfoRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  return <View style={s.infoRow}><Ionicons name={icon} size={19} color="#4c947d" /><Text style={s.infoText}>{label}</Text></View>;
+  return <View style={s.infoRow}><Ionicons name={icon} size={19} color="#9A743E" /><Text style={s.infoText}>{label}</Text></View>;
 }
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
   content: { paddingBottom: 46 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#f7f5f0", padding: 24 },
-  hero: { height: 245, position: "relative", backgroundColor: "#20352d" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F7F4", padding: 24 },
+  hero: { height: 260, position: "relative", backgroundColor: "#18181B" },
   heroImage: { width: "100%", height: "100%" },
   galleryHeroSlide: { height: "100%" },
-  heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#20352d" },
-  heroPlaceholderText: { color: "#fffdfa", fontSize: 12, fontWeight: "800", marginTop: 8, letterSpacing: 1 },
-  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(32,53,45,0.24)" },
+  heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#18181B" },
+  heroPlaceholderText: { color: "#FAFAFA", fontSize: 12, fontWeight: "700", marginTop: 8, letterSpacing: 1.4 },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(24,24,27,0.28)" },
   heroTopBar: { position: "absolute", top: 14, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
-  galleryRow: { gap: 10, paddingHorizontal: 14, paddingTop: 10 },
-  galleryImage: { width: 112, height: 82, borderRadius: 14, backgroundColor: "#e7f1ed" },
-  galleryViewer: { flex: 1, backgroundColor: "#15231e" },
+  galleryRow: { gap: 10, paddingHorizontal: 16, paddingTop: 12 },
+  galleryImage: { width: 112, height: 82, borderRadius: 14, backgroundColor: "#EFECE6" },
+  galleryViewer: { flex: 1, backgroundColor: "#18181B" },
   galleryViewerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 52, paddingHorizontal: 18, paddingBottom: 10 },
-  galleryViewerCount: { color: "#fffdfa", fontSize: 13, fontWeight: "800" },
-  galleryClose: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,250,0.18)" },
+  galleryViewerCount: { color: "#FAFAFA", fontSize: 13, fontWeight: "700" },
+  galleryClose: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)" },
   galleryViewerSlide: { alignItems: "center", justifyContent: "center" },
   galleryViewerImage: { width: "100%", height: "100%" },
   heroActions: { flexDirection: "row", gap: 8 },
-  roundButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,250,0.94)", alignItems: "center", justifyContent: "center" },
-  profileCard: { marginTop: -24, marginHorizontal: 14, padding: 16, backgroundColor: "#fffdfa", borderRadius: 20, borderWidth: 1, borderColor: "#e1ddd4", shadowColor: "#20352d", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  profileTitleRow: { flexDirection: "row", alignItems: "center", gap: 11 },
-  salonMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#20352d", alignItems: "center", justifyContent: "center" },
-  salonMarkText: { color: "#dfca73", fontSize: 24, fontWeight: "800" },
+  roundButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center" },
+  profileCard: { marginTop: -26, marginHorizontal: 16, padding: 18, backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, borderColor: "#E6E3DC", shadowColor: "#18181B", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  profileTitleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  salonMark: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#18181B", alignItems: "center", justifyContent: "center" },
+  salonMarkText: { color: "#C8A26A", fontSize: 22, fontWeight: "800" },
   profileCopy: { flex: 1 },
-  title: { color: "#20352d", fontSize: 22, lineHeight: 27, fontWeight: "800" },
-  location: { color: "#77817c", fontSize: 12, marginTop: 5 },
+  title: { color: "#18181B", fontSize: 22, lineHeight: 27, fontWeight: "800", letterSpacing: -0.3 },
+  location: { color: "#71717A", fontSize: 12, marginTop: 4 },
   profileMeta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14 },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  metaStrong: { color: "#20352d", fontSize: 13, fontWeight: "800" },
-  metaMuted: { color: "#77817c", fontSize: 11 },
-  offerPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, backgroundColor: "#fff1eb", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, marginTop: 12 },
-  offerPillText: { color: "#c55239", fontSize: 11, fontWeight: "800" },
-  openPill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
-  open: { backgroundColor: "#e5f5ec" },
-  closed: { backgroundColor: "#fbe9e4" },
-  openText: { color: "#287b5c", fontSize: 10, fontWeight: "800" },
-  closedText: { color: "#a74e3d", fontSize: 10, fontWeight: "800" },
-  bookTopButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#c55239", borderRadius: 14, minHeight: 48, marginTop: 15 },
-  bookTopText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  metaStrong: { color: "#18181B", fontSize: 13, fontWeight: "800" },
+  metaMuted: { color: "#71717A", fontSize: 12 },
+  offerPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginTop: 12 },
+  offerPillText: { color: "#9A743E", fontSize: 11, fontWeight: "700" },
+  openPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  open: { backgroundColor: "#EAF6F0" },
+  closed: { backgroundColor: "#FCECEB" },
+  openText: { color: "#1F6E50", fontSize: 11, fontWeight: "700" },
+  closedText: { color: "#B53D32", fontSize: 11, fontWeight: "700" },
+  bookTopButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#18181B", borderRadius: 14, minHeight: 50, marginTop: 16 },
+  bookTopText: { color: "#FAFAFA", fontSize: 14, fontWeight: "700" },
   contactActions: { flexDirection: "row", gap: 8, marginTop: 10 },
-  contactAction: { flex: 1, minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "#e7f1ed", borderRadius: 12, borderWidth: 1, borderColor: "#cfe0d7" },
-  contactActionText: { color: "#26735a", fontSize: 11, fontWeight: "800" },
-  tabs: { flexDirection: "row", marginTop: 18, marginHorizontal: 14, borderBottomWidth: 1, borderBottomColor: "#e1ddd4" },
+  contactAction: { flex: 1, minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#F8F7F4", borderRadius: 12, borderWidth: 1, borderColor: "#E6E3DC" },
+  contactActionText: { color: "#18181B", fontSize: 12, fontWeight: "700" },
+  tabs: { flexDirection: "row", marginTop: 18, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: "#E6E3DC" },
   tab: { flex: 1, alignItems: "center", paddingVertical: 13, borderBottomWidth: 2, borderBottomColor: "transparent" },
-  tabActive: { borderBottomColor: "#c55239" },
-  tabText: { color: "#77817c", fontSize: 12, fontWeight: "800" },
-  tabTextActive: { color: "#c55239" },
-  sectionCard: { backgroundColor: "#fffdfa", marginHorizontal: 14, marginTop: 16, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: "#e1ddd4" },
+  tabActive: { borderBottomColor: "#18181B" },
+  tabText: { color: "#71717A", fontSize: 13, fontWeight: "700" },
+  tabTextActive: { color: "#18181B" },
+  sectionCard: { backgroundColor: "#FFFFFF", marginHorizontal: 16, marginTop: 16, padding: 18, borderRadius: 20, borderWidth: 1, borderColor: "#E6E3DC", shadowColor: "#18181B", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   sectionHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  sectionEyebrow: { color: "#91b3a3", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
-  sectionTitle: { color: "#20352d", fontSize: 19, fontWeight: "800", marginTop: 4 },
+  sectionEyebrow: { color: "#9A743E", fontSize: 10, fontWeight: "700", letterSpacing: 1.3 },
+  sectionTitle: { color: "#18181B", fontSize: 19, fontWeight: "800", marginTop: 3 },
   subsectionEyebrow: { marginTop: 18, marginBottom: 6 },
-  serviceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderTopWidth: 1, borderTopColor: "#eeeae2" },
-  serviceSearch: { flexDirection: "row", alignItems: "center", minHeight: 46, backgroundColor: "#f7f5f0", borderWidth: 1, borderColor: "#e1ddd4", borderRadius: 13, paddingHorizontal: 12, marginBottom: 10 },
-  serviceSearchInput: { flex: 1, color: "#20352d", fontSize: 12, paddingHorizontal: 8 },
-  serviceFilters: { gap: 8, paddingBottom: 9 },
-  serviceFilter: { borderWidth: 1, borderColor: "#d9d6ce", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fffdfa" },
-  serviceFilterActive: { backgroundColor: "#20352d", borderColor: "#20352d" },
-  serviceFilterText: { color: "#58665f", fontSize: 10, fontWeight: "800" },
-  serviceFilterTextActive: { color: "#fffdfa" },
-  serviceSortHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 3, marginBottom: 7 },
-  filterCaption: { color: "#20352d", fontSize: 11, fontWeight: "900" },
-  filterHint: { color: "#91b3a3", fontSize: 10, fontWeight: "700" },
+  serviceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderTopWidth: 1, borderTopColor: "#F0EDE7" },
+  serviceSearch: { flexDirection: "row", alignItems: "center", minHeight: 46, backgroundColor: "#F8F7F4", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 13, paddingHorizontal: 12, marginBottom: 10 },
+  serviceSearchInput: { flex: 1, color: "#18181B", fontSize: 13, paddingHorizontal: 8 },
+  serviceFilters: { gap: 8, paddingBottom: 10 },
+  serviceFilter: { borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: "#FFFFFF" },
+  serviceFilterActive: { backgroundColor: "#18181B", borderColor: "#18181B" },
+  serviceFilterText: { color: "#52525B", fontSize: 11, fontWeight: "700" },
+  serviceFilterTextActive: { color: "#FAFAFA" },
+  serviceSortHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 8 },
+  filterCaption: { color: "#18181B", fontSize: 12, fontWeight: "700" },
+  filterHint: { color: "#71717A", fontSize: 11, fontWeight: "600" },
   serviceSorts: { gap: 8, paddingBottom: 12 },
-  serviceSort: { borderWidth: 1, borderColor: "#d9e7df", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 15, backgroundColor: "#f3f8f5" },
-  serviceSortActive: { backgroundColor: "#fff1eb", borderColor: "#e8b7a9" },
-  serviceSortText: { color: "#4c947d", fontSize: 10, fontWeight: "800" },
-  serviceSortTextActive: { color: "#c55239" },
-  serviceImage: { width: 48, height: 48, borderRadius: 13, backgroundColor: "#edf6f1", marginRight: 10 },
-  serviceIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#edf6f1", alignItems: "center", justifyContent: "center", marginRight: 10 },
+  serviceSort: { borderWidth: 1, borderColor: "#E6E3DC", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#F8F7F4" },
+  serviceSortActive: { backgroundColor: "#FAF3E8", borderColor: "#C8A26A" },
+  serviceSortText: { color: "#52525B", fontSize: 11, fontWeight: "700" },
+  serviceSortTextActive: { color: "#18181B" },
+  serviceImage: { width: 50, height: 50, borderRadius: 14, backgroundColor: "#EFECE6", marginRight: 12 },
+  serviceIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 12 },
   serviceCopy: { flex: 1 },
-  serviceName: { color: "#20352d", fontSize: 13, fontWeight: "800" },
-  muted: { color: "#77817c", fontSize: 11, lineHeight: 17, marginTop: 4 },
-  servicePrice: { alignItems: "flex-end", gap: 4, marginLeft: 8 },
-  serviceArrow: { width: 27, height: 27, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#c55239" },
-  price: { color: "#c55239", fontSize: 13, fontWeight: "900" },
-  priceMuted: { color: "#77817c", fontSize: 10 },
-  offerText: { color: "#c55239", fontSize: 10, fontWeight: "800", marginTop: 4 },
-  simpleService: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderTopColor: "#eeeae2" },
-  productRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderTopColor: "#eeeae2" },
-  productIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#edf6f1", alignItems: "center", justifyContent: "center", marginRight: 10 },
+  serviceName: { color: "#18181B", fontSize: 14, fontWeight: "700" },
+  muted: { color: "#71717A", fontSize: 12, lineHeight: 17, marginTop: 3 },
+  servicePrice: { alignItems: "flex-end", gap: 5, marginLeft: 8 },
+  serviceArrow: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#18181B" },
+  price: { color: "#18181B", fontSize: 14, fontWeight: "800" },
+  priceMuted: { color: "#71717A", fontSize: 11 },
+  offerText: { color: "#9A743E", fontSize: 11, fontWeight: "700", marginTop: 4 },
+  simpleService: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderTopWidth: 1, borderTopColor: "#F0EDE7" },
+  productRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderTopWidth: 1, borderTopColor: "#F0EDE7" },
+  productIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 10 },
   productCopy: { flex: 1 },
-  reviewSummary: { flexDirection: "row", alignItems: "center", gap: 13, paddingBottom: 13 },
-  reviewScore: { color: "#20352d", fontSize: 36, fontWeight: "900" },
-  stars: { color: "#dfca73", fontSize: 18, letterSpacing: 2 },
-  starsSmall: { color: "#dfca73", fontSize: 12, letterSpacing: 1 },
-  reviewRow: { borderTopWidth: 1, borderTopColor: "#eeeae2", paddingVertical: 12 },
+  reviewSummary: { flexDirection: "row", alignItems: "center", gap: 14, paddingBottom: 14 },
+  reviewScore: { color: "#18181B", fontSize: 36, fontWeight: "800" },
+  stars: { color: "#C8A26A", fontSize: 18, letterSpacing: 2 },
+  starsSmall: { color: "#C8A26A", fontSize: 13, letterSpacing: 1 },
+  reviewRow: { borderTopWidth: 1, borderTopColor: "#F0EDE7", paddingVertical: 13 },
   reviewTopline: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  infoRow: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#eeeae2", paddingVertical: 13 },
-  infoText: { flex: 1, color: "#20352d", fontSize: 13, fontWeight: "700" },
-  branchRow: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#eeeae2", paddingVertical: 11 },
-  bookingCard: { backgroundColor: "#20352d", marginHorizontal: 14, marginTop: 18, padding: 16, borderRadius: 20 },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#F0EDE7", paddingVertical: 13 },
+  infoText: { flex: 1, color: "#18181B", fontSize: 13, fontWeight: "600" },
+  branchRow: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#F0EDE7", paddingVertical: 12 },
+  bookingCard: { backgroundColor: "#18181B", marginHorizontal: 16, marginTop: 18, padding: 16, borderRadius: 20 },
   bookingHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
-  bookingIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#c55239", alignItems: "center", justifyContent: "center" },
-  label: { color: "#dfca73", fontWeight: "800", fontSize: 11, marginTop: 17, marginBottom: 7 },
-  dropdown: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fffdfa", borderColor: "#d9d6ce", borderWidth: 1, borderRadius: 12, paddingHorizontal: 13 },
-  dropdownMenu: { backgroundColor: "#fffdfa", borderColor: "#d9d6ce", borderWidth: 1, borderRadius: 12, marginTop: 6, overflow: "hidden" },
-  dropdownOption: { paddingHorizontal: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#eeeae2" },
-  choiceText: { color: "#20352d", fontWeight: "700", fontSize: 13 },
-  input: { backgroundColor: "#fffdfa", borderColor: "#d9d6ce", borderWidth: 1, borderRadius: 12, padding: 13, color: "#20352d" },
+  bookingIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#C8A26A", alignItems: "center", justifyContent: "center" },
+  label: { color: "#C8A26A", fontWeight: "700", fontSize: 11, marginTop: 17, marginBottom: 7 },
+  dropdown: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 12, paddingHorizontal: 13 },
+  dropdownMenu: { backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 12, marginTop: 6, overflow: "hidden" },
+  dropdownOption: { paddingHorizontal: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#F0EDE7" },
+  choiceText: { color: "#18181B", fontWeight: "700", fontSize: 13 },
+  input: { backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 12, padding: 13, color: "#18181B" },
   multiline: { minHeight: 88, textAlignVertical: "top" },
   timeChoices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  timeChoice: { minWidth: 92, alignItems: "center", backgroundColor: "#fffdfa", borderColor: "#d9d6ce", borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 10 },
-  selected: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
+  timeChoice: { minWidth: 92, alignItems: "center", backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 10 },
+  selected: { borderColor: "#18181B", backgroundColor: "#FAF3E8" },
   couponChoices: { gap: 8 },
-  couponChoice: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fffdfa", borderColor: "#d9d6ce", borderWidth: 1, borderRadius: 11, padding: 12 },
+  couponChoice: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 11, padding: 12 },
   couponCopy: { flex: 1 },
-  couponApplied: { color: "#4c947d", fontWeight: "800", marginLeft: 8 },
-  couponNote: { color: "#c8d9d1", fontSize: 11, lineHeight: 17, marginTop: 8 },
-  primary: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#c55239", borderRadius: 13, minHeight: 52, marginTop: 22 },
-  primaryText: { color: "#fff", fontWeight: "800", fontSize: 14 },
-  success: { color: "#9cddb9", marginTop: 14, textAlign: "center", fontWeight: "700" },
-  error: { color: "#c55239", marginTop: 14, textAlign: "center" },
-  back: { color: "#c55239", fontWeight: "700", marginTop: 14 },
+  couponApplied: { color: "#1F6E50", fontWeight: "800", marginLeft: 8 },
+  couponNote: { color: "#D4D4D8", fontSize: 11, lineHeight: 17, marginTop: 8 },
+  primary: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#18181B", borderRadius: 13, minHeight: 52, marginTop: 22 },
+  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  success: { color: "#1F6E50", marginTop: 14, textAlign: "center", fontWeight: "700" },
+  error: { color: "#B53D32", marginTop: 14, textAlign: "center" },
+  back: { color: "#9A743E", fontWeight: "700", marginTop: 14 },
 });

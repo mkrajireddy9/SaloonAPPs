@@ -25,37 +25,46 @@ export default function VerifyEmail() {
   return (
     <SafeAreaView style={s.safeArea}>
       <View style={s.screen}>
-        <Text style={s.eyebrow}>ACCOUNT SECURITY</Text>
-        <Text style={s.title}>Email verification</Text>
-        <Text style={s.message}>{message}</Text>
-        <Pressable
-          style={s.primary}
-          onPress={() => router.replace("/(auth)/login")}
-        >
-          <Text style={s.primaryText}>Back to sign in</Text>
-        </Pressable>
+        <View style={s.card}>
+          <Text style={s.eyebrow}>ACCOUNT SECURITY</Text>
+          <Text style={s.title}>Email verification</Text>
+          <Text style={s.message}>{message}</Text>
+          <Pressable
+            style={s.primary}
+            onPress={() => router.replace("/(auth)/login")}
+          >
+            <Text style={s.primaryText}>Back to sign in</Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0", padding: 24, paddingTop: 40 },
-  eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4", padding: 18, paddingTop: 28 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#E6E3DC",
+    padding: 22,
   },
-  title: { color: "#20352d", fontSize: 30, fontWeight: "700", marginTop: 12 },
-  message: { color: "#77817c", lineHeight: 22, marginTop: 20 },
+  eyebrow: {
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+  },
+  title: { color: "#18181B", fontSize: 27, fontWeight: "800", marginTop: 10 },
+  message: { color: "#71717A", lineHeight: 22, marginTop: 14 },
   primary: {
-    backgroundColor: "#c55239",
-    borderRadius: 9,
-    minHeight: 50,
+    backgroundColor: "#18181B",
+    borderRadius: 14,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: 22,
   },
-  primaryText: { color: "#fff", fontWeight: "700" },
+  primaryText: { color: "#FAFAFA", fontWeight: "700" },
 });

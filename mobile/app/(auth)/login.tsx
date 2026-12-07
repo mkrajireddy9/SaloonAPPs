@@ -26,7 +26,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export default function Login() {
   const { showToast } = useToast();
-  const [role, setRole] = useState<"user" | "admin">("user");
+  const [role, setRole] = useState<"user" | "admin" | "platform_admin">("user");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState(__DEV__ ? "test@example.com" : "");
   const [password, setPassword] = useState(__DEV__ ? "test" : "");
@@ -91,7 +91,7 @@ export default function Login() {
     }
     void completeGoogleLogin(credential);
   }, [googleResponse]);
-  const selectRole = (nextRole: "user" | "admin") => {
+  const selectRole = (nextRole: "user" | "admin" | "platform_admin") => {
     setRole(nextRole);
     setOtpSent(false);
     setOtp("");
@@ -182,7 +182,7 @@ export default function Login() {
     if ((role === "user" ? !/^\d{10}$/.test(phone) : !email.trim()) || (role === "user" ? (otpSent ? !/^\d{4,10}$/.test(otp) : false) : !password)) {
       const message = role === "user"
         ? otpSent ? "Enter the SMS code." : "Enter your 10-digit mobile number."
-        : "Enter your email and password.";
+        : role === "platform_admin" ? "Enter the platform admin email and password." : "Enter your admin email and password.";
       showToast({ type: "warning", message });
       return;
     }
@@ -219,7 +219,7 @@ export default function Login() {
         body: JSON.stringify({
           ...(role === "user" ? { phone: indiaPhone } : { email: email.trim() }),
           ...(role === "user" ? { code: otp } : { password, role }),
-          ...(role === "admin" ? { role } : {}),
+          ...(role !== "user" ? { role } : {}),
           tenantCode: role === "admin" ? tenantCode.trim() : undefined,
         }),
       });
@@ -262,12 +262,12 @@ export default function Login() {
             </Text>
           </Animated.View>
           <Animated.View style={[s.formSurface, { opacity: formOpacity, transform: [{ translateY: formOffset }] }]}>
-          <Text style={s.eyebrow}>{role === "user" ? "WELCOME TO HALO" : "SALON TEAM"}</Text>
-          <Text style={s.title}>{role === "user" ? "Welcome to halo" : "Admin sign in"}</Text>
+          <Text style={s.eyebrow}>{role === "user" ? "WELCOME TO HALO" : role === "platform_admin" ? "PLATFORM OPERATIONS" : "SALON TEAM"}</Text>
+          <Text style={s.title}>{role === "user" ? "Welcome to halo" : role === "platform_admin" ? "Platform admin sign in" : "Admin sign in"}</Text>
           <Text style={s.copy}>
             {role === "user"
               ? "Choose a salon, request a visit, and keep your hair story close."
-              : "Manage your salon, appointments, and customer relationships."}
+              : role === "platform_admin" ? "Manage salons, platform access, and workspace approvals." : "Manage your salon, appointments, and customer relationships."}
           </Text>
           {role === "admin" && (
             <>
@@ -321,21 +321,21 @@ export default function Login() {
             onPressOut={() => Animated.spring(buttonScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 5 }).start()}
             onPress={() => void submit()}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{otpSent ? "Verify code" : "Send login code"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
+            {busy ? <ActivityIndicator color="#FAFAFA" /> : <><Text style={s.primaryText}>{otpSent ? "Verify code" : "Send login code"}</Text><Ionicons name="arrow-forward" size={18} color="#C8A26A" /></>}
           </AnimatedPressable> : (
             <>
-              {!tenantCode.trim() ? (
+              {role === "admin" && !tenantCode.trim() ? (
                 <View style={s.adminHint}>
-                  <Ionicons name="key-outline" size={18} color="#4c947d" />
+                  <Ionicons name="key-outline" size={18} color="#9A743E" />
                   <Text style={s.adminHintText}>Enter your salon tenant code to unlock admin sign in.</Text>
                 </View>
               ) : (
                 <Animated.View style={{ opacity: formOpacity }}>
-                  <Text style={s.label}>Admin email</Text>
+                  <Text style={s.label}>{role === "platform_admin" ? "Platform admin email" : "Admin email"}</Text>
                   <TextInput
                     value={email}
                     onChangeText={setEmail}
-                    placeholder="Enter your admin email"
+                    placeholder={role === "platform_admin" ? "Enter your platform email" : "Enter your admin email"}
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="email-address"
@@ -353,11 +353,11 @@ export default function Login() {
                       style={[s.input, s.passwordInput, submitted && !password && s.inputError]}
                     />
                     <Pressable style={s.passwordToggle} onPress={() => setShowPassword((value) => !value)}>
-                      <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={19} color="#c55239" />
+                      <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={19} color="#9A743E" />
                     </Pressable>
                   </View>
                   <Pressable disabled={busy} style={s.primary} onPress={() => void submit()}>
-                    {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>Sign in as admin</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
+                    {busy ? <ActivityIndicator color="#FAFAFA" /> : <><Text style={s.primaryText}>{role === "platform_admin" ? "Open platform workspace" : "Sign in as admin"}</Text><Ionicons name="arrow-forward" size={18} color="#C8A26A" /></>}
                   </Pressable>
                 </Animated.View>
               )}
@@ -367,17 +367,35 @@ export default function Login() {
             <>
               <Text style={s.helperText}>New customers can sign in with their mobile number.</Text>
               <Pressable style={s.roleSwitch} onPress={() => selectRole("admin")}>
-                <View style={s.roleSwitchIcon}><Ionicons name="storefront-outline" size={18} color="#c55239" /></View>
+                <View style={s.roleSwitchIcon}><Ionicons name="storefront-outline" size={18} color="#9A743E" /></View>
                 <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Salon team</Text><Text style={s.roleSwitchDescription}>Sign in to manage your salon</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
+                <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
+              </Pressable>
+              <Pressable style={s.platformSwitch} onPress={() => selectRole("platform_admin")}>
+                <View style={s.platformSwitchIcon}><Ionicons name="shield-checkmark-outline" size={18} color="#C8A26A" /></View>
+                <View style={s.roleSwitchCopy}><Text style={s.platformSwitchTitle}>Platform admin</Text><Text style={s.platformSwitchDescription}>Restricted Halo operations workspace</Text></View>
+                <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
               </Pressable>
             </>
-          ) : (
+          ) : role === "admin" ? (
             <Pressable style={s.roleSwitch} onPress={() => selectRole("user")}>
-              <View style={s.roleSwitchIcon}><Ionicons name="person-outline" size={18} color="#c55239" /></View>
+              <View style={s.roleSwitchIcon}><Ionicons name="person-outline" size={18} color="#9A743E" /></View>
               <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Customer sign in</Text><Text style={s.roleSwitchDescription}>Book and manage salon visits</Text></View>
-              <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
+              <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
             </Pressable>
+          ) : (
+            <>
+              <Pressable style={s.roleSwitch} onPress={() => selectRole("user")}>
+                <View style={s.roleSwitchIcon}><Ionicons name="person-outline" size={18} color="#9A743E" /></View>
+                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Customer sign in</Text><Text style={s.roleSwitchDescription}>Book and manage salon visits</Text></View>
+                <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
+              </Pressable>
+              <Pressable style={s.roleSwitch} onPress={() => selectRole("admin")}>
+                <View style={s.roleSwitchIcon}><Ionicons name="storefront-outline" size={18} color="#9A743E" /></View>
+                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Salon team sign in</Text><Text style={s.roleSwitchDescription}>Manage one salon workspace</Text></View>
+                <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
+              </Pressable>
+            </>
           )}
           </Animated.View>
         </ScrollView>
@@ -390,7 +408,7 @@ export default function Login() {
           <View style={s.modalBackdrop}>
             <View style={s.locationCard}>
               <View style={s.locationIcon}>
-                <Ionicons name="location" size={24} color="#fffdfa" />
+                <Ionicons name="location" size={24} color="#C8A26A" />
               </View>
               <Text style={s.locationEyebrow}>NEARBY SALONS</Text>
               <Text style={s.locationTitle}>{locationPrompt?.title}</Text>
@@ -401,7 +419,7 @@ export default function Login() {
                 if (action === "request") void requestLocationAccess();
                 else void Linking.openSettings();
               }}>
-                <Ionicons name={locationPrompt?.action === "request" ? "location-outline" : "settings-outline"} size={17} color="#fffdfa" />
+                <Ionicons name={locationPrompt?.action === "request" ? "location-outline" : "settings-outline"} size={17} color="#FAFAFA" />
                 <Text style={s.locationPrimaryText}>{locationPrompt?.action === "request" ? "Allow location" : "Open Settings"}</Text>
               </Pressable>
               <Pressable style={s.locationSecondary} onPress={() => setLocationPrompt(null)}>
@@ -415,137 +433,152 @@ export default function Login() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 18, paddingBottom: 34 },
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingBottom: 36 },
   hero: {
-    backgroundColor: "#20352d",
+    backgroundColor: "#18181B",
     borderRadius: 26,
-    padding: 22,
-    minHeight: 225,
+    padding: 24,
+    minHeight: 220,
     justifyContent: "space-between",
     marginBottom: 16,
+    shadowColor: "#18181B",
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
   mark: {
-    color: "#dfca73",
-    borderWidth: 1,
-    borderColor: "#dfca73",
-    borderRadius: 20,
+    color: "#C8A26A",
+    borderWidth: 1.5,
+    borderColor: "#C8A26A",
+    borderRadius: 14,
     width: 42,
     height: 42,
     textAlign: "center",
     paddingTop: 5,
-    fontSize: 26,
-  },
-  brand: { color: "#f7f5f0", fontSize: 22 },
-  heroTitle: { color: "#f7f5f0", fontSize: 30, lineHeight: 36 },
-  eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
+    fontSize: 24,
     fontWeight: "700",
-    letterSpacing: 1.5,
   },
-  formSurface: { backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#e5e1d8", borderRadius: 24, padding: 20, shadowColor: "#20352d", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
-  title: { color: "#20352d", fontSize: 28, fontWeight: "800", marginTop: 8 },
-  copy: { color: "#77817c", lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  brand: { color: "#FAFAFA", fontSize: 18, fontWeight: "700", letterSpacing: 1.2, marginTop: 12 },
+  heroTitle: { color: "#FAFAFA", fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.6, marginTop: 8 },
+  eyebrow: {
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+  },
+  formSurface: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 24, padding: 20, shadowColor: "#18181B", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  title: { color: "#18181B", fontSize: 26, fontWeight: "800", letterSpacing: -0.4, marginTop: 6 },
+  copy: { color: "#71717A", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 18 },
   roles: { flexDirection: "row", gap: 10, marginTop: 4, marginBottom: 8 },
   role: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#d9d6ce",
-    borderRadius: 13,
+    borderColor: "#E6E3DC",
+    borderRadius: 14,
     padding: 12,
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
   },
-  selected: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
-  roleTitle: { color: "#20352d", fontWeight: "700" },
-  roleCopy: { color: "#77817c", fontSize: 10, marginTop: 4 },
+  selected: { borderColor: "#18181B", backgroundColor: "#FAF3E8" },
+  roleTitle: { color: "#18181B", fontWeight: "700" },
+  roleCopy: { color: "#71717A", fontSize: 11, marginTop: 4 },
   label: {
-    color: "#20352d",
+    color: "#18181B",
     fontWeight: "700",
     fontSize: 12,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: "#F8F7F4",
+    borderColor: "#E6E3DC",
     borderWidth: 1,
-    borderRadius: 13,
+    borderRadius: 14,
     padding: 14,
-    color: "#20352d",
+    color: "#18181B",
+    fontSize: 14,
   },
   phoneRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: "#F8F7F4",
+    borderColor: "#E6E3DC",
     borderWidth: 1,
-    borderRadius: 15,
+    borderRadius: 14,
   },
   countryCode: {
-    color: "#20352d",
+    color: "#18181B",
     fontWeight: "700",
     paddingLeft: 14,
   },
   phoneInput: {
     flex: 1,
     padding: 14,
-    color: "#20352d",
+    color: "#18181B",
+    fontSize: 14,
   },
-  inputError: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
+  inputError: { borderColor: "#B53D32", backgroundColor: "#FCECEB" },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 62 },
   passwordToggle: { position: "absolute", right: 12, padding: 6 },
-  passwordToggleText: { color: "#c55239", fontWeight: "700", fontSize: 12 },
+  passwordToggleText: { color: "#9A743E", fontWeight: "700", fontSize: 12 },
   primary: {
-    backgroundColor: "#c55239",
-    borderRadius: 15,
-    minHeight: 54,
+    backgroundColor: "#18181B",
+    borderRadius: 14,
+    minHeight: 52,
     flexDirection: "row",
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 22,
   },
-  primaryText: { color: "#fff", fontWeight: "700" },
+  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
   google: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E6E3DC",
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: 14,
     minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
   },
-  googleText: { color: "#20352d", fontWeight: "700" },
-  adminHint: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#e7f1ed", borderRadius: 14, padding: 12, marginTop: 14 },
-  adminHintText: { flex: 1, color: "#60736a", fontSize: 12, lineHeight: 18 },
-  error: { color: "#c55239", textAlign: "center", marginTop: 12 },
+  googleText: { color: "#18181B", fontWeight: "700" },
+  adminHint: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", borderRadius: 14, padding: 12, marginTop: 14 },
+  adminHintText: { flex: 1, color: "#52525B", fontSize: 12, lineHeight: 18 },
+  error: { color: "#B53D32", textAlign: "center", marginTop: 12 },
   link: {
-    color: "#c55239",
+    color: "#9A743E",
     textAlign: "center",
-    marginTop: 18,
+    marginTop: 16,
     fontWeight: "700",
+    fontSize: 13,
   },
-  helperText: { color: "#77817c", textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
-  roleSwitch: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#fdfbf7", borderWidth: 1, borderColor: "#eee9df", borderRadius: 15, paddingHorizontal: 10, marginTop: 18 },
-  roleSwitchIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#fff1ed", alignItems: "center", justifyContent: "center", marginRight: 10 },
+  helperText: { color: "#71717A", textAlign: "center", marginTop: 16, fontSize: 12, lineHeight: 18 },
+  roleSwitch: { minHeight: 60, flexDirection: "row", alignItems: "center", backgroundColor: "#F8F7F4", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 16, paddingHorizontal: 12, marginTop: 16 },
+  roleSwitchIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 12 },
   roleSwitchCopy: { flex: 1 },
-  roleSwitchTitle: { color: "#20352d", fontSize: 12, fontWeight: "800" },
-  roleSwitchDescription: { color: "#77817c", fontSize: 10, marginTop: 3 },
+  roleSwitchTitle: { color: "#18181B", fontSize: 13, fontWeight: "700" },
+  roleSwitchDescription: { color: "#71717A", fontSize: 11, marginTop: 2 },
+  platformSwitch: { minHeight: 60, flexDirection: "row", alignItems: "center", backgroundColor: "#18181B", borderWidth: 1, borderColor: "#18181B", borderRadius: 16, paddingHorizontal: 12, marginTop: 10 },
+  platformSwitchIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(200,162,106,0.18)", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  platformSwitchTitle: { color: "#FAFAFA", fontSize: 13, fontWeight: "700" },
+  platformSwitchDescription: { color: "#D4D4D8", fontSize: 11, marginTop: 2 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(20, 38, 31, 0.58)",
+    backgroundColor: "rgba(24, 24, 27, 0.56)",
     justifyContent: "center",
     padding: 24,
   },
   locationCard: {
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 24,
-    shadowColor: "#20352d",
+    borderWidth: 1,
+    borderColor: "#E6E3DC",
+    shadowColor: "#18181B",
     shadowOpacity: 0.2,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
@@ -554,46 +587,46 @@ const s = StyleSheet.create({
   locationIcon: {
     width: 52,
     height: 52,
-    borderRadius: 18,
-    backgroundColor: "#20352d",
+    borderRadius: 16,
+    backgroundColor: "#18181B",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
   },
   locationEyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "800",
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
     letterSpacing: 1.5,
   },
   locationTitle: {
-    color: "#20352d",
-    fontSize: 25,
-    fontWeight: "700",
-    marginTop: 8,
+    color: "#18181B",
+    fontSize: 24,
+    fontWeight: "800",
+    marginTop: 6,
   },
   locationMessage: {
-    color: "#77817c",
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 10,
+    color: "#71717A",
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 8,
     marginBottom: 22,
   },
   locationPrimary: {
     minHeight: 50,
-    borderRadius: 12,
-    backgroundColor: "#c55239",
+    borderRadius: 14,
+    backgroundColor: "#18181B",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  locationPrimaryText: { color: "#fffdfa", fontWeight: "800" },
+  locationPrimaryText: { color: "#FAFAFA", fontWeight: "700" },
   locationSecondary: {
     alignItems: "center",
     justifyContent: "center",
     minHeight: 44,
     marginTop: 8,
   },
-  locationSecondaryText: { color: "#77817c", fontWeight: "700" },
+  locationSecondaryText: { color: "#71717A", fontWeight: "700" },
 });

@@ -40,67 +40,78 @@ export default function ForgotPassword() {
     <SafeAreaView style={s.safeArea}>
       <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <Text style={s.eyebrow}>ACCOUNT SECURITY</Text>
-        <Text style={s.title}>Reset your password</Text>
-        <Text style={s.copy}>
-          Enter your email and we will send a reset link if an account exists.
-        </Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Enter your email address"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          style={[s.input, submitted && !email.trim() && s.inputError]}
-        />
-        <Pressable style={s.primary} onPress={() => void submit()}>
-          <Text style={s.primaryText}>Send reset link</Text>
-        </Pressable>
-        {message ? <Text style={s.success}>{message}</Text> : null}
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        <Link href="/(auth)/login" style={s.link}>
-          Back to sign in
-        </Link>
+        <View style={s.card}>
+          <Text style={s.eyebrow}>ACCOUNT SECURITY</Text>
+          <Text style={s.title}>Reset your password</Text>
+          <Text style={s.copy}>
+            Enter your email and we will send a reset link if an account exists.
+          </Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Enter your email address"
+            placeholderTextColor="#A1A1AA"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            style={[s.input, submitted && !email.trim() && s.inputError]}
+          />
+          <Pressable style={s.primary} onPress={() => void submit()}>
+            <Text style={s.primaryText}>Send reset link</Text>
+          </Pressable>
+          {message ? <Text style={s.success}>{message}</Text> : null}
+          {error ? <Text style={s.error}>{error}</Text> : null}
+          <Link href="/(auth)/login" style={s.link}>
+            Back to sign in
+          </Link>
+        </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 24, paddingTop: 40, paddingBottom: 40 },
-  eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  title: { color: "#20352d", fontSize: 30, fontWeight: "700", marginTop: 12 },
-  copy: { color: "#77817c", lineHeight: 20, marginVertical: 18 },
-  input: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingTop: 28, paddingBottom: 40 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
     borderWidth: 1,
-    borderRadius: 9,
-    padding: 14,
+    borderColor: "#E6E3DC",
+    padding: 22,
   },
-  inputError: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
+  eyebrow: {
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+  },
+  title: { color: "#18181B", fontSize: 27, fontWeight: "800", marginTop: 10 },
+  copy: { color: "#71717A", lineHeight: 20, marginVertical: 14 },
+  input: {
+    backgroundColor: "#F8F7F4",
+    borderColor: "#E6E3DC",
+    borderWidth: 1,
+    borderRadius: 13,
+    padding: 14,
+    color: "#18181B",
+  },
+  inputError: { borderColor: "#B53D32", backgroundColor: "#FCECEB" },
   primary: {
-    backgroundColor: "#c55239",
-    borderRadius: 9,
-    minHeight: 50,
+    backgroundColor: "#18181B",
+    borderRadius: 14,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 18,
   },
-  primaryText: { color: "#fff", fontWeight: "700" },
-  success: { color: "#4c947d", marginTop: 14 },
-  error: { color: "#c55239", marginTop: 14 },
+  primaryText: { color: "#FAFAFA", fontWeight: "700" },
+  success: { color: "#1F6E50", marginTop: 14 },
+  error: { color: "#B53D32", marginTop: 14 },
   link: {
-    color: "#c55239",
+    color: "#9A743E",
     textAlign: "center",
-    marginTop: 24,
+    marginTop: 22,
     fontWeight: "700",
   },
 });

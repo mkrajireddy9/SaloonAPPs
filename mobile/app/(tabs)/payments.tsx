@@ -120,11 +120,11 @@ export default function Payments() {
         ) : null}
         <View style={s.historyHeader}>
           <View><Text style={s.sectionTitle}>Payment history</Text><Text style={s.historySubtitle}>{payments.length ? `${payments.length} transaction${payments.length === 1 ? "" : "s"}` : "Your completed payments will appear here"}</Text></View>
-          <View style={s.historyIcon}><Ionicons name="receipt-outline" size={20} color="#4c947d" /></View>
+          <View style={s.historyIcon}><Ionicons name="receipt-outline" size={20} color="#9A743E" /></View>
         </View>
         {loading ? (
           <View style={s.center}>
-            <ActivityIndicator color="#c55239" />
+            <ActivityIndicator color="#18181B" />
           </View>
         ) : payments.length ? (
           payments.map((item, index) => (
@@ -132,7 +132,7 @@ export default function Payments() {
               style={s.paymentRow}
               key={item.id || `${item.appointmentId}-${index}`}
             >
-              <View style={s.paymentIcon}><Ionicons name="card-outline" size={19} color="#c55239" /></View>
+              <View style={s.paymentIcon}><Ionicons name="card-outline" size={19} color="#9A743E" /></View>
               <View style={s.rowCopy}>
                 <Text style={s.rowTitle}>
                   {item.description || item.appointmentId || "Salon payment"}
@@ -150,7 +150,7 @@ export default function Payments() {
             </View>
           ))
         ) : (
-          <View style={s.emptyHistory}><View style={s.emptyHistoryIcon}><Ionicons name="receipt-outline" size={25} color="#4c947d" /></View><Text style={s.emptyEyebrow}>YOUR PAYMENT SPACE</Text><Text style={s.emptyTitle}>Nothing here yet</Text><Text style={s.emptyText}>Once you pay for a salon appointment, your invoice and payment status will appear here.</Text></View>
+          <View style={s.emptyHistory}><View style={s.emptyHistoryIcon}><Ionicons name="receipt-outline" size={24} color="#9A743E" /></View><Text style={s.emptyEyebrow}>YOUR PAYMENT SPACE</Text><Text style={s.emptyTitle}>Nothing here yet</Text><Text style={s.emptyText}>Once you pay for a salon appointment, your invoice and payment status will appear here.</Text></View>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -158,81 +158,81 @@ export default function Payments() {
 }
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 22, paddingBottom: 44 },
+  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  content: { padding: 18, paddingBottom: 44 },
   eyebrow: {
-    color: "#91b3a3",
-    fontSize: 11,
-    fontWeight: "800",
+    color: "#9A743E",
+    fontSize: 10,
+    fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#20352d", fontSize: 31, fontWeight: "800", marginTop: 8 },
+  title: { color: "#18181B", fontSize: 29, fontWeight: "800", marginTop: 6 },
   subtitle: {
-    color: "#77817c",
-    lineHeight: 21,
-    marginTop: 8,
-    marginBottom: 22,
+    color: "#71717A",
+    lineHeight: 20,
+    marginTop: 6,
+    marginBottom: 20,
   },
-  card: { backgroundColor: "#20352d", borderRadius: 16, padding: 18 },
-  cardTitle: { color: "#fff", fontSize: 19, fontWeight: "800" },
-  cardCopy: { color: "#c8d2cb", lineHeight: 20, marginTop: 8 },
+  card: { backgroundColor: "#18181B", borderRadius: 22, padding: 20 },
+  cardTitle: { color: "#FAFAFA", fontSize: 19, fontWeight: "800" },
+  cardCopy: { color: "#D4D4D8", lineHeight: 20, marginTop: 6, fontSize: 13 },
   input: {
     height: 48,
-    borderRadius: 9,
-    backgroundColor: "#fffdfa",
-    paddingHorizontal: 13,
-    color: "#20352d",
-    marginTop: 16,
+    borderRadius: 13,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 14,
+    color: "#18181B",
+    marginTop: 14,
   },
   primary: {
-    minHeight: 48,
-    borderRadius: 9,
-    backgroundColor: "#c55239",
+    minHeight: 50,
+    borderRadius: 13,
+    backgroundColor: "#C8A26A",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 12,
+    marginTop: 14,
   },
-  primaryText: { color: "#fff", fontWeight: "800" },
-  success: { color: "#4c947d", marginTop: 14 },
-  error: { color: "#c55239", marginTop: 14 },
+  primaryText: { color: "#18181B", fontWeight: "800", fontSize: 14 },
+  success: { color: "#1F6E50", marginTop: 14 },
+  error: { color: "#B53D32", marginTop: 14 },
   sectionTitle: {
-    color: "#20352d",
+    color: "#18181B",
     fontSize: 20,
     fontWeight: "800",
     marginTop: 0,
     marginBottom: 3,
   },
-  historyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 28, marginBottom: 12 },
-  historySubtitle: { color: "#77817c", fontSize: 11 },
-  historyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#e7f1ed", alignItems: "center", justifyContent: "center" },
+  historyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26, marginBottom: 12 },
+  historySubtitle: { color: "#71717A", fontSize: 12 },
+  historyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center" },
   paymentRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e4e1d9",
-    borderRadius: 12,
+    borderColor: "#E6E3DC",
+    borderRadius: 16,
     padding: 14,
-    marginBottom: 9,
+    marginBottom: 10,
   },
-  paymentIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#fff1ed", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  paymentIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 12 },
   rowCopy: { flex: 1 },
-  rowTitle: { color: "#20352d", fontWeight: "800" },
-  muted: { color: "#77817c", marginTop: 5 },
-  amount: { color: "#c55239", fontWeight: "800", textAlign: "right" },
+  rowTitle: { color: "#18181B", fontWeight: "700" },
+  muted: { color: "#71717A", marginTop: 4, fontSize: 12 },
+  amount: { color: "#18181B", fontWeight: "800", textAlign: "right" },
   status: {
     fontSize: 11,
     fontWeight: "700",
     marginTop: 4,
     textAlign: "right",
   },
-  statusPaid: { color: "#26735a" },
-  statusPending: { color: "#93631d" },
-  emptyHistory: { width: "100%", alignSelf: "stretch", alignItems: "center", justifyContent: "center", backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#dfe8e2", borderRadius: 20, paddingHorizontal: 24, paddingVertical: 28 },
-  emptyHistoryIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: "#e7f1ed", alignItems: "center", justifyContent: "center", marginBottom: 13 },
-  emptyEyebrow: { color: "#4c947d", fontSize: 9, fontWeight: "800", letterSpacing: 1.4 },
-  emptyTitle: { color: "#20352d", fontSize: 17, fontWeight: "800", marginTop: 6, textAlign: "center", width: "100%" },
-  emptyText: { color: "#77817c", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
+  statusPaid: { color: "#1F6E50" },
+  statusPending: { color: "#9A6316" },
+  emptyHistory: { width: "100%", alignSelf: "stretch", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 22, paddingHorizontal: 24, paddingVertical: 28 },
+  emptyHistoryIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  emptyEyebrow: { color: "#9A743E", fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
+  emptyTitle: { color: "#18181B", fontSize: 17, fontWeight: "800", marginTop: 6, textAlign: "center", width: "100%" },
+  emptyText: { color: "#71717A", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   center: { alignItems: "center", padding: 28 },
 });

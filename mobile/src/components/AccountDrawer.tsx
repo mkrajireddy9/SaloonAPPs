@@ -84,7 +84,7 @@ export function AccountDrawer({ profile }: Props) {
         style={s.trigger}
         onPress={() => setVisible(true)}
       >
-        <Ionicons name="menu-outline" size={25} color="#20352d" />
+        <Ionicons name="menu-outline" size={22} color="#18181B" />
       </Pressable>
       <Modal
         visible={visible}
@@ -125,15 +125,17 @@ export function AccountDrawer({ profile }: Props) {
               </View>
               <Pressable
                 accessibilityLabel="Close account menu"
+                style={s.closeButton}
                 onPress={() => setVisible(false)}
               >
-                <Ionicons name="close" size={24} color="#77817c" />
+                <Ionicons name="close" size={20} color="#52525B" />
               </Pressable>
             </View>
               <View style={s.memberCard}>
-              <Text style={s.memberEyebrow}>
-                HALO MEMBER
-              </Text>
+              <View style={s.memberBadgeRow}>
+                <Ionicons name="sparkles" size={14} color="#C8A26A" />
+                <Text style={s.memberEyebrow}>HALO MEMBER</Text>
+              </View>
               <Text style={s.memberTitle}>
                 Your salon space
               </Text>
@@ -149,13 +151,13 @@ export function AccountDrawer({ profile }: Props) {
                   onPress={() => open(item.section)}
                 >
                   <View style={s.icon}>
-                    <Ionicons name={item.icon as any} size={20} color="#c55239" />
+                    <Ionicons name={item.icon as any} size={19} color="#9A743E" />
                   </View>
                   <View style={s.copy}>
                     <Text style={s.itemTitle}>{item.label}</Text>
                     <Text style={s.itemDescription}>{item.description}</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
+                  <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
                 </Pressable>
               ))}
               <Text style={[s.eyebrow, { marginTop: 22 }]}>REWARDS</Text>
@@ -166,13 +168,13 @@ export function AccountDrawer({ profile }: Props) {
                   onPress={() => open(item.section)}
                 >
                   <View style={s.icon}>
-                    <Ionicons name={item.icon as any} size={20} color="#c55239" />
+                    <Ionicons name={item.icon as any} size={19} color="#9A743E" />
                   </View>
                   <View style={s.copy}>
                     <Text style={s.itemTitle}>{item.label}</Text>
                     <Text style={s.itemDescription}>{item.description}</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
+                  <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
                 </Pressable>
               ))}
               <View style={s.footer}>
@@ -183,14 +185,14 @@ export function AccountDrawer({ profile }: Props) {
                       style={s.legalLink}
                       onPress={() => openLegal(item.route)}
                     >
-                      <View style={s.legalIcon}><Ionicons name={item.icon as any} size={16} color="#4c947d" /></View>
+                      <View style={s.legalIcon}><Ionicons name={item.icon as any} size={16} color="#18181B" /></View>
                       <View style={s.legalCopy}><Text style={s.legalTitle}>{item.label}</Text><Text style={s.legalDescription}>{item.description}</Text></View>
-                      <Ionicons name="chevron-forward" size={16} color="#a7afa9" />
+                      <Ionicons name="chevron-forward" size={16} color="#A1A1AA" />
                     </Pressable>
                   ))}
                 </View>
                 <Pressable style={s.signOutButton} onPress={() => void logout()}>
-                  <Ionicons name="log-out-outline" size={18} color="#c55239" />
+                  <Ionicons name="log-out-outline" size={18} color="#B53D32" />
                   <Text style={s.footerSignOut}>Sign out</Text>
                 </Pressable>
               </View>
@@ -204,23 +206,23 @@ export function AccountDrawer({ profile }: Props) {
 
 const s = StyleSheet.create({
   trigger: {
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     borderRadius: 14,
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#d9d6ce",
+    borderColor: "#E6E3DC",
     alignItems: "center",
     justifyContent: "center",
   },
   modalRoot: { flex: 1, flexDirection: "row" },
-  scrim: { flex: 1, backgroundColor: "rgba(32,53,45,0.42)" },
+  scrim: { flex: 1, backgroundColor: "rgba(24,24,27,0.48)" },
   drawer: {
     width: "88%",
     height: "100%",
     flexDirection: "column",
     maxWidth: 390,
-    backgroundColor: "#fffdfa",
+    backgroundColor: "#F8F7F4",
     paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 18,
@@ -234,25 +236,35 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#e4e1d9",
+    borderBottomColor: "#E6E3DC",
   },
   drawerAvatar: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: "#20352d",
+    borderRadius: 16,
+    backgroundColor: "#18181B",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
-  drawerAvatarText: { color: "#fff", fontSize: 19, fontWeight: "800" },
+  drawerAvatarText: { color: "#C8A26A", fontSize: 19, fontWeight: "800" },
   identity: { flex: 1 },
-  drawerTitle: { color: "#20352d", fontSize: 16, fontWeight: "800" },
-  drawerEmail: { color: "#77817c", fontSize: 12, marginTop: 4 },
+  drawerTitle: { color: "#18181B", fontSize: 16, fontWeight: "800" },
+  drawerEmail: { color: "#71717A", fontSize: 12, marginTop: 3 },
+  closeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E6E3DC",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   eyebrow: {
-    color: "#91b3a3",
+    color: "#9A743E",
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "700",
     letterSpacing: 1.5,
     marginTop: 24,
     marginBottom: 10,
@@ -261,62 +273,65 @@ const s = StyleSheet.create({
     minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fdfbf7",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#eee9df",
-    borderRadius: 15,
-    paddingHorizontal: 10,
+    borderColor: "#E6E3DC",
+    borderRadius: 16,
+    paddingHorizontal: 12,
     marginBottom: 8,
   },
   icon: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: 11,
-    backgroundColor: "#f8e5df",
+    backgroundColor: "#FAF3E8",
+    borderWidth: 1,
+    borderColor: "#EAD8BC",
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10,
+    marginRight: 12,
   },
   copy: { flex: 1 },
-  itemTitle: { color: "#20352d", fontSize: 13, fontWeight: "800" },
-  itemDescription: { color: "#77817c", fontSize: 10, marginTop: 2 },
+  itemTitle: { color: "#18181B", fontSize: 14, fontWeight: "700" },
+  itemDescription: { color: "#71717A", fontSize: 11, marginTop: 2 },
   memberCard: {
-    backgroundColor: "#20352d",
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 14,
-    marginBottom: 18,
+    backgroundColor: "#18181B",
+    borderRadius: 20,
+    padding: 18,
+    marginTop: 16,
+    marginBottom: 20,
   },
-  memberEyebrow: { color: "#a9c9ba", fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
-  memberTitle: { color: "#fff", fontSize: 19, fontWeight: "800", marginTop: 5 },
-  memberDescription: { color: "#c8d2cb", fontSize: 11, marginTop: 5 },
-  divider: { height: 1, backgroundColor: "#d9d6ce", marginVertical: 18 },
-  footer: { marginTop: "auto" },
+  memberBadgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  memberEyebrow: { color: "#C8A26A", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
+  memberTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", marginTop: 8 },
+  memberDescription: { color: "#D4D4D8", fontSize: 12, marginTop: 4 },
+  divider: { height: 1, backgroundColor: "#E6E3DC", marginVertical: 18 },
+  footer: { marginTop: 20 },
   footerLinks: {
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  legalLink: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: "#fdfbf7", borderWidth: 1, borderColor: "#eee9df", borderRadius: 14, paddingHorizontal: 10 },
-  legalIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: "#e7f1ed", alignItems: "center", justifyContent: "center", marginRight: 9 },
+  legalLink: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 14, paddingHorizontal: 12 },
+  legalIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#EFECE6", alignItems: "center", justifyContent: "center", marginRight: 10 },
   legalCopy: { flex: 1 },
-  legalTitle: { color: "#20352d", fontSize: 12, fontWeight: "800" },
-  legalDescription: { color: "#77817c", fontSize: 10, marginTop: 2 },
+  legalTitle: { color: "#18181B", fontSize: 13, fontWeight: "700" },
+  legalDescription: { color: "#71717A", fontSize: 11, marginTop: 2 },
   signOutButton: {
-    minHeight: 46,
-    borderRadius: 10,
+    minHeight: 48,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#e7b8ad",
-    backgroundColor: "#fff4f1",
+    borderColor: "#F3C7C3",
+    backgroundColor: "#FCECEB",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   footerLink: {
-    color: "#5e6c65",
+    color: "#52525B",
     fontSize: 12,
     fontWeight: "700",
     textDecorationLine: "underline",
   },
-  footerSignOut: { color: "#c55239", fontSize: 12, fontWeight: "800" },
+  footerSignOut: { color: "#B53D32", fontSize: 13, fontWeight: "700" },
 });
