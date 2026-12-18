@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+/backend/.env.development.local
 /backend/uploads/
 .DS_Store
 *.log

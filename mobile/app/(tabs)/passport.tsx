@@ -1,3 +1,5 @@
+import { colors as palette, displayFace } from "../../src/theme";
+import { StudioHeader } from "../../src/components/StudioHeader";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -80,7 +82,7 @@ export default function Passport() {
     return (
       <SafeAreaView style={s.safeArea}>
         <View style={s.center}>
-          <ActivityIndicator color="#18181B" />
+          <ActivityIndicator color={palette.text} />
           <Text style={s.muted}>Loading your hair passport...</Text>
         </View>
       </SafeAreaView>
@@ -88,11 +90,12 @@ export default function Passport() {
   return (
     <SafeAreaView style={s.safeArea}>
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
-        <Text style={s.eyebrow}>YOUR HAIR STORY</Text>
-        <Text style={s.title}>Hair passport</Text>
-        <Text style={s.subtitle}>
-          Keep your preferences ready for every salon visit.
-        </Text>
+        <StudioHeader
+          icon="book-outline"
+          label="PERSONAL PROFILE"
+          title="Hair passport"
+          subtitle="Keep your hair history and preferences ready for your stylist."
+        />
         <View style={s.card}>
           <Text style={s.cardTitle}>
             {passport?.guestName || guestName || "Your personal hair profile"}
@@ -235,41 +238,27 @@ function ProfileItem({ label, value }: { label: string; value: string }) {
 }
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 44 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F8F7F4",
-  },
-  eyebrow: {
-    color: "#9A743E",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: { color: "#18181B", fontSize: 29, fontWeight: "800", letterSpacing: -0.5, marginTop: 6 },
-  subtitle: {
-    color: "#71717A",
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 20,
+    backgroundColor: palette.background,
   },
   card: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 22,
     padding: 20,
     marginBottom: 16,
   },
-  cardTitle: { color: "#FAFAFA", fontSize: 20, fontWeight: "800" },
-  cardCopy: { color: "#D4D4D8", fontSize: 13, lineHeight: 20, marginTop: 6 },
+  cardTitle: { color: palette.textOnDark, fontSize: 20, fontWeight: "800" },
+  cardCopy: { color: palette.textMutedOnDark, fontSize: 13, lineHeight: 20, marginTop: 6 },
   sectionCard: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 18,
     marginBottom: 14,
@@ -280,12 +269,12 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  sectionTitle: { color: "#18181B", fontSize: 17, fontWeight: "800" },
+  sectionTitle: { color: palette.text, fontSize: 17, ...displayFace },
   count: {
-    color: "#18181B",
-    backgroundColor: "#FAF3E8",
+    color: palette.text,
+    backgroundColor: palette.accentSoft,
     borderWidth: 1,
-    borderColor: "#EAD8BC",
+    borderColor: palette.accentBorder,
     borderRadius: 99,
     minWidth: 28,
     paddingHorizontal: 9,
@@ -295,46 +284,46 @@ const s = StyleSheet.create({
     fontSize: 12,
   },
   profileGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 },
-  profileItem: { width: "46%", backgroundColor: "#F8F7F4", borderRadius: 13, padding: 12 },
-  profileLabel: { color: "#9A743E", fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6 },
-  profileValue: { color: "#18181B", fontWeight: "700", marginTop: 4, fontSize: 13 },
+  profileItem: { width: "46%", backgroundColor: palette.background, borderRadius: 13, padding: 12 },
+  profileLabel: { color: palette.accentDark, fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6 },
+  profileValue: { color: palette.text, fontWeight: "700", marginTop: 4, fontSize: 13 },
   rebookCard: {
-    backgroundColor: "#FAF3E8",
+    backgroundColor: palette.accentSoft,
     borderWidth: 1,
-    borderColor: "#EAD8BC",
+    borderColor: palette.accentBorder,
     borderRadius: 20,
     padding: 18,
     marginBottom: 14,
   },
   rebookEyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.4,
   },
-  rebookTitle: { color: "#18181B", fontSize: 18, fontWeight: "800", marginTop: 6 },
-  rebookCopy: { color: "#52525B", lineHeight: 19, marginTop: 5, fontSize: 13 },
+  rebookTitle: { color: palette.text, fontSize: 18, fontWeight: "800", marginTop: 6 },
+  rebookCopy: { color: palette.textSecondary, lineHeight: 19, marginTop: 5, fontSize: 13 },
   lookRow: { flexDirection: "row", alignItems: "center", marginTop: 12 },
   lookIcon: {
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     alignItems: "center",
     justifyContent: "center",
   },
-  lookIconText: { color: "#C8A26A", fontSize: 18 },
+  lookIconText: { color: palette.accent, fontSize: 18 },
   lookCopy: { flex: 1, marginLeft: 12 },
-  lookName: { color: "#18181B", fontWeight: "700" },
+  lookName: { color: palette.text, fontWeight: "700" },
   visitRow: {
     borderTopWidth: 1,
-    borderTopColor: "#F0EDE7",
+    borderTopColor: palette.borderLight,
     paddingVertical: 11,
   },
-  visitDate: { color: "#18181B", fontWeight: "700" },
-  visitService: { color: "#71717A", marginTop: 3, fontSize: 12 },
+  visitDate: { color: palette.text, fontWeight: "700" },
+  visitService: { color: palette.textMuted, marginTop: 3, fontSize: 12 },
   label: {
-    color: "#18181B",
+    color: palette.text,
     fontWeight: "700",
     fontSize: 12,
     marginTop: 14,
@@ -343,23 +332,23 @@ const s = StyleSheet.create({
   input: {
     height: 48,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 13,
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
-    color: "#18181B",
+    color: palette.text,
   },
   multiline: { height: 96, paddingTop: 13, textAlignVertical: "top" },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     minHeight: 52,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 22,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
-  muted: { color: "#71717A", marginTop: 6 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
+  muted: { color: palette.textMuted, marginTop: 6 },
   success: { color: "#1F6E50", textAlign: "center", marginTop: 12, fontWeight: "700" },
   error: { color: "#B53D32", textAlign: "center", marginTop: 12 },
 });

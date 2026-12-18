@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../src/theme";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -45,7 +46,7 @@ export default function AiHistoryScreen() {
         <Text style={s.copy}>
           Your private hairstyle sessions and preview history.
         </Text>
-        {loading ? <ActivityIndicator color="#18181B" /> : null}
+        {loading ? <ActivityIndicator color={palette.text} /> : null}
         {error ? <Text style={s.error}>{error}</Text> : null}
         {!loading && !items.length ? (
           <View style={s.empty}>
@@ -92,47 +93,47 @@ export default function AiHistoryScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F8F7F4" },
+  safe: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 48 },
-  back: { color: "#18181B", fontSize: 15, fontWeight: "700", marginBottom: 18 },
+  back: { color: palette.text, fontSize: 15, fontWeight: "700", marginBottom: 18 },
   eyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#18181B", fontSize: 29, fontWeight: "800", marginTop: 6 },
-  copy: { color: "#71717A", lineHeight: 20, marginTop: 8, marginBottom: 18 },
-  empty: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 20, padding: 22 },
+  title: { color: palette.text, fontSize: 29, ...displayFace, marginTop: 6 },
+  copy: { color: palette.textMuted, lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  empty: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 22 },
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 18,
     marginTop: 12,
   },
-  cardTitle: { color: "#18181B", fontSize: 17, fontWeight: "800" },
-  muted: { color: "#71717A", lineHeight: 19, marginTop: 6 },
+  cardTitle: { color: palette.text, fontSize: 17, fontWeight: "800" },
+  muted: { color: palette.textMuted, lineHeight: 19, marginTop: 6 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     minHeight: 48,
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 16,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700" },
+  primaryText: { color: palette.textOnDark, fontWeight: "700" },
   secondary: {
     borderWidth: 1,
-    borderColor: "#E6E3DC",
-    backgroundColor: "#F8F7F4",
+    borderColor: palette.border,
+    backgroundColor: palette.background,
     minHeight: 44,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 14,
   },
-  secondaryText: { color: "#18181B", fontWeight: "700" },
+  secondaryText: { color: palette.text, fontWeight: "700" },
   error: { color: "#B53D32", marginTop: 16 },
 });

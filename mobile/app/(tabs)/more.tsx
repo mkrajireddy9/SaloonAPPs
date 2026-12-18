@@ -1,3 +1,4 @@
+import { colors as palette } from "../../src/theme";
 import { MoreScreen } from "../../src/screens/MoreScreen";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -28,5 +29,5 @@ export default function More() {
   );
 }
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  screen: { flex: 1, backgroundColor: palette.background },
 });

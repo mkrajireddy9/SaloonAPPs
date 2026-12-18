@@ -103,6 +103,11 @@ import { SalonGallery2180000000000 } from "./database/migrations/2180000000000-S
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [
+        // Only the local npm dev script should load machine-specific overrides.
+        ...(process.env.npm_lifecycle_event === "dev" &&
+        (!process.env.NODE_ENV || process.env.NODE_ENV === "development")
+          ? [resolve(__dirname, "../.env.development.local")]
+          : []),
         resolve(__dirname, "../.env"),
         resolve(process.cwd(), ".env"),
         resolve(process.cwd(), "../.env"),

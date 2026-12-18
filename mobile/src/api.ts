@@ -25,10 +25,35 @@ export type UserLocation = { latitude: number; longitude: number };
 export async function getAccessToken() {
   return SecureStore.getItemAsync("halo-access-token");
 }
-export async function setSession(accessToken: string, refreshToken?: string) {
-  await SecureStore.setItemAsync("halo-access-token", accessToken);
-  if (refreshToken)
-    await SecureStore.setItemAsync("halo-refresh-token", refreshToken);
+const sessionListeners = new Set<(signedIn: boolean) => void>();
+
+export function subscribeToSession(listener: (signedIn: boolean) => void) {
+  sessionListeners.add(listener);
+  return () => { sessionListeners.delete(listener); };
+}
+
+// Keep a late refresh from overwriting a logout or a new login.
+let sessionVersion = 0;
+let pendingWrite = Promise.resolve();
+function updateStorage(write: () => Promise<void>) {
+  const result = pendingWrite.then(write);
+  pendingWrite = result.catch(() => undefined);
+  return result;
+}
+
+function saveTokens(accessToken: string, refreshToken?: string) {
+  return updateStorage(async () => {
+    await SecureStore.setItemAsync("halo-access-token", accessToken);
+    if (refreshToken)
+      await SecureStore.setItemAsync("halo-refresh-token", refreshToken);
+  });
+}
+
+export function setSession(accessToken: string, refreshToken?: string) {
+  sessionVersion++;
+  return saveTokens(accessToken, refreshToken).then(() => {
+    sessionListeners.forEach(listener => listener(true));
+  });
 }
 export async function setUserLocation(location: UserLocation) {
   await SecureStore.setItemAsync("halo-user-location", JSON.stringify(location));
@@ -45,7 +70,8 @@ export async function getUserLocation(): Promise<UserLocation | null> {
     return null;
   }
 }
-export async function refreshSession() {
+export async function refreshSession(version = sessionVersion) {
+  if (version !== sessionVersion) return false;
   const refreshToken = await SecureStore.getItemAsync("halo-refresh-token");
   if (!refreshToken) return false;
   const response = await fetch(`${API_URL}/auth/refresh`, {
@@ -58,8 +84,9 @@ export async function refreshSession() {
     accessToken: string;
     refreshToken?: string;
   };
-  await setSession(result.accessToken, result.refreshToken);
-  return true;
+  if (version !== sessionVersion) return false;
+  await saveTokens(result.accessToken, result.refreshToken);
+  return version === sessionVersion;
 }
 
 export async function api<T>(
@@ -67,7 +94,8 @@ export async function api<T>(
   options: RequestInit = {},
   retry = true,
 ): Promise<T> {
-  const token = await SecureStore.getItemAsync("halo-access-token");
+  const version = sessionVersion;
+  const token = await getAccessToken();
   const isMultipart =
     typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {
@@ -78,7 +106,7 @@ export async function api<T>(
       ...(options.headers || {}),
     },
   });
-  if (response.status === 401 && retry && (await refreshSession()))
+  if (response.status === 401 && retry && token && (await refreshSession(version)))
     return api<T>(path, options, false);
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
@@ -90,19 +118,35 @@ export async function api<T>(
   return body as T;
 }
 
-export async function signOut() {
-  const token = await SecureStore.getItemAsync("halo-access-token");
-  if (token) {
-    await fetch(`${API_URL}/auth/logout`, {
+async function notifyServer(token: string, path: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    await fetch(API_URL + path, {
       method: "POST",
       headers: { authorization: `Bearer ${token}` },
-    }).catch(() => undefined);
-    await fetch(`${API_URL}/notifications/mobile/unregister`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}` },
-    }).catch(() => undefined);
+      signal: controller.signal,
+    });
+  } catch {
+    // Offline devices must still be able to end the local session.
+  } finally {
+    clearTimeout(timeout);
   }
-  await SecureStore.deleteItemAsync("halo-access-token");
-  await SecureStore.deleteItemAsync("halo-refresh-token");
-  await SecureStore.deleteItemAsync("halo-user-location");
+}
+
+export function signOut() {
+  sessionVersion++;
+  return updateStorage(async () => {
+    const token = await getAccessToken().catch(() => null);
+    if (token) {
+      void notifyServer(token, "/notifications/mobile/unregister");
+      void notifyServer(token, "/auth/logout");
+    }
+    await Promise.all([
+      SecureStore.deleteItemAsync("halo-access-token"),
+      SecureStore.deleteItemAsync("halo-refresh-token"),
+      SecureStore.deleteItemAsync("halo-user-location"),
+    ]);
+    sessionListeners.forEach(listener => listener(false));
+  });
 }

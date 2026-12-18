@@ -1,3 +1,5 @@
+import { displayFace } from "../../src/theme";
+import { CampaignPhoto } from "../../src/components/StudioHeader";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
@@ -436,10 +438,16 @@ export default function Directory() {
               <Ionicons name="chevron-down" size={13} color={colors.textSecondary} />
             </Pressable>
             <Text style={s.welcomeTitle} numberOfLines={1}>
-              {firstName ? `Welcome, ${firstName}` : "Find your salon"}
+              {firstName ? `Hi, ${firstName}` : "Find your salon"}
             </Text>
-            <Text style={s.welcomeSubtitle}>Curated hair, beauty & wellness studios</Text>
+
           </View>
+          {banners.length > 0 && (
+            <Pressable onPress={openBooking} style={s.bookShortcut} accessibilityRole="button">
+              <Ionicons name="calendar-outline" size={16} color={colors.accent} />
+              <Text style={s.bookLabel}>Book</Text>
+            </Pressable>
+          )}
           <AccountDrawer profile={profile} />
         </View>
 
@@ -459,7 +467,7 @@ export default function Directory() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search salons, services, areas..."
+              placeholder="Search salons or services"
               placeholderTextColor={colors.textSubtle}
               style={s.searchInput}
               returnKeyType="search"
@@ -487,6 +495,111 @@ export default function Directory() {
             ) : null}
           </Pressable>
         </View>
+
+        {/* Editorial Promotional Banners */}
+        {!hasRefinements && viewMode === "list" ? (
+          <>
+            <ScrollView
+              ref={bannerCarouselRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={promoWidth + 12}
+              decelerationRate="fast"
+              contentContainerStyle={s.bannerCarousel}
+              onMomentumScrollEnd={(event) => {
+                const index = Math.round(event.nativeEvent.contentOffset.x / (promoWidth + 12));
+                const next = Math.max(0, Math.min(index, banners.length - 1));
+                activeBannerIndexRef.current = next;
+                setActiveBannerIndex(next);
+              }}
+            >
+              {(banners.length ? banners : [undefined]).map((banner, index) => {
+                const bannerImage = banner?.imageUrl || null;
+                const bannerUri = bannerImage
+                  ? bannerImage.startsWith("/")
+                    ? API_URL + bannerImage
+                    : bannerImage
+                  : null;
+                const bannerSource = bannerUri
+                  ? {
+                      uri: bannerUri,
+                      ...(bannerUri.startsWith(API_URL) && accessToken
+                        ? { headers: { authorization: "Bearer " + accessToken } }
+                        : {}),
+                    }
+                  : undefined;
+                return (
+                  <Pressable
+                    key={banner?.id || `fallback-banner-${index}`}
+                    style={[s.promoBanner, { width: promoWidth }]}
+                    onPress={() => banner ? openBanner(banner) : openBooking()}
+                  >
+                    {bannerSource ? (
+                      <Image source={bannerSource} style={s.promoImage} resizeMode="cover" />
+                    ) : <CampaignPhoto />}
+                    {banner && <View style={s.promoOverlay} />}
+                    <View style={s.promoContent}>
+                      <Text style={s.promoEyebrow}>HALO CURATED</Text>
+                      <Text style={[s.promoTitle, !banner && s.campaignTitle]} numberOfLines={2}>
+                        {banner?.title || "Find your\nnext look"}
+                      </Text>
+                      {banner?.message ? <Text style={s.promoMessage} numberOfLines={2}>{banner.message}</Text> : null}
+                      <View style={s.promoCta}>
+                        <Text style={s.promoCtaText}>{banner?.actionLabel || (banner ? "Explore" : "Book a visit")}</Text>
+                        <Ionicons name="arrow-forward" size={13} color={colors.primary} />
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {banners.length > 1 ? (
+              <View style={s.bannerDots}>
+                {banners.map((banner, index) => (
+                  <View key={banner.id} style={[s.bannerDot, index === activeBannerIndex && s.bannerDotActive]} />
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* Service Categories Strip (Always Accessible) */}
+        {viewMode === "list" && serviceCategories.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.serviceCarousel}>
+            <Pressable
+              style={s.serviceCard}
+              onPress={() => setCategory("All")}
+            >
+              <View style={[s.serviceIcon, category === "All" && s.serviceIconActive]}>
+                <Ionicons name="sparkles-outline" size={18} color={category === "All" ? colors.accent : colors.primary} />
+              </View>
+              <Text style={[s.serviceLabel, category === "All" && s.serviceLabelActive]} numberOfLines={1}>
+                All
+              </Text>
+            </Pressable>
+            {serviceCategories.map((item) => {
+              const active = category === item;
+              return (
+                <Pressable
+                  key={item}
+                  style={s.serviceCard}
+                  onPress={() => setCategory(active ? "All" : item)}
+                >
+                  <View style={[s.serviceIcon, active && s.serviceIconActive]}>
+                    <Ionicons
+                      name={categoryIcon(item)}
+                      size={18}
+                      color={active ? colors.accent : colors.primary}
+                    />
+                  </View>
+                  <Text style={[s.serviceLabel, active && s.serviceLabelActive]} numberOfLines={1}>
+                    {item}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
         {/* Quick Filter Chips + View Switch */}
         <View style={s.controlsBar}>
@@ -564,44 +677,6 @@ export default function Directory() {
           />
         ) : (
           <>
-            {/* Service Categories Strip (Always Accessible) */}
-            {serviceCategories.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.serviceCarousel}>
-                <Pressable
-                  style={[s.serviceCard, category === "All" && s.serviceCardActive]}
-                  onPress={() => setCategory("All")}
-                >
-                  <View style={[s.serviceIcon, category === "All" && s.serviceIconActive]}>
-                    <Ionicons name="sparkles-outline" size={18} color={category === "All" ? colors.accent : colors.primary} />
-                  </View>
-                  <Text style={[s.serviceLabel, category === "All" && s.serviceLabelActive]} numberOfLines={1}>
-                    All
-                  </Text>
-                </Pressable>
-                {serviceCategories.map((item) => {
-                  const active = category === item;
-                  return (
-                    <Pressable
-                      key={item}
-                      style={[s.serviceCard, active && s.serviceCardActive]}
-                      onPress={() => setCategory(active ? "All" : item)}
-                    >
-                      <View style={[s.serviceIcon, active && s.serviceIconActive]}>
-                        <Ionicons
-                          name={categoryIcon(item)}
-                          size={18}
-                          color={active ? colors.accent : colors.primary}
-                        />
-                      </View>
-                      <Text style={[s.serviceLabel, active && s.serviceLabelActive]} numberOfLines={1}>
-                        {item}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
-
             {/* Active Refinement Summary */}
             {hasRefinements ? (
               <View style={s.activeBar}>
@@ -612,91 +687,6 @@ export default function Directory() {
                   <Text style={s.resetPillText}>Reset all</Text>
                 </Pressable>
               </View>
-            ) : null}
-
-            {/* Editorial Promotional Banners */}
-            {!hasRefinements ? (
-              <>
-                <ScrollView
-                  ref={bannerCarouselRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  snapToInterval={promoWidth + 12}
-                  decelerationRate="fast"
-                  contentContainerStyle={s.bannerCarousel}
-                  onMomentumScrollEnd={(event) => {
-                    const index = Math.round(event.nativeEvent.contentOffset.x / (promoWidth + 12));
-                    const next = Math.max(0, Math.min(index, banners.length - 1));
-                    activeBannerIndexRef.current = next;
-                    setActiveBannerIndex(next);
-                  }}
-                >
-                  {(banners.length ? banners : [undefined]).map((banner, index) => {
-                    const bannerImage = banner?.imageUrl || null;
-                    const bannerUri = bannerImage
-                      ? bannerImage.startsWith("/")
-                        ? API_URL + bannerImage
-                        : bannerImage
-                      : null;
-                    const bannerSource = bannerUri
-                      ? {
-                          uri: bannerUri,
-                          ...(bannerUri.startsWith(API_URL) && accessToken
-                            ? { headers: { authorization: "Bearer " + accessToken } }
-                            : {}),
-                        }
-                      : undefined;
-                    return (
-                      <Pressable
-                        key={banner?.id || `fallback-banner-${index}`}
-                        style={[s.promoBanner, { width: promoWidth }]}
-                        onPress={() => openBanner(banner)}
-                      >
-                        {bannerSource ? (
-                          <Image source={bannerSource} style={s.promoImage} resizeMode="cover" />
-                        ) : null}
-                        <View style={s.promoOverlay} />
-                        <View style={s.promoContent}>
-                          <Text style={s.promoEyebrow}>HALO CURATED</Text>
-                          <Text style={s.promoTitle} numberOfLines={2}>
-                            {banner?.title ||
-                              (heroSalon ? "Your next salon moment starts here" : "Find your next salon")}
-                          </Text>
-                          <Text style={s.promoMessage} numberOfLines={2}>
-                            {banner?.message ||
-                              (heroSalon
-                                ? "Discover curated stylists, transparent pricing, and effortless booking."
-                                : "Explore salons and book a service that fits your style.")}
-                          </Text>
-                          <View style={s.promoCta}>
-                            <Text style={s.promoCtaText}>{banner?.actionLabel || "Explore now"}</Text>
-                            <Ionicons name="arrow-forward" size={13} color={colors.primary} />
-                          </View>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                {banners.length > 1 ? (
-                  <View style={s.bannerDots}>
-                    {banners.map((banner, index) => (
-                      <View key={banner.id} style={[s.bannerDot, index === activeBannerIndex && s.bannerDotActive]} />
-                    ))}
-                  </View>
-                ) : null}
-              </>
-            ) : null}
-
-            {/* Quick Value Strip */}
-            {!hasRefinements ? (
-              <TrustStrip
-                quickFilter={quickFilter}
-                onTopRated={() => setQuickFilter(quickFilter === "top-rated" ? "all" : "top-rated")}
-                onPrices={() => setPricedOnly((value) => !value)}
-                pricedOnly={pricedOnly}
-                onBooking={openBooking}
-                onNearby={() => setQuickFilter(quickFilter === "nearby" ? "all" : "nearby")}
-              />
             ) : null}
 
             {error ? <Text style={s.error}>{error}</Text> : null}
@@ -1016,50 +1006,6 @@ function SalonMapView({
   );
 }
 
-function TrustStrip({
-  quickFilter,
-  onTopRated,
-  onPrices,
-  pricedOnly,
-  onBooking,
-  onNearby,
-}: {
-  quickFilter: QuickFilter;
-  onTopRated: () => void;
-  onPrices: () => void;
-  pricedOnly: boolean;
-  onBooking: () => void;
-  onNearby: () => void;
-}) {
-  const items = [
-    { icon: "shield-checkmark-outline", label: "Top rated", onPress: onTopRated, active: quickFilter === "top-rated" },
-    { icon: "pricetag-outline", label: pricedOnly ? "Priced only" : "Clear pricing", onPress: onPrices, active: pricedOnly },
-    { icon: "calendar-outline", label: "Easy booking", onPress: onBooking, active: false },
-    { icon: "location-outline", label: "Near you", onPress: onNearby, active: quickFilter === "nearby" },
-  ];
-  return (
-    <View style={s.trustStrip}>
-      {items.map((item) => (
-        <Pressable
-          key={item.label}
-          style={[s.trustItem, item.active && s.trustItemActive]}
-          onPress={item.onPress}
-          accessibilityRole="button"
-        >
-          <View style={[s.trustIconWrap, item.active && s.trustIconWrapActive]}>
-            <Ionicons
-              name={item.icon as keyof typeof Ionicons.glyphMap}
-              size={18}
-              color={item.active ? colors.accent : colors.primary}
-            />
-          </View>
-          <Text style={[s.trustLabel, item.active && s.trustLabelActive]}>{item.label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 function FilterPanel({
   radius,
   setRadius,
@@ -1342,6 +1288,9 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     gap: 12,
   },
+  bookShortcut: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44,
+    backgroundColor: colors.primary, borderRadius: 24, paddingHorizontal: 14 },
+  bookLabel: { color: colors.textOnDark, fontWeight: "700" },
   headerLeft: { flex: 1, minWidth: 0 },
   locationPill: {
     flexDirection: "row",
@@ -1360,10 +1309,9 @@ const s = StyleSheet.create({
   welcomeTitle: {
     color: colors.text,
     fontSize: 27,
-    fontWeight: "800",
+    ...displayFace,
     letterSpacing: -0.5,
   },
-  welcomeSubtitle: { color: colors.textMuted, fontSize: 13, marginTop: 3 },
   hairstyleBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -1460,30 +1408,12 @@ const s = StyleSheet.create({
   viewToggleText: { color: colors.textSecondary, fontSize: 11, fontWeight: "700" },
   viewToggleTextActive: { color: colors.textOnDark },
   serviceCarousel: { flexDirection: "row", gap: 8, paddingVertical: 12, paddingRight: 16 },
-  serviceCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingLeft: 6,
-    paddingRight: 13,
-    paddingVertical: 6,
-  },
-  serviceCardActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  serviceIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  serviceIconActive: { backgroundColor: "rgba(200,162,106,0.2)" },
-  serviceLabel: { color: colors.text, fontSize: 12, fontWeight: "700" },
-  serviceLabelActive: { color: colors.textOnDark },
+  serviceCard: { alignItems: "center", gap: 7, minWidth: 64, maxWidth: 110, paddingHorizontal: 3 },
+  serviceIcon: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.accentSoft,
+    alignItems: "center", justifyContent: "center" },
+  serviceIconActive: { backgroundColor: colors.primary },
+  serviceLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
+  serviceLabelActive: { color: colors.accentDark, fontWeight: "800" },
   activeBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -1505,9 +1435,9 @@ const s = StyleSheet.create({
     paddingVertical: 5,
   },
   resetPillText: { color: colors.textOnDark, fontSize: 11, fontWeight: "700" },
-  bannerCarousel: { gap: 12, paddingTop: 4 },
+  bannerCarousel: { gap: 12, paddingVertical: 8 },
   promoBanner: {
-    height: 196,
+    minHeight: 190, justifyContent: "center",
     borderRadius: radius.xl,
     overflow: "hidden",
     backgroundColor: colors.primary,
@@ -1521,16 +1451,12 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(24,24,27,0.58)",
+    backgroundColor: "rgba(50,21,41,0.58)",
   },
-  promoContent: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    bottom: 16,
-  },
+  promoContent: { padding: 18 },
   promoEyebrow: { color: colors.accent, fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  promoTitle: { color: colors.textOnDark, fontSize: 21, lineHeight: 26, fontWeight: "800", marginTop: 4 },
+  promoTitle: { color: colors.textOnDark, fontSize: 21, lineHeight: 26, ...displayFace, marginTop: 4 },
+  campaignTitle: { ...displayFace, fontSize: 28, lineHeight: 32 },
   promoMessage: { color: colors.textMutedOnDark, fontSize: 12, lineHeight: 17, marginTop: 5 },
   promoCta: {
     flexDirection: "row",
@@ -1547,31 +1473,6 @@ const s = StyleSheet.create({
   bannerDots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 10 },
   bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   bannerDotActive: { backgroundColor: colors.primary, width: 18 },
-  trustStrip: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    marginTop: 18,
-    ...shadows.card,
-  },
-  trustItem: { width: "25%", alignItems: "center", gap: 6, paddingVertical: 4, borderRadius: radius.md },
-  trustItemActive: { backgroundColor: colors.accentSoft },
-  trustIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: colors.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trustIconWrapActive: { backgroundColor: colors.primary },
-  trustLabel: { color: colors.textSecondary, fontSize: 10, fontWeight: "700", textAlign: "center" },
-  trustLabelActive: { color: colors.primary, fontWeight: "800" },
   section: { marginTop: 22 },
   sectionHeader: {
     flexDirection: "row",
@@ -1579,7 +1480,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
+  sectionTitle: { color: colors.text, fontSize: 19, ...displayFace, letterSpacing: -0.3 },
   backHomeButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1628,9 +1529,9 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "rgba(200,162,106,0.18)",
+    backgroundColor: "rgba(255,180,204,0.18)",
     borderWidth: 1,
-    borderColor: "rgba(200,162,106,0.4)",
+    borderColor: "rgba(255,180,204,0.4)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1671,7 +1572,7 @@ const s = StyleSheet.create({
     left: 10,
     backgroundColor: colors.primary,
     borderWidth: 1,
-    borderColor: "rgba(200,162,106,0.5)",
+    borderColor: "rgba(255,180,204,0.5)",
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1679,7 +1580,7 @@ const s = StyleSheet.create({
   offerText: { color: colors.accent, fontSize: 10, fontWeight: "800" },
   cardBody: { padding: 14 },
   cardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  salonName: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
+  salonName: { flex: 1, color: colors.text, fontSize: 20, ...displayFace },
   ratingBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -1817,7 +1718,7 @@ const s = StyleSheet.create({
   mapEmptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   // Filter modal
   modalRoot: { flex: 1, justifyContent: "flex-end" },
-  modalScrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(24,24,27,0.48)" },
+  modalScrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(50,21,41,0.48)" },
   filterSheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 28,

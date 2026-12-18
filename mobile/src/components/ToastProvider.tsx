@@ -1,3 +1,4 @@
+import { colors as palette } from "../theme";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -53,7 +54,7 @@ export function useToast() {
 
 const styles = StyleSheet.create({
   host: { position: "absolute", left: 16, right: 16, zIndex: 1000 },
-  toast: { minHeight: 52, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, flexDirection: "row", alignItems: "center", shadowColor: "#18181B", shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  toast: { minHeight: 52, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, flexDirection: "row", alignItems: "center", shadowColor: palette.text, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   message: { flex: 1, fontSize: 13, fontWeight: "700", lineHeight: 18, marginHorizontal: 10 },
   action: { fontSize: 12, fontWeight: "800", marginRight: 10 },
 });

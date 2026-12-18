@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../src/theme";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,18 +10,18 @@ export default function Terms() {
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
         <View style={s.nav}>
           <Pressable style={s.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={19} color="#18181B" />
+            <Ionicons name="arrow-back" size={19} color={palette.text} />
           </Pressable>
           <Text style={s.navLabel}>HALO LEGAL</Text>
         </View>
         <View style={s.hero}>
-          <View style={s.heroTop}><View style={s.heroIcon}><Ionicons name="document-text-outline" size={20} color="#C8A26A" /></View><Text style={s.eyebrow}>HOW HALO WORKS</Text></View>
+          <View style={s.heroTop}><View style={s.heroIcon}><Ionicons name="document-text-outline" size={20} color={palette.accent} /></View><Text style={s.eyebrow}>HOW HALO WORKS</Text></View>
           <Text style={s.title}>Terms of use</Text>
           <Text style={s.subtitle}>
             The simple rules that keep every salon visit clear.
           </Text>
         </View>
-        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color="#9A743E" /><Text style={s.updated}>Updated 10 November 2026</Text></View>
+        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color={palette.accentDark} /><Text style={s.updated}>Updated 10 November 2026</Text></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Using Halo</Text>
           <Text style={s.body}>
@@ -45,8 +46,8 @@ export default function Terms() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 44 },
   nav: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
   backButton: {
@@ -55,75 +56,75 @@ const s = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   navLabel: {
-    color: "#71717A",
+    color: palette.textMuted,
     fontWeight: "700",
     letterSpacing: 1.4,
     fontSize: 10,
   },
   hero: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 24,
     padding: 22,
     marginBottom: 14,
   },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 9 },
-  heroIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(200,162,106,0.16)", alignItems: "center", justifyContent: "center" },
+  heroIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,180,204,0.16)", alignItems: "center", justifyContent: "center" },
   eyebrow: {
-    color: "#C8A26A",
+    color: palette.accent,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.5,
   },
-  title: { color: "#FAFAFA", fontSize: 28, fontWeight: "800", marginTop: 14 },
-  subtitle: { color: "#D4D4D8", fontSize: 14, lineHeight: 21, marginTop: 8 },
-  updatedPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginBottom: 14 },
+  title: { color: palette.textOnDark, fontSize: 28, ...displayFace, marginTop: 14 },
+  subtitle: { color: palette.textMutedOnDark, fontSize: 14, lineHeight: 21, marginTop: 8 },
+  updatedPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginBottom: 14 },
   updated: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 11,
     fontWeight: "700",
   },
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 18,
     marginBottom: 12,
-    shadowColor: "#18181B",
+    shadowColor: palette.text,
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
   cardTitle: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 18,
     fontWeight: "800",
     marginBottom: 8,
   },
-  sectionNumber: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  sectionNumber: { width: 32, height: 32, borderRadius: 10, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginBottom: 10 },
   sectionNumberText: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1.2,
   },
   heading: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 17,
     fontWeight: "800",
     marginTop: 4,
     marginBottom: 6,
   },
-  body: { color: "#52525B", fontSize: 14, lineHeight: 22 },
+  body: { color: palette.textSecondary, fontSize: 14, lineHeight: 22 },
   footer: {
-    color: "#71717A",
+    color: palette.textMuted,
     textAlign: "center",
     fontSize: 12,
     lineHeight: 18,

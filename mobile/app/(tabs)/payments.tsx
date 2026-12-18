@@ -1,3 +1,5 @@
+import { colors as palette, displayFace } from "../../src/theme";
+import { StudioHeader } from "../../src/components/StudioHeader";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -70,11 +72,12 @@ export default function Payments() {
   return (
     <SafeAreaView style={s.safeArea}>
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
-        <Text style={s.eyebrow}>YOUR PAYMENTS</Text>
-        <Text style={s.title}>Payments and invoices</Text>
-        <Text style={s.subtitle}>
-          Keep your appointment payments and invoices together.
-        </Text>
+        <StudioHeader
+          icon="wallet-outline"
+          label="BILLING"
+          title="Payments"
+          subtitle="Pay for a visit or find an invoice."
+        />
         <View style={s.card}>
           <Text style={s.cardTitle}>Pay for an appointment</Text>
           <Text style={s.cardCopy}>
@@ -84,7 +87,7 @@ export default function Payments() {
             value={appointmentId}
             onChangeText={setAppointmentId}
             placeholder="Enter your appointment ID"
-            placeholderTextColor="#9aa19c"
+            placeholderTextColor={palette.textSubtle}
             style={s.input}
           />
           <TextInput
@@ -92,7 +95,7 @@ export default function Payments() {
             onChangeText={setCouponCode}
             autoCapitalize="characters"
             placeholder="Enter a coupon code (optional)"
-            placeholderTextColor="#9aa19c"
+            placeholderTextColor={palette.textSubtle}
             style={s.input}
           />
           <Pressable
@@ -120,11 +123,11 @@ export default function Payments() {
         ) : null}
         <View style={s.historyHeader}>
           <View><Text style={s.sectionTitle}>Payment history</Text><Text style={s.historySubtitle}>{payments.length ? `${payments.length} transaction${payments.length === 1 ? "" : "s"}` : "Your completed payments will appear here"}</Text></View>
-          <View style={s.historyIcon}><Ionicons name="receipt-outline" size={20} color="#9A743E" /></View>
+          <View style={s.historyIcon}><Ionicons name="receipt-outline" size={20} color={palette.accentDark} /></View>
         </View>
         {loading ? (
           <View style={s.center}>
-            <ActivityIndicator color="#18181B" />
+            <ActivityIndicator color={palette.text} />
           </View>
         ) : payments.length ? (
           payments.map((item, index) => (
@@ -132,7 +135,7 @@ export default function Payments() {
               style={s.paymentRow}
               key={item.id || `${item.appointmentId}-${index}`}
             >
-              <View style={s.paymentIcon}><Ionicons name="card-outline" size={19} color="#9A743E" /></View>
+              <View style={s.paymentIcon}><Ionicons name="card-outline" size={19} color={palette.accentDark} /></View>
               <View style={s.rowCopy}>
                 <Text style={s.rowTitle}>
                   {item.description || item.appointmentId || "Salon payment"}
@@ -150,7 +153,7 @@ export default function Payments() {
             </View>
           ))
         ) : (
-          <View style={s.emptyHistory}><View style={s.emptyHistoryIcon}><Ionicons name="receipt-outline" size={24} color="#9A743E" /></View><Text style={s.emptyEyebrow}>YOUR PAYMENT SPACE</Text><Text style={s.emptyTitle}>Nothing here yet</Text><Text style={s.emptyText}>Once you pay for a salon appointment, your invoice and payment status will appear here.</Text></View>
+          <View style={s.emptyHistory}><View style={s.emptyHistoryIcon}><Ionicons name="receipt-outline" size={24} color={palette.accentDark} /></View><Text style={s.emptyEyebrow}>YOUR PAYMENT SPACE</Text><Text style={s.emptyTitle}>Nothing here yet</Text><Text style={s.emptyText}>Once you pay for a salon appointment, your invoice and payment status will appear here.</Text></View>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -158,69 +161,56 @@ export default function Payments() {
 }
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 44 },
-  eyebrow: {
-    color: "#9A743E",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: { color: "#18181B", fontSize: 29, fontWeight: "800", marginTop: 6 },
-  subtitle: {
-    color: "#71717A",
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 20,
-  },
-  card: { backgroundColor: "#18181B", borderRadius: 22, padding: 20 },
-  cardTitle: { color: "#FAFAFA", fontSize: 19, fontWeight: "800" },
-  cardCopy: { color: "#D4D4D8", lineHeight: 20, marginTop: 6, fontSize: 13 },
+  card: { backgroundColor: palette.text, borderRadius: 22, padding: 20 },
+  cardTitle: { color: palette.textOnDark, fontSize: 19, fontWeight: "800" },
+  cardCopy: { color: palette.textMutedOnDark, lineHeight: 20, marginTop: 6, fontSize: 13 },
   input: {
     height: 48,
     borderRadius: 13,
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
-    color: "#18181B",
+    color: palette.text,
     marginTop: 14,
   },
   primary: {
     minHeight: 50,
     borderRadius: 13,
-    backgroundColor: "#C8A26A",
+    backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 14,
   },
-  primaryText: { color: "#18181B", fontWeight: "800", fontSize: 14 },
+  primaryText: { color: palette.text, fontWeight: "800", fontSize: 14 },
   success: { color: "#1F6E50", marginTop: 14 },
   error: { color: "#B53D32", marginTop: 14 },
   sectionTitle: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 20,
-    fontWeight: "800",
+    ...displayFace,
     marginTop: 0,
     marginBottom: 3,
   },
   historyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26, marginBottom: 12 },
-  historySubtitle: { color: "#71717A", fontSize: 12 },
-  historyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center" },
+  historySubtitle: { color: palette.textMuted, fontSize: 12 },
+  historyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center" },
   paymentRow: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
   },
-  paymentIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  paymentIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginRight: 12 },
   rowCopy: { flex: 1 },
-  rowTitle: { color: "#18181B", fontWeight: "700" },
-  muted: { color: "#71717A", marginTop: 4, fontSize: 12 },
-  amount: { color: "#18181B", fontWeight: "800", textAlign: "right" },
+  rowTitle: { color: palette.text, fontWeight: "700" },
+  muted: { color: palette.textMuted, marginTop: 4, fontSize: 12 },
+  amount: { color: palette.text, fontWeight: "800", textAlign: "right" },
   status: {
     fontSize: 11,
     fontWeight: "700",
@@ -229,10 +219,10 @@ const s = StyleSheet.create({
   },
   statusPaid: { color: "#1F6E50" },
   statusPending: { color: "#9A6316" },
-  emptyHistory: { width: "100%", alignSelf: "stretch", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 22, paddingHorizontal: 24, paddingVertical: 28 },
-  emptyHistoryIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginBottom: 12 },
-  emptyEyebrow: { color: "#9A743E", fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
-  emptyTitle: { color: "#18181B", fontSize: 17, fontWeight: "800", marginTop: 6, textAlign: "center", width: "100%" },
-  emptyText: { color: "#71717A", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
+  emptyHistory: { width: "100%", alignSelf: "stretch", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 22, paddingHorizontal: 24, paddingVertical: 28 },
+  emptyHistoryIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  emptyEyebrow: { color: palette.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
+  emptyTitle: { color: palette.text, fontSize: 17, fontWeight: "800", marginTop: 6, textAlign: "center", width: "100%" },
+  emptyText: { color: palette.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   center: { alignItems: "center", padding: 28 },
 });

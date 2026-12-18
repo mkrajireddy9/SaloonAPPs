@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../../src/theme";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -50,7 +51,7 @@ export default function ForgotPassword() {
             value={email}
             onChangeText={setEmail}
             placeholder="Enter your email address"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={palette.textSubtle}
             autoCapitalize="none"
             keyboardType="email-address"
             style={[s.input, submitted && !email.trim() && s.inputError]}
@@ -70,46 +71,46 @@ export default function ForgotPassword() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingTop: 28, paddingBottom: 40 },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     padding: 22,
   },
   eyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#18181B", fontSize: 27, fontWeight: "800", marginTop: 10 },
-  copy: { color: "#71717A", lineHeight: 20, marginVertical: 14 },
+  title: { color: palette.text, fontSize: 27, ...displayFace, marginTop: 10 },
+  copy: { color: palette.textMuted, lineHeight: 20, marginVertical: 14 },
   input: {
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 13,
     padding: 14,
-    color: "#18181B",
+    color: palette.text,
   },
   inputError: { borderColor: "#B53D32", backgroundColor: "#FCECEB" },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 14,
     minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 18,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700" },
+  primaryText: { color: palette.textOnDark, fontWeight: "700" },
   success: { color: "#1F6E50", marginTop: 14 },
   error: { color: "#B53D32", marginTop: 14 },
   link: {
-    color: "#9A743E",
+    color: palette.accentDark,
     textAlign: "center",
     marginTop: 22,
     fontWeight: "700",

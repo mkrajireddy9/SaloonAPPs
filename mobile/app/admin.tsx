@@ -1,4 +1,6 @@
-import { router } from "expo-router";
+import { displayFace } from "../src/theme";
+import { HaloRings } from "../src/components/StudioHeader";
+import { useSignOut } from "../src/useSignOut";
 import { useEffect, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -13,7 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, signOut } from "../src/api";
+import { api } from "../src/api";
 import { useToast } from "../src/components/ToastProvider";
 import { MoreScreen } from "../src/screens/MoreScreen";
 import { colors, radius, shadows } from "../src/theme";
@@ -95,10 +97,7 @@ export default function Admin() {
     void load();
   }, []);
 
-  const logout = async () => {
-    await signOut();
-    router.replace("/(auth)/login");
-  };
+  const { logout, signingOut } = useSignOut();
 
   if (section && me.role === "admin") {
     return (
@@ -137,7 +136,7 @@ export default function Admin() {
             </Text>
           </View>
         </View>
-        <Pressable style={s.signOutButton} onPress={() => void logout()}>
+        <Pressable disabled={signingOut} accessibilityRole="button" style={s.signOutButton} onPress={() => void logout()}>
           <Ionicons name="log-out-outline" size={16} color={colors.accent} />
           <Text style={s.signOut}>Sign out</Text>
         </Pressable>
@@ -196,13 +195,14 @@ function StudioWorkspace({
       <View style={s.dashboardGreeting}>
         <View style={{ flex: 1 }}>
           <Text style={s.greetingEyebrow}>EXECUTIVE OVERVIEW</Text>
-          <Text style={s.greetingTitle}>Salon command center</Text>
+          <Text style={s.greetingTitle}>Today at your salon</Text>
           <Text style={s.copy}>Monitor bookings, revenue, and guest relationships in real time.</Text>
         </View>
       </View>
 
       {/* Luxury Dark KPI Hero */}
       <View style={s.welcomeCard}>
+        <HaloRings />
         <View style={s.balanceHeader}>
           <Text style={s.balanceLabel}>CONFIRMED REVENUE</Text>
           <View style={s.pulseBadge}>
@@ -879,17 +879,17 @@ const s = StyleSheet.create({
   headerAvatar: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(200,162,106,0.16)",
+    borderRadius: 22,
+    backgroundColor: "rgba(255,180,204,0.16)",
     borderWidth: 1,
-    borderColor: "rgba(200,162,106,0.4)",
+    borderColor: "rgba(255,180,204,0.4)",
     alignItems: "center",
     justifyContent: "center",
   },
   headerCopy: { flex: 1, minWidth: 0, marginLeft: 12 },
   headerEmail: { color: colors.textMutedOnDark, fontSize: 11, marginTop: 2 },
   eyebrow: { color: colors.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
-  title: { color: colors.textOnDark, fontSize: 22, fontWeight: "800", marginTop: 2 },
+  title: { color: colors.textOnDark, fontSize: 22, ...displayFace, marginTop: 2 },
   signOutButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -905,7 +905,7 @@ const s = StyleSheet.create({
   copy: { color: colors.textMuted, lineHeight: 19, fontSize: 13 },
   dashboardGreeting: { marginBottom: 14 },
   greetingEyebrow: { color: colors.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.5, marginBottom: 4 },
-  greetingTitle: { color: colors.text, fontSize: 24, fontWeight: "800", letterSpacing: -0.4, marginBottom: 4 },
+  greetingTitle: { color: colors.text, fontSize: 24, ...displayFace, letterSpacing: -0.4, marginBottom: 4 },
   welcomeCard: {
     backgroundColor: colors.primary,
     borderRadius: 22,
@@ -939,7 +939,7 @@ const s = StyleSheet.create({
   heroMetricValue: { color: colors.textOnDark, fontSize: 17, fontWeight: "800" },
   heroMetricLabel: { color: colors.textMutedOnDark, fontSize: 11, marginTop: 2 },
   heroMetricDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.14)", marginHorizontal: 10 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 22, marginBottom: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, ...displayFace, marginTop: 22, marginBottom: 8 },
   muted: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   quickGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: 4 },
   analyticsCard: {
@@ -1172,7 +1172,7 @@ const s = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: "rgba(200,162,106,0.16)",
+    backgroundColor: "rgba(255,180,204,0.16)",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,

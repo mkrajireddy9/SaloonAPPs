@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../../src/theme";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -121,7 +122,7 @@ export default function Register() {
             value={name}
             onChangeText={setName}
             placeholder="Enter your full name"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={palette.textSubtle}
             style={[s.input, submitted && !name.trim() && s.inputError]}
           />
           {role === "admin" ? (
@@ -131,7 +132,7 @@ export default function Register() {
                 value={salonName}
                 onChangeText={setSalonName}
                 placeholder="Enter your salon name"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={palette.textSubtle}
                 style={[s.input, submitted && !salonName.trim() && s.inputError]}
               />
               <Text style={s.label}>Salon location</Text>
@@ -139,7 +140,7 @@ export default function Register() {
                 value={salonLocation}
                 onChangeText={setSalonLocation}
                 placeholder="Enter your salon location"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={palette.textSubtle}
                 style={[s.input, submitted && !salonLocation.trim() && s.inputError]}
               />
             </>
@@ -149,7 +150,7 @@ export default function Register() {
             value={email}
             onChangeText={setEmail}
             placeholder="Enter your email address"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={palette.textSubtle}
             autoCapitalize="none"
             keyboardType="email-address"
             style={[s.input, submitted && !email.trim() && s.inputError]}
@@ -160,7 +161,7 @@ export default function Register() {
               value={password}
               onChangeText={setPassword}
               placeholder="Create a password (8+ characters)"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={palette.textSubtle}
               secureTextEntry={!showPassword}
               style={[s.input, s.passwordInput, submitted && password.length < 8 && s.inputError]}
             />
@@ -179,7 +180,7 @@ export default function Register() {
             onPress={() => void submit()}
           >
             {busy ? (
-              <ActivityIndicator color="#FAFAFA" />
+              <ActivityIndicator color={palette.textOnDark} />
             ) : (
               <Text style={s.primaryText}>
                 {role === "admin" ? "Request admin access" : "Create account"}
@@ -198,30 +199,30 @@ export default function Register() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingTop: 20, paddingBottom: 40 },
   heroCard: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 24,
     padding: 22,
     marginBottom: 16,
   },
   heroEyebrow: {
-    color: "#C8A26A",
+    color: palette.accent,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#FAFAFA", fontSize: 27, fontWeight: "800", letterSpacing: -0.4, marginTop: 8 },
-  copy: { color: "#D4D4D8", fontSize: 13, lineHeight: 20, marginTop: 8 },
+  title: { color: palette.textOnDark, fontSize: 27, ...displayFace, letterSpacing: -0.4, marginTop: 8 },
+  copy: { color: palette.textMutedOnDark, fontSize: 13, lineHeight: 20, marginTop: 8 },
   formCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     padding: 20,
-    shadowColor: "#18181B",
+    shadowColor: palette.text,
     shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -231,49 +232,49 @@ const s = StyleSheet.create({
   role: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 12,
     padding: 12,
     alignItems: "center",
-    backgroundColor: "#F8F7F4",
+    backgroundColor: palette.background,
   },
-  selected: { borderColor: "#18181B", backgroundColor: "#FAF3E8" },
-  roleTitle: { color: "#52525B", fontWeight: "700" },
-  roleTitleSelected: { color: "#18181B" },
+  selected: { borderColor: palette.text, backgroundColor: palette.accentSoft },
+  roleTitle: { color: palette.textSecondary, fontWeight: "700" },
+  roleTitleSelected: { color: palette.text },
   label: {
-    color: "#18181B",
+    color: palette.text,
     fontWeight: "700",
     fontSize: 12,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 12,
     padding: 14,
-    color: "#18181B",
+    color: palette.text,
     fontSize: 14,
   },
   inputError: { borderColor: "#B53D32", backgroundColor: "#FCECEB" },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 62 },
   passwordToggle: { position: "absolute", right: 12, padding: 6 },
-  passwordToggleText: { color: "#9A743E", fontWeight: "700", fontSize: 12 },
+  passwordToggleText: { color: palette.accentDark, fontWeight: "700", fontSize: 12 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 14,
     minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 22,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   error: { color: "#B53D32", textAlign: "center", marginTop: 12 },
   success: { color: "#1F6E50", textAlign: "center", marginTop: 12 },
   link: {
-    color: "#9A743E",
+    color: palette.accentDark,
     textAlign: "center",
     marginTop: 18,
     fontWeight: "700",

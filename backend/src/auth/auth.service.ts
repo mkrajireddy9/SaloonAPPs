@@ -248,7 +248,7 @@ export class AuthService implements OnModuleInit {
 
   async requestUserOtp(dto: RequestUserOtpDto) {
     const phone = this.normalizePhone(dto.phone);
-    if (!this.fixedOtpEnabled() && !(await this.limited(`user-otp-request:${phone}`, 5)))
+    if (!this.fixedOtpEnabled(phone) && !(await this.limited(`user-otp-request:${phone}`, 5)))
       throw new UnauthorizedException("Too many OTP requests. Try again later.");
     await this.twilioStartVerification(phone);
     return { message: "If the number is eligible, a login code has been sent." };
@@ -294,7 +294,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async twilioStartVerification(phone: string) {
-    if (this.fixedOtpEnabled()) return;
+    if (this.fixedOtpEnabled(phone)) return;
     const response = await fetch(
       `https://verify.twilio.com/v2/Services/${this.twilioConfig().serviceSid}/Verifications`,
       {
@@ -310,7 +310,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async twilioCheckVerification(phone: string, code: string) {
-    if (this.fixedOtpEnabled())
+    if (this.fixedOtpEnabled(phone))
       return code === (process.env.SMS_FIXED_OTP || "123456");
     if (!/^\d{4,10}$/.test(code)) return false;
     const response = await fetch(
@@ -335,8 +335,11 @@ export class AuthService implements OnModuleInit {
     return { accountSid, authToken, serviceSid };
   }
 
-  private fixedOtpEnabled() {
-    return process.env.NODE_ENV !== "production" && process.env.SMS_FIXED_OTP_ENABLED === "true";
+  private fixedOtpEnabled(phone: string) {
+    const testPhone = process.env.SMS_FIXED_OTP_PHONE;
+    return process.env.NODE_ENV !== "production" &&
+      process.env.SMS_FIXED_OTP_ENABLED === "true" &&
+      (testPhone === undefined || testPhone === phone);
   }
 
   private twilioHeaders() {

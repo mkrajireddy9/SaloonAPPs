@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../../src/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -41,30 +42,30 @@ export default function VerifyEmail() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4", padding: 18, paddingTop: 28 },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background, padding: 18, paddingTop: 28 },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     padding: 22,
   },
   eyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.6,
   },
-  title: { color: "#18181B", fontSize: 27, fontWeight: "800", marginTop: 10 },
-  message: { color: "#71717A", lineHeight: 22, marginTop: 14 },
+  title: { color: palette.text, fontSize: 27, ...displayFace, marginTop: 10 },
+  message: { color: palette.textMuted, lineHeight: 22, marginTop: 14 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 14,
     minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 22,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700" },
+  primaryText: { color: palette.textOnDark, fontWeight: "700" },
 });

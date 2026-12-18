@@ -1,35 +1,36 @@
 import { Platform, StyleSheet } from "react-native";
 
-/**
- * Halo Salon 2026 Design System
- * Luxury editorial salon meets modern SaaS.
- * Deep charcoal primary, warm champagne gold accent, soft off-white canvas, pure white cards.
- */
+export const displayFace = {
+  fontFamily: Platform.OS === "android" ? "serif" : "Georgia",
+  fontWeight: "400" as const,
+  letterSpacing: -0.5,
+};
+
 export const colors = {
   // Brand & Surfaces
-  primary: "#18181B", // Deep charcoal / near-black
-  primarySoft: "#27272A",
-  accent: "#C8A26A", // Warm champagne gold
-  accentDark: "#9A743E",
-  accentSoft: "#FAF3E8",
-  accentBorder: "#EAD8BC",
+  primary: "#321529",
+  primarySoft: "#51243F",
+  accent: "#FFB4CC",
+  accentDark: "#932957",
+  accentSoft: "#FCE7EE",
+  accentBorder: "#EFBFD1",
 
-  background: "#F8F7F4", // Soft off-white
+  background: "#FFF9F8",
   surface: "#FFFFFF", // Pure white cards
-  surfaceSubtle: "#F3F1EC",
-  secondary: "#EFECE6", // Warm beige
+  surfaceSubtle: "#F9F0F2",
+  secondary: "#F5E8EE",
 
   // Typography
-  text: "#18181B",
-  textSecondary: "#52525B",
-  textMuted: "#71717A",
-  textSubtle: "#A1A1AA",
+  text: "#321529",
+  textSecondary: "#614958",
+  textMuted: "#775E6D",
+  textSubtle: "#866B79",
   textOnDark: "#FAFAFA",
-  textMutedOnDark: "#D4D4D8",
+  textMutedOnDark: "#ECD4E0",
 
   // Borders & Dividers
-  border: "#E6E3DC",
-  borderLight: "#F0EDE7",
+  border: "#ECDCE3",
+  borderLight: "#F6EBEF",
   borderDark: "rgba(255,255,255,0.14)",
 
   // Semantic States
@@ -80,14 +81,14 @@ export const typography = {
   display: {
     fontSize: 30,
     lineHeight: 36,
-    fontWeight: "800" as const,
+    ...displayFace,
     letterSpacing: -0.6,
     color: colors.text,
   },
   title: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "800" as const,
+    ...displayFace,
     letterSpacing: -0.4,
     color: colors.text,
   },
@@ -127,7 +128,7 @@ export const typography = {
 export const shadows = {
   card: Platform.select({
     ios: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.05,
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 4 },
@@ -136,7 +137,7 @@ export const shadows = {
       elevation: 2,
     },
     default: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.05,
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 4 },
@@ -144,7 +145,7 @@ export const shadows = {
   }),
   elevated: Platform.select({
     ios: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.12,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 8 },
@@ -153,7 +154,7 @@ export const shadows = {
       elevation: 6,
     },
     default: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.12,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 8 },
@@ -161,7 +162,7 @@ export const shadows = {
   }),
   floating: Platform.select({
     ios: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.2,
       shadowRadius: 20,
       shadowOffset: { width: 0, height: 10 },
@@ -170,7 +171,7 @@ export const shadows = {
       elevation: 10,
     },
     default: {
-      shadowColor: "#18181B",
+      shadowColor: colors.primary,
       shadowOpacity: 0.2,
       shadowRadius: 20,
       shadowOffset: { width: 0, height: 10 },

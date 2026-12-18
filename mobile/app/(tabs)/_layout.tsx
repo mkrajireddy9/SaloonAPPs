@@ -1,3 +1,4 @@
+import { colors } from "../../src/theme";
 import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,7 +8,7 @@ const visibleTabs = ["directory", "appointments", "ai", "passport", "more"];
 const icons = {
   directory: ["home-outline", "home"],
   appointments: ["calendar-outline", "calendar"],
-  ai: ["chatbubble-ellipses-outline", "chatbubble-ellipses"],
+  ai: ["sparkles-outline", "sparkles"],
   passport: ["book-outline", "book"],
   more: ["person-outline", "person"],
 } as const;
@@ -18,8 +19,8 @@ export default function TabsLayout() {
       tabBar={(props) => <HaloTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#C8A26A",
-        tabBarInactiveTintColor: "#A1A1AA",
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textSubtle,
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -83,7 +84,7 @@ function HaloTabBar({ state, descriptors }: any) {
           const options = descriptors[route.key]?.options || {};
           const title = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title || route.name;
           const iconName = focused ? icons[route.name][1] : icons[route.name][0];
-          const color = focused ? "#C8A26A" : "#A1A1AA";
+          const color = focused ? colors.accentDark : colors.textMuted;
 
           const onPress = () => {
             if (!focused) router.navigate({ pathname: `/(tabs)/${route.name}` as any, params: route.params as any });
@@ -99,10 +100,10 @@ function HaloTabBar({ state, descriptors }: any) {
               onPress={onPress}
               style={s.tabButton}
             >
-              <View style={[s.tabItem, focused && s.tabItemFocused]}>
-                <Ionicons name={iconName} size={20} color={color} />
-                <Text style={[s.tabLabel, { color }]}>{title}</Text>
+              <View style={[s.icon, focused && s.selected, route.name === "ai" && s.studio]}>
+                <Ionicons name={iconName} size={21} color={route.name === "ai" ? colors.accent : color} />
               </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabLabel, { color }]}>{title}</Text>
             </Pressable>
           );
         })}
@@ -112,49 +113,11 @@ function HaloTabBar({ state, descriptors }: any) {
 }
 
 const s = StyleSheet.create({
-  tabBarOuter: {
-    paddingTop: 6,
-    paddingHorizontal: 14,
-    backgroundColor: "#F8F7F4",
-  },
-  tabBar: {
-    height: 68,
-    flexDirection: "row",
-    alignItems: "stretch",
-    paddingHorizontal: 6,
-    paddingVertical: 5,
-    backgroundColor: "#18181B",
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    shadowColor: "#18181B",
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  tabButton: {
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: 0,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    marginHorizontal: 2,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  tabItemFocused: {
-    backgroundColor: "rgba(200, 162, 106, 0.16)",
-    borderColor: "rgba(200, 162, 106, 0.45)",
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontWeight: "700",
-    marginTop: 3,
-    letterSpacing: 0.2,
-  },
+  tabBarOuter: { backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border },
+  tabBar: { flexDirection: "row", paddingVertical: 6, paddingHorizontal: 4 },
+  tabButton: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 54 },
+  icon: { width: 46, height: 32, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  selected: { backgroundColor: colors.accentSoft },
+  studio: { backgroundColor: colors.primary },
+  tabLabel: { fontSize: 11, fontWeight: "600", marginTop: 3 },
 });

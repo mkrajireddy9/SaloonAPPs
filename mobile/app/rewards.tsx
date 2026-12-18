@@ -1,3 +1,5 @@
+import { colors as palette } from "../src/theme";
+import { StudioHeader } from "../src/components/StudioHeader";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -81,11 +83,12 @@ export default function Rewards() {
         <Pressable onPress={() => router.back()}>
           <Text style={s.back}>‹ Back</Text>
         </Pressable>
-        <Text style={s.eyebrow}>REWARDS</Text>
-        <Text style={s.title}>Share more, save more.</Text>
-        <Text style={s.subtitle}>
-          Invite friends and keep your salon offers together in one place.
-        </Text>
+        <StudioHeader
+          icon="gift-outline"
+          label="HALO REWARDS"
+          title="Your rewards"
+          subtitle="Invite friends and find offers for your next visit."
+        />
         {mode !== "coupons" ? (
           <View style={s.card}>
             <View style={s.icon}>
@@ -101,7 +104,7 @@ export default function Rewards() {
             <Pressable style={s.primary} onPress={() => void shareReferral()}>
               <Text style={s.primaryText}>Share invitation</Text>
             </Pressable>
-            <TextInput value={referralInput} onChangeText={setReferralInput} autoCapitalize="characters" placeholder="Enter a friend's referral code" placeholderTextColor="#9aa19c" style={s.input} />
+            <TextInput value={referralInput} onChangeText={setReferralInput} autoCapitalize="characters" placeholder="Enter a friend's referral code" placeholderTextColor={palette.textSubtle} style={s.input} />
             <Pressable style={s.secondary} onPress={() => void claimReferral()}>
               <Text style={s.secondaryText}>Apply referral code</Text>
             </Pressable>
@@ -121,7 +124,7 @@ export default function Rewards() {
               onChangeText={setCoupon}
               autoCapitalize="characters"
               placeholder="Enter your coupon code"
-              placeholderTextColor="#9aa19c"
+              placeholderTextColor={palette.textSubtle}
               style={s.input}
             />
             <Pressable style={s.secondary} onPress={applyCoupon}>
@@ -137,27 +140,14 @@ export default function Rewards() {
 }
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 44 },
-  back: { color: "#18181B", fontWeight: "700", marginBottom: 20, fontSize: 15 },
-  eyebrow: {
-    color: "#9A743E",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: { color: "#18181B", fontSize: 29, fontWeight: "800", marginTop: 6 },
-  subtitle: {
-    color: "#71717A",
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 20,
-  },
+  back: { color: palette.text, fontWeight: "700", marginBottom: 20, fontSize: 15 },
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 22,
     padding: 20,
     marginBottom: 16,
@@ -166,51 +156,51 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#FAF3E8",
+    backgroundColor: palette.accentSoft,
     borderWidth: 1,
-    borderColor: "#EAD8BC",
+    borderColor: palette.accentBorder,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
   },
-  iconText: { color: "#9A743E", fontSize: 20, fontWeight: "800" },
-  cardTitle: { color: "#18181B", fontSize: 20, fontWeight: "800" },
-  cardCopy: { color: "#71717A", lineHeight: 20, marginTop: 6, fontSize: 13 },
+  iconText: { color: palette.accentDark, fontSize: 20, fontWeight: "800" },
+  cardTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
+  cardCopy: { color: palette.textMuted, lineHeight: 20, marginTop: 6, fontSize: 13 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     minHeight: 50,
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 18,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   input: {
     height: 48,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 13,
-    backgroundColor: "#F8F7F4",
+    backgroundColor: palette.background,
     paddingHorizontal: 14,
-    color: "#18181B",
+    color: palette.text,
     marginTop: 16,
   },
   secondary: {
     minHeight: 48,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 10,
   },
-  secondaryText: { color: "#18181B", fontWeight: "700" },
+  secondaryText: { color: palette.text, fontWeight: "700" },
   message: { color: "#1F6E50", marginTop: 12, fontWeight: "600" },
-  code: { color: "#18181B", fontWeight: "800", marginTop: 14, letterSpacing: 0.6 },
-  balance: { color: "#9A743E", fontWeight: "700", marginTop: 6 },
+  code: { color: palette.text, fontWeight: "800", marginTop: 14, letterSpacing: 0.6 },
+  balance: { color: palette.accentDark, fontWeight: "700", marginTop: 6 },
   note: {
-    color: "#71717A",
+    color: palette.textMuted,
     fontSize: 12,
     lineHeight: 18,
     textAlign: "center",

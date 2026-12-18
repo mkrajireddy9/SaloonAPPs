@@ -1,3 +1,5 @@
+import { useSignOut } from "../../src/useSignOut";
+import { colors as palette, displayFace } from "../../src/theme";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -9,7 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { api, signOut } from "../../src/api";
+import { api } from "../../src/api";
 import { AccountDrawer } from "../../src/components/AccountDrawer";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -78,13 +80,13 @@ export default function Account() {
       setBusy(false);
     }
   };
+  const { logout } = useSignOut();
   const deleteAccount = async () => {
     setBusy(true);
     setError("");
     try {
       await api("/account/me", { method: "DELETE", body: JSON.stringify({ email: deleteEmail, confirmation }) });
-      await signOut();
-      router.replace("/(auth)/login");
+      await logout();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to delete your account.");
     } finally { setBusy(false); }
@@ -92,7 +94,7 @@ export default function Account() {
   if (!profile && !error)
     return (
       <View style={s.center}>
-        <ActivityIndicator color="#18181B" />
+        <ActivityIndicator color={palette.text} />
       </View>
     );
   return (
@@ -189,14 +191,14 @@ export default function Account() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 40 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F8F7F4",
+    backgroundColor: palette.background,
   },
   accountHeader: {
     flexDirection: "row",
@@ -210,64 +212,64 @@ const s = StyleSheet.create({
     borderRadius: 13,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
-  backText: { color: "#18181B", fontSize: 26, lineHeight: 28 },
+  backText: { color: palette.text, fontSize: 26, lineHeight: 28 },
   eyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.5,
   },
-  title: { color: "#18181B", fontSize: 26, fontWeight: "800", marginTop: 4 },
+  title: { color: palette.text, fontSize: 26, ...displayFace, marginTop: 4 },
   card: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 20,
     padding: 18,
     marginTop: 20,
   },
-  label: { color: "#71717A", fontSize: 11, fontWeight: "700", marginTop: 12, textTransform: "uppercase", letterSpacing: 0.5 },
-  value: { color: "#18181B", fontSize: 15, fontWeight: "600", marginTop: 4 },
+  label: { color: palette.textMuted, fontSize: 11, fontWeight: "700", marginTop: 12, textTransform: "uppercase", letterSpacing: 0.5 },
+  value: { color: palette.text, fontSize: 15, fontWeight: "600", marginTop: 4 },
   input: {
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 12,
     padding: 12,
     marginTop: 4,
-    color: "#18181B",
+    color: palette.text,
   },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 14,
     minHeight: 50,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 16,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   sectionTitle: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 20,
-    fontWeight: "800",
+    ...displayFace,
     marginTop: 28,
     marginBottom: 4,
   },
   history: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 18,
     padding: 16,
     marginTop: 10,
   },
-  cardTitle: { color: "#18181B", fontSize: 16, fontWeight: "800" },
-  muted: { color: "#71717A", marginTop: 5, fontSize: 12 },
+  cardTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  muted: { color: palette.textMuted, marginTop: 5, fontSize: 12 },
   status: { color: "#1F6E50", fontWeight: "700", marginTop: 7, fontSize: 12 },
   success: { color: "#1F6E50", textAlign: "center", marginTop: 10, fontWeight: "700" },
   error: { color: "#B53D32", marginTop: 12 },

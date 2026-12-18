@@ -1,3 +1,4 @@
+import { colors as palette } from "../src/theme";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -14,8 +15,8 @@ export default function Index() {
   }, []);
   if (!ready)
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F7F4" }}>
-        <ActivityIndicator color="#18181B" />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}>
+        <ActivityIndicator color={palette.text} />
       </View>
     );
   return <Redirect href={signedIn ? "/(tabs)/directory" : "/(auth)/login"} />;

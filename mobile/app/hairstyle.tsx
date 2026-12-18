@@ -1,3 +1,5 @@
+import { colors as palette, displayFace } from "../src/theme";
+import { StudioHeader } from "../src/components/StudioHeader";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -301,14 +303,12 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
             <Text style={s.back}>‹ Back</Text>
           </Pressable>
         ) : null}
-        <View style={s.heroHeader}>
-          <Text style={s.eyebrow}>HALO STYLE STUDIO</Text>
-          <Text style={s.title}>Find your next look.</Text>
-          <Text style={s.copy}>
-            Get five salon-ready hairstyle ideas from one private photo, then see
-            one selected look on you.
-          </Text>
-        </View>
+        <StudioHeader
+          icon="sparkles"
+          label="HALO STYLE STUDIO"
+          title="Try a new look"
+          subtitle="Upload one photo for five hairstyle ideas. Pick one to preview on yourself."
+        />
         {asset || resultSource ? (
           <Image
             source={{
@@ -358,8 +358,8 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
                 value={consent}
                 onValueChange={setConsent}
                   trackColor={{ false: "#E6E3DC", true: "#18181B" }}
-                  thumbColor={consent ? "#C8A26A" : "#71717A"}
-                  ios_backgroundColor="#E6E3DC"
+                  thumbColor={consent ? palette.accent : palette.textMuted}
+                  ios_backgroundColor={palette.border}
               />
               <Text style={[s.muted, s.consentText]}>
                 I consent to photo processing for this session.
@@ -379,7 +379,7 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
         ) : null}
         {busy ? (
           <View style={s.loading}>
-            <ActivityIndicator color="#18181B" />
+            <ActivityIndicator color={palette.text} />
             <Text style={s.cardTitle}>{stage}</Text>
             <Text style={s.muted}>This may take a moment.</Text>
           </View>
@@ -480,30 +480,14 @@ export default function HairstyleScreen({ showBack = true }: { showBack?: boolea
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F8F7F4" },
+  safe: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 48 },
   backRow: { alignSelf: "flex-start", marginBottom: 14 },
-  back: { color: "#18181B", fontSize: 15, fontWeight: "700" },
-  heroHeader: { marginBottom: 18 },
-  eyebrow: {
-    color: "#9A743E",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: {
-    color: "#18181B",
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    marginTop: 6,
-  },
-  copy: { color: "#71717A", fontSize: 14, lineHeight: 20, marginTop: 8 },
+  back: { color: palette.text, fontSize: 15, fontWeight: "700" },
   placeholder: {
     minHeight: 260,
     borderRadius: 24,
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
@@ -512,28 +496,28 @@ const s = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 20,
-    backgroundColor: "rgba(200,162,106,0.16)",
+    backgroundColor: "rgba(255,180,204,0.16)",
     borderWidth: 1,
-    borderColor: "rgba(200,162,106,0.4)",
+    borderColor: "rgba(255,180,204,0.4)",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
   },
-  placeholderIcon: { color: "#C8A26A", fontSize: 28 },
-  placeholderTitle: { color: "#FAFAFA", fontSize: 18, fontWeight: "800" },
-  placeholderCopy: { color: "#D4D4D8", fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 6 },
+  placeholderIcon: { color: palette.accent, fontSize: 28 },
+  placeholderTitle: { color: palette.textOnDark, fontSize: 18, fontWeight: "800" },
+  placeholderCopy: { color: palette.textMutedOnDark, fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 6 },
   preview: {
     width: "100%",
     height: 350,
     borderRadius: 24,
-    backgroundColor: "#EFECE6",
+    backgroundColor: palette.secondary,
     resizeMode: "cover",
   },
-  cardTitle: { color: "#18181B", fontSize: 16, fontWeight: "800" },
-  muted: { color: "#71717A", fontSize: 13, lineHeight: 19, marginTop: 6 },
+  cardTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  muted: { color: palette.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
   actions: { gap: 10, marginTop: 6 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     minHeight: 52,
     borderRadius: 14,
     alignItems: "center",
@@ -541,11 +525,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 14,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   secondary: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     minHeight: 50,
     borderRadius: 14,
     alignItems: "center",
@@ -553,11 +537,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 10,
   },
-  secondaryText: { color: "#18181B", fontWeight: "700", fontSize: 14 },
+  secondaryText: { color: palette.text, fontWeight: "700", fontSize: 14 },
   consent: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 18,
     marginTop: 16,
@@ -571,7 +555,7 @@ const s = StyleSheet.create({
   consentSwitch: { flexShrink: 0, marginTop: -4 },
   consentText: { flex: 1, lineHeight: 19, marginTop: 0 },
   link: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontWeight: "700",
     textAlign: "center",
     marginTop: 16,
@@ -584,32 +568,32 @@ const s = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
   },
   sectionTitle: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 22,
-    fontWeight: "800",
+    ...displayFace,
     marginTop: 24,
   },
   recommendation: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 16,
     marginTop: 12,
   },
-  selected: { borderColor: "#18181B", borderWidth: 2, backgroundColor: "#FAF3E8" },
+  selected: { borderColor: palette.text, borderWidth: 2, backgroundColor: palette.accentSoft },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
-  badge: { color: "#9A743E", fontSize: 11, fontWeight: "700", backgroundColor: "#FAF3E8", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  reason: { color: "#18181B", lineHeight: 19, marginTop: 10, fontSize: 13 },
-  service: { color: "#9A743E", fontWeight: "800", fontSize: 12, marginTop: 12 },
+  badge: { color: palette.accentDark, fontSize: 11, fontWeight: "700", backgroundColor: palette.accentSoft, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  reason: { color: palette.text, lineHeight: 19, marginTop: 10, fontSize: 13 },
+  service: { color: palette.accentDark, fontWeight: "800", fontSize: 12, marginTop: 12 },
   result: { marginTop: 8 },
   delete: { color: "#B53D32", textAlign: "center", marginTop: 18, fontWeight: "600" },
   error: { color: "#B53D32", lineHeight: 20, marginTop: 16 },

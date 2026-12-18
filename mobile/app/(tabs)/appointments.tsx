@@ -1,3 +1,4 @@
+import { colors as palette, displayFace } from "../../src/theme";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -126,7 +127,7 @@ function AppointmentCard({
   return (
     <View style={[s.card, !canEdit && s.readOnlyCard]}>
       <View style={s.appointmentTop}>
-        <View style={s.appointmentIcon}><Ionicons name="calendar-outline" size={20} color="#9A743E" /></View>
+        <View style={s.appointmentIcon}><Ionicons name="calendar-outline" size={20} color={palette.accentDark} /></View>
         <View style={s.appointmentIdentity}>
           <Text style={s.cardTitle} numberOfLines={1}>{item.service}</Text>
           <Text style={s.muted}>Salon appointment</Text>
@@ -134,9 +135,9 @@ function AppointmentCard({
         <View style={[s.statusBadge, !canEdit && s.readOnlyStatusBadge]}><Text style={[s.statusBadgeText, !canEdit && s.readOnlyStatusText]}>{item.status}</Text></View>
       </View>
       <View style={s.appointmentDetails}>
-        <View style={s.detailItem}><Ionicons name="calendar-clear-outline" size={14} color="#9A743E" /><Text style={s.detailText}>{item.date}</Text></View>
-        <View style={s.detailItem}><Ionicons name="time-outline" size={14} color="#9A743E" /><Text style={s.detailText}>{item.time}</Text></View>
-        <View style={s.detailItem}><Ionicons name="person-outline" size={14} color="#9A743E" /><Text style={s.detailText}>{item.stylist || "Stylist to be confirmed"}</Text></View>
+        <View style={s.detailItem}><Ionicons name="calendar-clear-outline" size={14} color={palette.accentDark} /><Text style={s.detailText}>{item.date}</Text></View>
+        <View style={s.detailItem}><Ionicons name="time-outline" size={14} color={palette.accentDark} /><Text style={s.detailText}>{item.time}</Text></View>
+        <View style={s.detailItem}><Ionicons name="person-outline" size={14} color={palette.accentDark} /><Text style={s.detailText}>{item.stylist || "Stylist to be confirmed"}</Text></View>
       </View>
       {canEdit ? (
         <>
@@ -146,14 +147,14 @@ function AppointmentCard({
               onChangeText={setDate}
               style={s.smallInput}
               placeholder="Enter date (YYYY-MM-DD)"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={palette.textSubtle}
             />
             <TextInput
               value={time}
               onChangeText={setTime}
               style={s.smallInput}
               placeholder="Enter preferred time"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={palette.textSubtle}
             />
           </View>
           <View style={s.row}>
@@ -369,9 +370,9 @@ export default function Appointments() {
         <View style={s.headingRow}>
           <View style={s.headingCopy}>
             <Text style={s.eyebrow}>{bookingOpen ? "NEW APPOINTMENT" : "YOUR SCHEDULE"}</Text>
-            <Text style={s.title}>{bookingOpen ? "Book your salon visit." : "Your next salon moment."}</Text>
+            <Text style={s.title}>{bookingOpen ? "Book a visit" : "My bookings"}</Text>
             <Text style={s.subtitle}>
-              Request a visit here and track it while the salon reviews your time.
+              {bookingOpen ? "Choose a service and request a time." : "Track requests and upcoming visits."}
             </Text>
           </View>
           <Pressable
@@ -382,16 +383,6 @@ export default function Appointments() {
             <Text style={s.topBookText}>{bookingOpen ? "Back" : "Book"}</Text>
           </Pressable>
         </View>
-        {!bookingOpen ? (
-          <View style={s.contextCard}>
-            <Text style={s.contextEyebrow}>YOUR STUDIO, REMEMBERED</Text>
-            <Text style={s.contextTitle}>Every visit starts with context.</Text>
-            <Text style={s.contextCopy}>
-              Your notes, preferences, and favourite styles help the salon make
-              the next conversation feel familiar.
-            </Text>
-          </View>
-        ) : null}
         {bookingOpen ? (
           <View style={s.bookingCard}>
             <View style={s.bookingHeader}>
@@ -399,30 +390,30 @@ export default function Appointments() {
                 <Text style={s.formTitle}>Book appointment</Text>
                 <Text style={s.formSubtitle}>Choose a time that works for you.</Text>
               </View>
-              <View style={s.bookingHeaderIcon}><Ionicons name="calendar-outline" size={21} color="#9A743E" /></View>
+              <View style={s.bookingHeaderIcon}><Ionicons name="calendar-outline" size={21} color={palette.accentDark} /></View>
             </View>
             <Text style={s.label}>Salon</Text>
             <Pressable style={[s.selectField, fieldErrors.salon && s.fieldError]} onPress={() => setOpenSelector(openSelector === "salon" ? null : "salon")}>
               <Text style={s.choiceText}>{selectedSalon?.name || "Choose a salon"}</Text>
-              <Ionicons name={openSelector === "salon" ? "chevron-up" : "chevron-down"} size={17} color="#9A743E" />
+              <Ionicons name={openSelector === "salon" ? "chevron-up" : "chevron-down"} size={17} color={palette.accentDark} />
             </Pressable>
             {openSelector === "salon" ? <View style={s.selectMenu}>{salons.map((salon) => <Pressable key={salon.id} style={[s.selectOption, selectedSalon?.id === salon.id && s.selected]} onPress={() => { setSelectedSalon(salon); setBranchId(salon.branches?.[0]?.id || "main"); setSelectedServices(salon.services[0] ? [salon.services[0]] : []); setStylist(salon.stylists[0] || ""); setOpenSelector(null); }}><Text style={s.choiceText}>{salon.name}</Text>{salon.location ? <Text style={s.muted}>{salon.location}</Text> : null}</Pressable>)}</View> : null}
             <Text style={s.label}>Branch</Text>
             <Pressable style={[s.selectField, fieldErrors.branch && s.fieldError]} onPress={() => setOpenSelector(openSelector === "branch" ? null : "branch")}>
               <View style={s.selectCopy}><Text style={s.choiceText}>{selectedSalon?.branches?.find((item) => item.id === branchId)?.name || "Choose a branch"}</Text><Text style={s.muted}>{selectedSalon?.branches?.find((item) => item.id === branchId)?.location || "Select a salon branch"}</Text></View>
-              <Ionicons name={openSelector === "branch" ? "chevron-up" : "chevron-down"} size={17} color="#9A743E" />
+              <Ionicons name={openSelector === "branch" ? "chevron-up" : "chevron-down"} size={17} color={palette.accentDark} />
             </Pressable>
             {openSelector === "branch" ? <View style={s.selectMenu}>{(selectedSalon?.branches || []).map((item) => <Pressable key={item.id} style={[s.selectOption, branchId === item.id && s.selected]} onPress={() => { setBranchId(item.id); setOpenSelector(null); }}><Text style={s.choiceText}>{item.name}</Text><Text style={s.muted}>{item.location}</Text></Pressable>)}</View> : null}
             <Text style={s.label}>Service</Text>
             <Pressable style={[s.selectField, fieldErrors.service && s.fieldError]} onPress={() => setOpenSelector(openSelector === "service" ? null : "service")}>
               <Text style={s.choiceText}>{selectedServices.join(", ") || "Choose a service"}</Text>
-              <Ionicons name={openSelector === "service" ? "chevron-up" : "chevron-down"} size={17} color="#9A743E" />
+              <Ionicons name={openSelector === "service" ? "chevron-up" : "chevron-down"} size={17} color={palette.accentDark} />
             </Pressable>
             {openSelector === "service" ? <View style={s.selectMenu}>{(selectedSalon?.services || []).map((item) => <Pressable key={item} style={[s.selectOption, selectedServices.includes(item) && s.selected]} onPress={() => { setSelectedServices([item]); setOpenSelector(null); }}><Text style={s.choiceText}>{item}</Text></Pressable>)}</View> : null}
             <Text style={s.label}>Preferred stylist</Text>
             <Pressable style={[s.selectField, fieldErrors.stylist && s.fieldError]} onPress={() => setOpenSelector(openSelector === "stylist" ? null : "stylist")}>
               <Text style={s.choiceText}>{stylist || "Choose a stylist"}</Text>
-              <Ionicons name={openSelector === "stylist" ? "chevron-up" : "chevron-down"} size={17} color="#9A743E" />
+              <Ionicons name={openSelector === "stylist" ? "chevron-up" : "chevron-down"} size={17} color={palette.accentDark} />
             </Pressable>
             {openSelector === "stylist" ? <View style={s.selectMenu}>{(selectedSalon?.stylists || []).map((item) => <Pressable key={item} style={[s.selectOption, stylist === item && s.selected]} onPress={() => { setStylist(item); setOpenSelector(null); }}><Text style={s.choiceText}>{item}</Text></Pressable>)}</View> : null}
             <Text style={s.label}>Select date</Text>
@@ -485,15 +476,15 @@ export default function Appointments() {
               }}
               style={[s.input, (phoneError || fieldErrors.phone) ? s.inputError : null]}
               placeholder="Enter 10-digit mobile number"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={palette.textSubtle}
               keyboardType="phone-pad"
               maxLength={10}
             />
             {phoneError ? <Text style={s.error}>{phoneError}</Text> : null}
             <Text style={s.label}>Notes for the salon</Text>
-            <TextInput value={notes} onChangeText={setNotes} style={[s.input, s.multiline]} multiline placeholder="Tell us about your hair goals" placeholderTextColor="#A1A1AA" />
+            <TextInput value={notes} onChangeText={setNotes} style={[s.input, s.multiline]} multiline placeholder="Tell us about your hair goals" placeholderTextColor={palette.textSubtle} />
             <Pressable disabled={bookingBusy} style={s.primary} onPress={() => void submitBooking()}>
-              {bookingBusy ? <ActivityIndicator color="#FAFAFA" /> : <><Text style={s.primaryText}>Confirm booking</Text><Ionicons name="arrow-forward" size={17} color="#C8A26A" /></>}
+              {bookingBusy ? <ActivityIndicator color={palette.textOnDark} /> : <><Text style={s.primaryText}>Confirm booking</Text><Ionicons name="arrow-forward" size={17} color={palette.accent} /></>}
             </Pressable>
           </View>
         ) : null}
@@ -531,65 +522,65 @@ export default function Appointments() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8F7F4" },
-  screen: { flex: 1, backgroundColor: "#F8F7F4" },
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  screen: { flex: 1, backgroundColor: palette.background },
   content: { padding: 18, paddingBottom: 40 },
-  headingRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  headingRow: { paddingVertical: 12, flexDirection: "row", alignItems: "flex-start", gap: 12 },
   headingCopy: { flex: 1 },
   eyebrow: {
-    color: "#9A743E",
+    color: palette.accentDark,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.6,
   },
   title: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "800",
+    ...displayFace,
     letterSpacing: -0.5,
     marginTop: 6,
   },
-  subtitle: { color: "#71717A", fontSize: 13, lineHeight: 19, marginTop: 6 },
+  subtitle: { color: palette.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
   card: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 20,
     padding: 16,
     marginTop: 12,
-    shadowColor: "#18181B",
+    shadowColor: palette.text,
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
   readOnlyCard: {
-    backgroundColor: "#EFECE6",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.secondary,
+    borderColor: palette.border,
     shadowOpacity: 0,
     elevation: 0,
   },
-  cardTitle: { color: "#18181B", fontSize: 16, fontWeight: "800" },
-  muted: { color: "#71717A", fontSize: 12, marginTop: 4, lineHeight: 17 },
+  cardTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  muted: { color: palette.textMuted, fontSize: 12, marginTop: 4, lineHeight: 17 },
   status: { color: "#1F6E50", fontWeight: "700", marginTop: 8 },
   appointmentTop: { flexDirection: "row", alignItems: "center" },
-  appointmentIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  appointmentIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginRight: 11 },
   appointmentIdentity: { flex: 1, minWidth: 0 },
   statusBadge: { backgroundColor: "#EAF6F0", borderWidth: 1, borderColor: "#C5E4D4", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
   statusBadgeText: { color: "#1F6E50", fontSize: 10, fontWeight: "800" },
-  readOnlyStatusBadge: { backgroundColor: "#E6E3DC", borderColor: "#D4D0C7" },
-  readOnlyStatusText: { color: "#52525B" },
+  readOnlyStatusBadge: { backgroundColor: palette.border, borderColor: "#D4D0C7" },
+  readOnlyStatusText: { color: palette.textSecondary },
   appointmentFilters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18, marginBottom: 4 },
-  appointmentFilter: { borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#FFFFFF" },
-  appointmentFilterActive: { backgroundColor: "#18181B", borderColor: "#18181B" },
-  appointmentFilterText: { color: "#52525B", fontSize: 12, fontWeight: "700" },
-  appointmentFilterTextActive: { color: "#FAFAFA" },
-  appointmentDetails: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: "#F0EDE7", marginTop: 14, paddingTop: 12 },
+  appointmentFilter: { borderWidth: 1, borderColor: palette.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#FFFFFF" },
+  appointmentFilterActive: { backgroundColor: palette.text, borderColor: palette.text },
+  appointmentFilterText: { color: palette.textSecondary, fontSize: 12, fontWeight: "700" },
+  appointmentFilterTextActive: { color: palette.textOnDark },
+  appointmentDetails: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: palette.borderLight, marginTop: 14, paddingTop: 12 },
   detailItem: { flexDirection: "row", alignItems: "center", marginRight: 14, marginBottom: 4 },
-  detailText: { color: "#52525B", fontSize: 12, fontWeight: "600", marginLeft: 5 },
+  detailText: { color: palette.textSecondary, fontSize: 12, fontWeight: "600", marginLeft: 5 },
   primary: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     minHeight: 52,
     borderRadius: 14,
     flexDirection: "row",
@@ -598,9 +589,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginTop: 20,
   },
-  primaryText: { color: "#FAFAFA", fontWeight: "700", fontSize: 14 },
+  primaryText: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   topBookButton: {
-    backgroundColor: "#18181B",
+    minHeight: 46,
+    backgroundColor: palette.text,
     borderRadius: 999,
     flexDirection: "row",
     alignItems: "center",
@@ -609,47 +601,33 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 4,
   },
-  topBookText: { color: "#FAFAFA", fontWeight: "700", fontSize: 12 },
+  topBookText: { color: palette.textOnDark, fontWeight: "700", fontSize: 12 },
   backToList: { marginTop: 14, marginBottom: 2 },
-  backToListText: { color: "#9A743E", fontWeight: "700" },
+  backToListText: { color: palette.accentDark, fontWeight: "700" },
   bookingCard: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 22,
     padding: 18,
     marginTop: 16,
-    shadowColor: "#18181B",
+    shadowColor: palette.text,
     shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  contextCard: {
-    backgroundColor: "#18181B",
-    borderRadius: 20,
-    padding: 18,
-    marginTop: 16,
-  },
-  contextEyebrow: {
-    color: "#C8A26A",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  contextTitle: { color: "#FAFAFA", fontSize: 19, fontWeight: "800", marginTop: 8 },
-  contextCopy: { color: "#D4D4D8", fontSize: 12, lineHeight: 18, marginTop: 6 },
-  formTitle: { color: "#18181B", fontSize: 20, fontWeight: "800" },
-  formSubtitle: { color: "#71717A", fontSize: 12, marginTop: 4 },
+  formTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
+  formSubtitle: { color: palette.textMuted, fontSize: 12, marginTop: 4 },
   bookingHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  bookingHeaderIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#FAF3E8", borderWidth: 1, borderColor: "#EAD8BC", alignItems: "center", justifyContent: "center" },
-  providerCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#F8F7F4", borderRadius: 15, padding: 11, marginTop: 16 },
+  bookingHeaderIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center" },
+  providerCard: { flexDirection: "row", alignItems: "center", backgroundColor: palette.background, borderRadius: 15, padding: 11, marginTop: 16 },
   providerAvatar: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginRight: 10 },
   providerCopy: { flex: 1 },
-  providerName: { color: "#18181B", fontSize: 14, fontWeight: "800" },
-  providerMeta: { color: "#71717A", fontSize: 11, marginTop: 3 },
+  providerName: { color: palette.text, fontSize: 14, fontWeight: "800" },
+  providerMeta: { color: palette.textMuted, fontSize: 11, marginTop: 3 },
   label: {
-    color: "#18181B",
+    color: palette.text,
     fontSize: 12,
     fontWeight: "700",
     marginTop: 18,
@@ -662,70 +640,70 @@ const s = StyleSheet.create({
     width: "31%",
     minWidth: 0,
     alignItems: "center",
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 11,
   },
-  selectedTimeChoice: { backgroundColor: "#18181B", borderColor: "#18181B" },
-  selectedTimeChoiceText: { color: "#FAFAFA" },
+  selectedTimeChoice: { backgroundColor: palette.text, borderColor: palette.text },
+  selectedTimeChoiceText: { color: palette.textOnDark },
   choice: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 13,
     padding: 12,
   },
-  selectField: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F8F7F4", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 13, paddingHorizontal: 13 },
+  selectField: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: palette.background, borderColor: palette.border, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13 },
   selectCopy: { flex: 1 },
-  selectMenu: { backgroundColor: "#FFFFFF", borderColor: "#E6E3DC", borderWidth: 1, borderRadius: 13, marginTop: 6, overflow: "hidden" },
-  selectOption: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F0EDE7" },
-  selected: { borderColor: "#18181B", backgroundColor: "#FAF3E8" },
-  choiceText: { color: "#18181B", fontWeight: "700", fontSize: 13 },
+  selectMenu: { backgroundColor: "#FFFFFF", borderColor: palette.border, borderWidth: 1, borderRadius: 13, marginTop: 6, overflow: "hidden" },
+  selectOption: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: palette.borderLight },
+  selected: { borderColor: palette.text, backgroundColor: palette.accentSoft },
+  choiceText: { color: palette.text, fontWeight: "700", fontSize: 13 },
   input: {
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 13,
     padding: 13,
-    color: "#18181B",
+    color: palette.text,
   },
   inputError: { borderColor: "#B53D32" },
-  calendarPanel: { borderWidth: 1, borderColor: "#E6E3DC", borderRadius: 16, padding: 12, backgroundColor: "#F8F7F4", marginBottom: 4 },
+  calendarPanel: { borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 12, backgroundColor: palette.background, marginBottom: 4 },
   calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  monthButton: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6E3DC", alignItems: "center", justifyContent: "center" },
-  monthButtonText: { color: "#18181B", fontSize: 22, lineHeight: 24 },
-  monthTitle: { color: "#18181B", fontWeight: "800" },
+  monthButton: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center" },
+  monthButtonText: { color: palette.text, fontSize: 22, lineHeight: 24 },
+  monthTitle: { color: palette.text, fontWeight: "800" },
   weekdays: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-  weekday: { width: "14.2%", textAlign: "center", color: "#71717A", fontSize: 10, fontWeight: "700" },
+  weekday: { width: "14.2%", textAlign: "center", color: palette.textMuted, fontSize: 10, fontWeight: "700" },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
   calendarDay: { width: "14.2%", aspectRatio: 1.15, alignItems: "center", justifyContent: "center", borderRadius: 10 },
-  calendarDayText: { color: "#18181B", fontSize: 12, fontWeight: "700" },
-  selectedDay: { backgroundColor: "#18181B" },
-  selectedDayText: { color: "#C8A26A" },
+  calendarDayText: { color: palette.text, fontSize: 12, fontWeight: "700" },
+  selectedDay: { backgroundColor: palette.text },
+  selectedDayText: { color: palette.accent },
   outsideDay: { opacity: 0.3 },
-  outsideDayText: { color: "#71717A" },
+  outsideDayText: { color: palette.textMuted },
   multiline: { minHeight: 90, textAlignVertical: "top" },
   row: { flexDirection: "row", gap: 10, marginTop: 12, alignItems: "center" },
   smallInput: {
     flex: 1,
-    backgroundColor: "#F8F7F4",
-    borderColor: "#E6E3DC",
+    backgroundColor: palette.background,
+    borderColor: palette.border,
     borderWidth: 1,
     borderRadius: 11,
     padding: 10,
-    color: "#18181B",
+    color: palette.text,
     fontSize: 12,
   },
   reschedulePill: {
-    backgroundColor: "#18181B",
+    backgroundColor: palette.text,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  rescheduleText: { color: "#FAFAFA", fontSize: 12, fontWeight: "700" },
+  rescheduleText: { color: palette.textOnDark, fontSize: 12, fontWeight: "700" },
   cancelPill: {
     backgroundColor: "#FCECEB",
     borderWidth: 1,
@@ -736,17 +714,17 @@ const s = StyleSheet.create({
   },
   cancelText: { color: "#B53D32", fontSize: 12, fontWeight: "700" },
   readOnlyText: {
-    color: "#71717A",
+    color: palette.textMuted,
     fontSize: 12,
     marginTop: 12,
     fontStyle: "italic",
   },
-  action: { color: "#9A743E", fontWeight: "700", marginRight: 16 },
+  action: { color: palette.accentDark, fontWeight: "700", marginRight: 16 },
   success: { color: "#1F6E50", marginTop: 10 },
   empty: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E6E3DC",
+    borderColor: palette.border,
     borderRadius: 20,
     padding: 24,
     marginTop: 20,
