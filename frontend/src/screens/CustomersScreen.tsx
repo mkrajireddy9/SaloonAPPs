@@ -1,3 +1,4 @@
+import { DeleteAccount } from "../components/DeleteAccount";
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -137,6 +138,7 @@ function CustomerAccount({
         onBack={onBack}
         action={<span className="guest-pill">CUSTOMER PROFILE</span>}
       />
+      <DeleteAccount />
       <div className="customer-account-grid">
         <section className="panel form-panel customer-profile-form">
           <div className="section-label">

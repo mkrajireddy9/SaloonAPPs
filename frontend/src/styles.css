@@ -1306,7 +1306,7 @@ header {
 .recommendations .panel-head {
   padding: 22px 23px 17px;
   border-bottom: 1px solid var(--line);
-  align-items: end;
+  align-items: flex-end;
 }
 .recommendations .panel-head > small {
   color: #858d86;
@@ -2478,7 +2478,7 @@ header {
   background: var(--blush);
   display: flex;
   flex-direction: column;
-  justify-content: end;
+  justify-content: flex-end;
   padding: 11px;
 }
 .preview-result > div:last-child {
@@ -2511,7 +2511,7 @@ header {
   background: var(--blush);
   display: flex;
   flex-direction: column;
-  justify-content: end;
+  justify-content: flex-end;
   padding: 11px;
 }
 .comparison > div:last-child {
@@ -3469,7 +3469,7 @@ header {
   display: grid;
   grid-template-columns: 2fr repeat(4, 1fr);
   gap: 10px;
-  align-items: end;
+  align-items: flex-end;
 }
 .price-editor-main > input,
 .price-editor-main label input {

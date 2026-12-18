@@ -26,7 +26,7 @@ export class AuditInterceptor implements NestInterceptor {
           () =>
             void this.audit
               .record({
-                actorEmail: request.user?.email || null,
+                actorEmail: request.path === "/account/me" ? null : request.user?.email || null,
                 actorRole: request.user?.role || null,
                 salonId: request.user?.salonId || null,
                 action: `${method} ${request.path}`,

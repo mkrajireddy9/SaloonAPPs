@@ -33,6 +33,11 @@ export class PaymentController {
   ) {
     return this.service.webhook(dto, secret);
   }
+  @Post("razorpay/webhook")
+  razorpayWebhook(@Req() request: { rawBody?: Buffer }, @Headers("x-razorpay-signature") signature?: string) {
+    return this.service.razorpayWebhook(request.rawBody, signature);
+  }
+
   @Get()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)

@@ -9,6 +9,7 @@ import { JwtService } from "@nestjs/jwt";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as bcrypt from "bcrypt";
 import { createHash, randomBytes } from "crypto";
+import { sharedRateLimit } from "../common/rate-limit";
 import { Repository } from "typeorm";
 import {
   ForgotPasswordDto,
@@ -96,7 +97,7 @@ export class AuthService implements OnModuleInit {
 
   async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase().trim();
-    if (!this.limited(`register:${email}`, 5))
+    if (!(await this.limited(`register:${email}`, 5)))
       throw new UnauthorizedException("Too many registration attempts. Try again later.");
     if (await this.users.findOne({ where: { email } }))
       throw new ConflictException("An account with this email already exists");
@@ -168,7 +169,7 @@ export class AuthService implements OnModuleInit {
 
   async login(dto: LoginDto) {
     const email = dto.email.toLowerCase().trim();
-    if (!this.limited(`login:${email}`, 10))
+    if (!(await this.limited(`login:${email}`, 10)))
       throw new UnauthorizedException("Too many login attempts. Try again later.");
     if (
       process.env.NODE_ENV !== "production" &&
@@ -247,7 +248,7 @@ export class AuthService implements OnModuleInit {
 
   async requestUserOtp(dto: RequestUserOtpDto) {
     const phone = this.normalizePhone(dto.phone);
-    if (!this.fixedOtpEnabled() && !this.limited(`user-otp-request:${phone}`, 5))
+    if (!this.fixedOtpEnabled() && !(await this.limited(`user-otp-request:${phone}`, 5)))
       throw new UnauthorizedException("Too many OTP requests. Try again later.");
     await this.twilioStartVerification(phone);
     return { message: "If the number is eligible, a login code has been sent." };
@@ -255,6 +256,8 @@ export class AuthService implements OnModuleInit {
 
   async verifyUserOtp(dto: VerifyUserOtpDto) {
     const phone = this.normalizePhone(dto.phone);
+    if (!(await this.limited(`user-otp-verify:${phone}`, 10)))
+      throw new UnauthorizedException("Too many login code attempts. Request a new code later.");
     const approved = await this.twilioCheckVerification(phone, dto.code);
     if (!approved) throw new UnauthorizedException("Invalid or expired login code");
     const user = await this.users
@@ -333,7 +336,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private fixedOtpEnabled() {
-    return process.env.SMS_FIXED_OTP_ENABLED === "true";
+    return process.env.NODE_ENV !== "production" && process.env.SMS_FIXED_OTP_ENABLED === "true";
   }
 
   private twilioHeaders() {
@@ -519,9 +522,15 @@ export class AuthService implements OnModuleInit {
   private hashToken(token: string) {
     return createHash("sha256").update(token).digest("hex");
   }
-  private limited(key: string, max = 5) {
+  private async limited(key: string, max = 5) {
+    if (process.env.NODE_ENV === "production") {
+      const result = await sharedRateLimit((sql, parameters) => this.users.query(sql, parameters), `auth:${key}`, max, 15 * 60 * 1000);
+      return result.allowed;
+    }
     const now = Date.now();
     const windowMs = 15 * 60 * 1000;
+    if (this.rateLimits.size > 1000) for (const [key, bucket] of this.rateLimits)
+      if (now - bucket.startedAt >= windowMs) this.rateLimits.delete(key);
     const bucket =
       this.rateLimits.get(key) &&
       now - this.rateLimits.get(key)!.startedAt < windowMs
@@ -580,7 +589,7 @@ export class AuthService implements OnModuleInit {
   }
   async forgotPassword(dto: ForgotPasswordDto, ip = "unknown") {
     const email = dto.email.toLowerCase().trim();
-    if (!this.limited(`reset:${ip}:${email}`))
+    if (!(await this.limited(`reset:${ip}:${email}`)))
       return {
         message: "If an account exists, reset instructions have been sent.",
       };
@@ -632,7 +641,7 @@ export class AuthService implements OnModuleInit {
   }
   async resendVerification(dto: ForgotPasswordDto, ip = "unknown") {
     const email = dto.email.toLowerCase().trim();
-    if (this.limited(`verify:${ip}:${email}`)) {
+    if (await this.limited(`verify:${ip}:${email}`)) {
       const user = await this.users.findOne({ where: { email } });
       if (user && !user.emailVerified) await this.issueEmailVerification(user);
     }
@@ -680,6 +689,7 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException("Invalid refresh token");
     if (
       payload.platformAdmin === true &&
+      process.env.NODE_ENV !== "production" &&
       process.env.PLATFORM_ADMIN_TEST_LOGIN === "true"
     )
       return this.issueToken(this.platformAdminUser(), false, true);
@@ -690,9 +700,12 @@ export class AuthService implements OnModuleInit {
       .getOne();
     if (
       !user?.refreshTokenHash ||
-      !(await bcrypt.compare(dto.refreshToken, user.refreshTokenHash))
+      !(await bcrypt.compare(this.hashToken(dto.refreshToken), user.refreshTokenHash))
     )
       throw new UnauthorizedException("Refresh token has been revoked");
+    await this.validateAccessSession({ sub: user.id, role: user.role, salonId: user.salonId });
+    if (user.role === UserRole.ADMIN && user.adminApprovalStatus !== AdminApprovalStatus.APPROVED)
+      throw new UnauthorizedException("Admin access is awaiting approval");
     return this.issueToken(user);
   }
 
@@ -838,7 +851,7 @@ export class AuthService implements OnModuleInit {
     } as User;
   }
 
-  issueToken(user: User, persist = true, platformAdmin = false) {
+  async issueToken(user: User, persist = true, platformAdmin = false) {
     const payload = {
       sub: user.id,
       email: user.email,
@@ -850,12 +863,13 @@ export class AuthService implements OnModuleInit {
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: "15m" });
     const refreshToken = this.jwt.sign(
-      { sub: user.id, role: user.role, platformAdmin, type: "refresh" },
+      { sub: user.id, role: user.role, platformAdmin, type: "refresh", jti: randomBytes(16).toString("hex") },
       { expiresIn: "30d" },
     );
     if (persist)
-      void this.users.update(user.id, {
-        refreshTokenHash: bcrypt.hashSync(refreshToken, 12),
+      await this.users.update(user.id, {
+        // bcrypt truncates long inputs; hash the complete JWT before bcrypt.
+        refreshTokenHash: await bcrypt.hash(this.hashToken(refreshToken), 12),
         lastLoginAt: new Date(),
         lastSeenAt: new Date(),
       });

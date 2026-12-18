@@ -29,12 +29,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         level: "error",
         requestId: request.requestId,
         method: request.method,
-        route: request.originalUrl,
+        route: request.path,
         statusCode: status,
         errorType: exception instanceof Error ? exception.name : "UnknownError",
         errorMessage:
           exception instanceof Error
-            ? exception.message.slice(0, 300)
+            ? "Server operation failed"
             : "Unknown server error",
         message: "request failed",
       };

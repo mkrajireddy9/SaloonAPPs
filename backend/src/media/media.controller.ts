@@ -22,6 +22,7 @@ import {
   ApiOperation,
   ApiTags,
 } from "@nestjs/swagger";
+import { AuthService } from "../auth/auth.service";
 import { JwtAuthGuard } from "../auth/auth.guard";
 import { JwtService } from "@nestjs/jwt";
 import { isAdminRole, UserRole } from "../auth/user.entity";
@@ -41,6 +42,7 @@ export class MediaController {
   constructor(
     private readonly service: MediaService,
     private readonly jwt: JwtService,
+    private readonly auth: AuthService,
   ) {}
   @Post("upload")
   @UseGuards(JwtAuthGuard)
@@ -88,22 +90,17 @@ export class MediaController {
     @Req() request: any,
     @Res() response: any,
   ) {
-    let user = request.user as
-      | { email: string; role: UserRole; salonId?: string | null }
-      | undefined;
-    if (!user && token) {
-      try {
-        user = this.jwt.verify(token) as {
-          email: string;
-          role: UserRole;
-          salonId?: string | null;
-        };
-      } catch {
-        return response.status(401).json({ message: "Invalid image token" });
-      }
-    }
-    if (!user)
-      return response.status(401).json({ message: "Bearer token required" });
+    const accessToken = request.headers.authorization?.startsWith("Bearer ")
+      ? request.headers.authorization.slice(7) : token;
+    let user: { sub: string; type: string; email: string; role: UserRole; salonId?: string | null };
+    try {
+      if (!accessToken) throw new Error("Missing token");
+      user = this.jwt.verify(accessToken);
+      if (user.type !== "access") throw new Error("Access token required");
+      await this.auth.validateAccessSession(user);
+    } catch { return response.status(401).json({ message: "Invalid or expired image token" }); }
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("Referrer-Policy", "no-referrer");
     const asset = await this.service.get(
       id,
       user.email,

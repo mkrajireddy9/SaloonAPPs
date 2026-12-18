@@ -17,7 +17,7 @@ export function ScreenHeader({
   title: string;
   subtitle?: string;
   onBack?: () => void;
-  right?: React.ReactNode;
+  right?: React.ComponentProps<typeof View>["children"];
   style?: ViewStyle;
 }) {
   return (

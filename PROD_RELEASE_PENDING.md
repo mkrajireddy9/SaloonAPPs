@@ -50,7 +50,7 @@ This checklist contains the remaining items before releasing Halo to production.
 
 ## 5. Image and file storage
 
-- [ ] Configure permanent production image storage such as Cloudinary or S3-compatible storage.
+- [ ] Configure permanent production image storage (Cloudinary implementation is present; configured credentials currently fail verification).
 - [ ] Confirm `MEDIA_STORAGE` and all storage credentials are configured.
 - [ ] Test JPG, PNG, and WebP upload flows.
 - [ ] Test invalid file type, corrupt image, oversized image, and missing-file errors.
@@ -109,9 +109,52 @@ This checklist contains the remaining items before releasing Halo to production.
 - [ ] Confirm product owner approval for production release.
 - [ ] Tag the release commit and record the deployment timestamp.
 
+## Code fixes verified on 2026-12-18
+
+- Mobile directory refs and shared header child types corrected for current React Native types.
+- Admin-registration test updated for the salon name/location request flow.
+- Generic payment webhooks reject requests when their secret is missing or invalid.
+- Razorpay webhooks verify raw-body signatures and handle captures and full refund completion.
+- Razorpay refund requests use stable idempotency keys; pending refunds remain uncompleted locally.
+- Production rejects development platform-admin refresh tokens; deployment test-login flag disabled.
+- CI includes mobile TypeScript checks and Expo web export.
+- Live provider tests, deployment, backup/restore, real-device signed builds
+  and store submission remain pending. Account deletion is now implemented. These code fixes do not certify production readiness.
+
 ## Current code validation
 
-- Backend build and tests: passed.
+- Backend build and tests: passed (18 service/configuration tests).
 - Frontend production build: passed.
 - Mobile TypeScript validation: passed.
 - Expo web export: passed.
+
+
+## Release verification update — 2026-12-18
+
+Implemented after the initial code review:
+
+- Customer account deletion on mobile and desktop, with a public `/delete-account` page.
+- Permanent photo-deletion outbox with retries, and corrected Cloudinary signing/deletion checks.
+- Shared production rate limits in PostgreSQL, expiration cleanup, explicit trusted proxies,
+  production HSTS/CSP, disabled production Swagger, and removal of query strings from logs.
+- Production configuration checks and release smoke script.
+- Refresh-token hashing/rotation, suspended-tenant refresh rejection, and private media session checks.
+- Separate migration transactions for PostgreSQL enum safety and tenant-scoped appointment slot indexes.
+- Local PostgreSQL integration tests in CI, backup script hardening and corrected restore arguments.
+- Production mobile URL validation and removal of unnecessary microphone permission.
+
+Confirmed external blockers (not completed):
+
+- Production database target is unresolved: `.neon` references an unavailable project,
+  the connected Neon account has a different project, and `backend/.env` references Render PostgreSQL.
+- The configured mobile API health URL timed out during a 30-second external check.
+- Render management access is not connected; provider deployment, logs and settings are unverified.
+- Expo account access works; production EAS variables are empty. Recent builds are Android preview APKs.
+- Backend configuration uses test Razorpay credentials and lacks the signed webhook secret.
+- Cloudinary upload and read-only credential ping returned HTTP 401; replace the invalid key/secret pair.
+- Production web origin, verified sender/domain, live SMS/push/payment flows, Apple/Google store access,
+  operator contact details, and real-device acceptance must be supplied or verified before release.
+
+Do not mark production or app-store sign-off complete from local builds alone.
+
+Detailed current evidence and external blockers: [docs/RELEASE_VERIFICATION.md](docs/RELEASE_VERIFICATION.md).

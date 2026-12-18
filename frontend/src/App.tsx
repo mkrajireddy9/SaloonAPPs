@@ -852,6 +852,7 @@ function AppContent() {
         {role === "user" &&
           view !== "salons" &&
           view !== "ai-hairstyle" &&
+          view !== "account" &&
           !selectedSalonId && (
             <SalonDirectoryScreen
               salons={salons}

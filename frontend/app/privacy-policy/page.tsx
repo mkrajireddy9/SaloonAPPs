@@ -37,18 +37,16 @@ export default function PrivacyPolicyPage() {
         <p>
           Uploaded photos may be processed by configured AI services to create
           hair observations and recommendations. Do not upload another person’s
-          photo without their permission. Temporary consultation images should
-          be deleted after processing unless you explicitly choose to save them.
+          photo without their permission. Photos are stored privately for the configured retention period, or until you delete them or your account.
         </p>
       </section>
       <section>
         <h2>Your choices</h2>
         <p>
-          You may request access, correction, export, or deletion of your
-          account information and saved images by contacting the salon
-          administrator.
+          You can permanently delete your customer account under My account → Delete account. Your profile, reviews, saved photos and AI history are removed; photo storage failures are retried. Upcoming bookings and memberships are cancelled. Anonymized booking and accounting records remain. Contact the salon about independent salon records, refunds, access, or exports.
         </p>
       </section>
+      <p><Link href="/delete-account">Account deletion instructions</Link></p>
       <section>
         <h2>Contact</h2>
         <p>
@@ -56,7 +54,7 @@ export default function PrivacyPolicyPage() {
           contact details shown in the app.
         </p>
       </section>
-      <p className="legal-updated">Last updated: September 30, 2026</p>
+      <p className="legal-updated">Last updated: December 18, 2026</p>
     </main>
   );
 }

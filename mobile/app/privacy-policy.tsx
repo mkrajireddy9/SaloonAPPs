@@ -39,6 +39,10 @@ export default function PrivacyPolicy() {
             supported image workflows.
           </Text>
         </View>
+        <View style={s.card}>
+          <Text style={s.heading}>Delete your account</Text>
+          <Text style={s.body}>Open My account, choose Delete account, and confirm your email and DELETE. Your profile, reviews, AI history and photos are removed. Photo storage failures are retried. Upcoming appointments and memberships are cancelled. Anonymized booking and payment records remain. Contact the salon about refunds or separately recorded consultations.</Text>
+        </View>
         <Text style={s.footer}>
           Questions about your data? Contact the Halo team through your salon.
         </Text>

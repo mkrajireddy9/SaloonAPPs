@@ -33,7 +33,7 @@ function serviceWith(user) {
     save: async (value) => ({ id: "salon-1", ...value }),
   };
   const jwt = { sign: (payload) => JSON.stringify(payload) };
-  return { service: new AuthService(users, salons, jwt), saved };
+  return { service: new AuthService(users, salons, jwt), saved, jwt };
 }
 
 test("admin registration creates a pending approval request", async () => {
@@ -45,9 +45,12 @@ test("admin registration creates a pending approval request", async () => {
     password: "strong-password",
     role: UserRole.ADMIN,
     inviteCode: process.env.ADMIN_INVITE_CODE,
-    tenantCode: "salon-owner",
+    salonName: "Halo Test Salon",
+    salonLocation: "Hyderabad",
   });
   assert.equal(result.pendingApproval, true);
+  assert.equal(saved[0].active, false);
+  assert.equal(saved[0].salonId, "salon-1");
   assert.equal(saved[0].email, "owner@example.com");
   assert.equal(saved[0].adminApprovalStatus, AdminApprovalStatus.PENDING);
 });
@@ -90,4 +93,18 @@ test("platform admin cannot log in through the guest workspace", async () => {
       }),
     /different workspace/,
   );
+});
+
+test("production rejects development platform-admin refresh tokens", async t => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousTestLogin = process.env.PLATFORM_ADMIN_TEST_LOGIN;
+  t.after(() => {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previousNodeEnv;
+    if (previousTestLogin === undefined) delete process.env.PLATFORM_ADMIN_TEST_LOGIN; else process.env.PLATFORM_ADMIN_TEST_LOGIN = previousTestLogin;
+  });
+  process.env.NODE_ENV = "production";
+  process.env.PLATFORM_ADMIN_TEST_LOGIN = "true";
+  const { service, jwt } = serviceWith(null);
+  jwt.verify = () => ({ sub: "platform-admin", type: "refresh", platformAdmin: true });
+  await assert.rejects(() => service.refresh({ refreshToken: "old-dev-token" }), /Refresh token has been revoked/);
 });

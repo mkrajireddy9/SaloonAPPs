@@ -6,6 +6,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "test": "npm run build && node --test test/*.test.js",
+    "test:integration": "node --test test/integration/*.test.js",
+    "check:production": "node scripts/check-production.js",
     "seed:dummy": "node scripts/seed-dummy.js"
   },
   "dependencies": {

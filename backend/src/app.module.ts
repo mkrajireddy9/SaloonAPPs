@@ -1,3 +1,8 @@
+import { TenantBookingSlots2210000000000 } from "./database/migrations/2210000000000-TenantBookingSlots";
+import { SharedRateLimits2200000000000 } from "./database/migrations/2200000000000-SharedRateLimits";
+import { AccountModule } from "./accounts/account.module";
+import { AccountDeletion2190000000000 } from "./database/migrations/2190000000000-AccountDeletion";
+import { productionProblems } from "./common/production-config";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -104,43 +109,8 @@ import { SalonGallery2180000000000 } from "./database/migrations/2180000000000-S
       ],
       validate: (values) => {
         if (values.NODE_ENV === "production") {
-          for (const key of [
-            "DATABASE_URL",
-            "JWT_SECRET",
-            "ADMIN_INVITE_CODE",
-            "FRONTEND_URL",
-          ])
-            if (!values[key] || values[key].includes("replace-with"))
-              throw new Error(`${key} must be configured in production`);
-          if (
-            !values.RESEND_API_KEY ||
-            !values.EMAIL_FROM ||
-            values.EMAIL_FROM.includes("verified-domain.com")
-          )
-            throw new Error(
-              "RESEND_API_KEY and a verified EMAIL_FROM sender are required in production",
-            );
-          if (
-            values.PAYMENTS_ENABLED === "true" &&
-            (values.PAYMENT_PROVIDER === "local" ||
-              !values.PAYMENT_WEBHOOK_SECRET ||
-              (values.PAYMENT_PROVIDER === "razorpay"
-                ? !values.RAZORPAY_KEY_ID || !values.RAZORPAY_KEY_SECRET
-                : !values.PAYMENT_PROVIDER_URL ||
-                  !values.PAYMENT_PROVIDER_SECRET))
-          )
-            throw new Error(
-              "Choose a real payment provider and configure its URL, secret, and webhook secret before enabling online payments",
-            );
-          if (
-            values.MEDIA_STORAGE === "cloudinary" &&
-            (!values.CLOUDINARY_CLOUD_NAME ||
-              !values.CLOUDINARY_API_KEY ||
-              !values.CLOUDINARY_API_SECRET)
-          )
-            throw new Error(
-              "Cloudinary credentials are required when cloud media storage is enabled",
-            );
+          const problems = productionProblems(values);
+          if (problems.length) throw new Error(`Production configuration is incomplete: ${problems.join("; ")}`);
         }
         return values;
       },
@@ -222,10 +192,16 @@ import { SalonGallery2180000000000 } from "./database/migrations/2180000000000-S
         MobilePushNotifications2160000000000,
         SalonWishlists2170000000000,
         SalonGallery2180000000000,
+        AccountDeletion2190000000000,
+        SharedRateLimits2200000000000,
+        TenantBookingSlots2210000000000,
       ],
+      // Commit enum additions before later migrations use their new values.
+      migrationsTransactionMode: "each",
       migrationsRun: true,
       synchronize: false,
     }),
+    AccountModule,
     AuditModule,
     ConsultationModule,
     AppointmentModule,

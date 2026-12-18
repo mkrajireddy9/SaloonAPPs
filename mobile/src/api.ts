@@ -93,6 +93,10 @@ export async function api<T>(
 export async function signOut() {
   const token = await SecureStore.getItemAsync("halo-access-token");
   if (token) {
+    await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => undefined);
     await fetch(`${API_URL}/notifications/mobile/unregister`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}` },

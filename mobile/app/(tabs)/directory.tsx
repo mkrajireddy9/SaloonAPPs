@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   AppState,
   Image,
@@ -322,7 +322,7 @@ export default function Directory() {
   const heroSalon = featured[0] || salons[0];
   const { width: windowWidth } = useWindowDimensions();
   const promoWidth = Math.max(280, windowWidth - 32);
-  const bannerCarouselRef = useRef<ScrollView>(null);
+  const bannerCarouselRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const activeBannerIndexRef = useRef(0);
   const serviceCategories = categories.filter((item) => item !== "All").slice(0, 8);
   const activeFilterCount =
@@ -1817,7 +1817,7 @@ const s = StyleSheet.create({
   mapEmptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   // Filter modal
   modalRoot: { flex: 1, justifyContent: "flex-end" },
-  modalScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(24,24,27,0.48)" },
+  modalScrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(24,24,27,0.48)" },
   filterSheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 28,

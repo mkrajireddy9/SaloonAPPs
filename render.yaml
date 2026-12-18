@@ -20,10 +20,32 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: PLATFORM_ADMIN_TEST_LOGIN
-        value: "true"
+        value: "false"
       - key: PLATFORM_ADMIN_EMAIL
         sync: false
       - key: PLATFORM_ADMIN_PASSWORD
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MEDIA_STORAGE
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: PAYMENTS_ENABLED
+        value: "false"
+      - key: AI_HAIRSTYLE_ENABLED
+        value: "false"
+      - key: SMS_FIXED_OTP_ENABLED
+        value: "false"
+      - key: ERROR_MONITORING_WEBHOOK_URL
         sync: false
       - key: ALLOW_EMPTY_LOGIN
         value: "false"

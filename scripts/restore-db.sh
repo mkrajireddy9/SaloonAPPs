@@ -9,5 +9,5 @@ if [[ "${CONFIRM_RESTORE:-}" != "YES" ]]; then
   echo 'Restore is destructive. Set CONFIRM_RESTORE=YES to continue.' >&2
   exit 1
 fi
-pg_restore "$DATABASE_URL" --clean --if-exists --no-owner --exit-on-error "$backup"
+pg_restore --dbname="$DATABASE_URL" --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error "$backup"
 echo "Restored $backup"

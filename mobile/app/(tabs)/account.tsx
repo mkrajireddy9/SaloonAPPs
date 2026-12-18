@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { api } from "../../src/api";
+import { api, signOut } from "../../src/api";
 import { AccountDrawer } from "../../src/components/AccountDrawer";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -34,6 +34,9 @@ type HistoryItem = {
 export default function Account() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteEmail, setDeleteEmail] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -74,6 +77,17 @@ export default function Account() {
     } finally {
       setBusy(false);
     }
+  };
+  const deleteAccount = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/account/me", { method: "DELETE", body: JSON.stringify({ email: deleteEmail, confirmation }) });
+      await signOut();
+      router.replace("/(auth)/login");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to delete your account.");
+    } finally { setBusy(false); }
   };
   if (!profile && !error)
     return (
@@ -141,6 +155,18 @@ export default function Account() {
             {message}
           </Text>
         ) : null}
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Delete account</Text>
+          <Text style={s.muted}>Permanently remove your profile, reviews, AI history and photos. Upcoming appointments and memberships will be cancelled. Anonymized booking and payment records remain. Deletion does not issue refunds; contact the salon about any money owed.</Text>
+          {!deleting ? <Pressable style={s.logout} onPress={() => setDeleting(true)}><Text style={s.logoutText}>Delete my account</Text></Pressable> : <>
+            <Text style={s.label}>Confirm your account email</Text>
+            <TextInput accessibilityLabel="Account email for deletion" autoCapitalize="none" keyboardType="email-address" value={deleteEmail} onChangeText={setDeleteEmail} style={s.input} />
+            <Text style={s.label}>Type DELETE to confirm</Text>
+            <TextInput accessibilityLabel="Type DELETE to confirm" autoCapitalize="characters" value={confirmation} onChangeText={setConfirmation} style={s.input} />
+            <Pressable disabled={busy || confirmation !== "DELETE" || deleteEmail.trim().toLowerCase() !== profile?.email?.toLowerCase()} style={s.logout} onPress={() => void deleteAccount()}><Text style={s.logoutText}>{busy ? "Deleting…" : "Permanently delete account"}</Text></Pressable>
+            <Pressable disabled={busy} onPress={() => setDeleting(false)}><Text style={s.muted}>Keep my account</Text></Pressable>
+          </>}
+        </View>
         <Text style={s.sectionTitle}>Appointment history</Text>
         {history.map((item) => (
           <View style={s.history} key={item.id}>

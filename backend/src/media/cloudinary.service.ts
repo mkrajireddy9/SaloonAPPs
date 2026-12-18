@@ -42,7 +42,7 @@ export class CloudinaryService {
     const timestamp = Math.floor(Date.now() / 1000);
     const publicId = `halo/${Date.now()}-${originalName.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
     const signature = this.signature(
-      `public_id=${publicId}&timestamp=${timestamp}`,
+      `public_id=${publicId}&timestamp=${timestamp}&type=authenticated`,
     );
     const form = new FormData();
     form.append(
@@ -57,10 +57,13 @@ export class CloudinaryService {
     form.append("signature", signature);
     const response = await fetch(
       `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`,
-      { method: "POST", body: form },
+      { method: "POST", body: form, signal: AbortSignal.timeout(15000) },
     );
-    if (!response.ok)
-      throw new Error(`Cloudinary upload failed with ${response.status}`);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({})) as { error?: { message?: string } };
+      const reason = /signature/i.test(error.error?.message || "") ? "signature rejected" : /api.?key|cloud.?name|credentials/i.test(error.error?.message || "") ? "credentials rejected" : "provider rejected request";
+      throw new Error(`Cloudinary upload failed with ${response.status}: ${reason}`);
+    }
     const result = (await response.json()) as {
       public_id: string;
       secure_url: string;
@@ -82,24 +85,31 @@ export class CloudinaryService {
     return `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/authenticated/s--${this.deliverySignature(path)}--/${path}`;
   }
   async destroy(publicId: string) {
-    if (!this.enabled()) return;
+    if (!this.enabled()) throw new Error("Cloudinary configuration is missing");
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = this.signature(
-      `public_id=${publicId}&timestamp=${timestamp}`,
+      `invalidate=true&public_id=${publicId}&timestamp=${timestamp}&type=authenticated`,
     );
     const form = new URLSearchParams({
       public_id: publicId,
+      type: "authenticated",
+      invalidate: "true",
       timestamp: String(timestamp),
       api_key: process.env.CLOUDINARY_API_KEY!,
       signature,
     });
-    await fetch(
+    const response = await fetch(
       `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/destroy`,
       {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: form,
+        signal: AbortSignal.timeout(15000),
       },
     );
+    if (!response.ok) throw new Error("Cloudinary deletion failed");
+    const result = await response.json() as { result?: string };
+    if (result.result !== "ok" && result.result !== "not found")
+      throw new Error("Cloudinary did not confirm deletion");
   }
 }
