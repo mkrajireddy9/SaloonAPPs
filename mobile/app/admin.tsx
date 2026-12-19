@@ -1,3 +1,4 @@
+import { target } from "../src/target";
 import { displayFace } from "../src/theme";
 import { HaloRings } from "../src/components/StudioHeader";
 import { useSignOut } from "../src/useSignOut";
@@ -64,7 +65,7 @@ export default function Admin() {
     setError("");
     try {
       const identity = await api<Me>("/auth/me");
-      if (identity.role !== "admin" && identity.role !== "platform_admin") {
+      if (identity.role !== target.role) {
         throw new Error("This account does not have admin workspace access.");
       }
       setMe(identity);
@@ -117,17 +118,17 @@ export default function Admin() {
         <View style={s.headerIdentity}>
           <View style={s.headerAvatar}>
             <Ionicons
-              name={me.role === "platform_admin" ? "shield-checkmark" : "sparkles"}
+              name={target.role === "platform_admin" ? "shield-checkmark" : "sparkles"}
               size={20}
               color={colors.accent}
             />
           </View>
           <View style={s.headerCopy}>
             <Text numberOfLines={1} style={s.eyebrow}>
-              {me.role === "platform_admin" ? "PLATFORM OPERATIONS" : "SALON STUDIO"}
+              {target.role === "platform_admin" ? "PLATFORM OPERATIONS" : "SALON STUDIO"}
             </Text>
             <Text numberOfLines={1} style={s.title}>
-              {me.role === "platform_admin" ? "Platform console" : "Halo Admin"}
+              {target.role === "platform_admin" ? "Platform console" : "Salon Admin"}
             </Text>
             <Text numberOfLines={1} ellipsizeMode="tail" style={s.headerEmail}>
               {me.email || "Workspace overview"}

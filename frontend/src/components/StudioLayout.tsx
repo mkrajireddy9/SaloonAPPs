@@ -81,7 +81,7 @@ export function StudioLayout({
       .finally(() => setThemeReady(true));
   }, []);
   useEffect(() => {
-    if (!themeReady || role !== "admin") return;
+    if (platformAdmin || !themeReady || role !== "admin") return;
     const timer = window.setTimeout(() => {
       void request<ThemeConfig>("/salon/theme", {
         method: "PUT",
@@ -89,7 +89,7 @@ export function StudioLayout({
       }).catch(() => undefined);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [theme, themeReady, role]);
+  }, [theme, themeReady, role, platformAdmin]);
   useEffect(() => {
     const token = localStorage.getItem("halo-token");
     try {

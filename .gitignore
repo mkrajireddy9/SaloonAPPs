@@ -22,3 +22,4 @@ frontend/.next-local/
 frontend/.next/
 .expo/
 /tsconfig.json
+frontend/.next-*/

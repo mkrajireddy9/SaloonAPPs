@@ -1,6 +1,7 @@
 import * as NativeSecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
+const scope = process.env.EXPO_PUBLIC_HALO_APP || "customer";
 const SecureStore = {
   getItemAsync: (key: string) =>
     Platform.OS === "web"
@@ -23,7 +24,7 @@ export const API_URL = (
 export type UserLocation = { latitude: number; longitude: number };
 
 export async function getAccessToken() {
-  return SecureStore.getItemAsync("halo-access-token");
+  return SecureStore.getItemAsync(`halo-${scope}-access-token`);
 }
 const sessionListeners = new Set<(signedIn: boolean) => void>();
 
@@ -43,9 +44,9 @@ function updateStorage(write: () => Promise<void>) {
 
 function saveTokens(accessToken: string, refreshToken?: string) {
   return updateStorage(async () => {
-    await SecureStore.setItemAsync("halo-access-token", accessToken);
+    await SecureStore.setItemAsync(`halo-${scope}-access-token`, accessToken);
     if (refreshToken)
-      await SecureStore.setItemAsync("halo-refresh-token", refreshToken);
+      await SecureStore.setItemAsync(`halo-${scope}-refresh-token`, refreshToken);
   });
 }
 
@@ -56,10 +57,10 @@ export function setSession(accessToken: string, refreshToken?: string) {
   });
 }
 export async function setUserLocation(location: UserLocation) {
-  await SecureStore.setItemAsync("halo-user-location", JSON.stringify(location));
+  await SecureStore.setItemAsync(`halo-${scope}-user-location`, JSON.stringify(location));
 }
 export async function getUserLocation(): Promise<UserLocation | null> {
-  const value = await SecureStore.getItemAsync("halo-user-location");
+  const value = await SecureStore.getItemAsync(`halo-${scope}-user-location`);
   if (!value) return null;
   try {
     const location = JSON.parse(value) as UserLocation;
@@ -72,7 +73,7 @@ export async function getUserLocation(): Promise<UserLocation | null> {
 }
 export async function refreshSession(version = sessionVersion) {
   if (version !== sessionVersion) return false;
-  const refreshToken = await SecureStore.getItemAsync("halo-refresh-token");
+  const refreshToken = await SecureStore.getItemAsync(`halo-${scope}-refresh-token`);
   if (!refreshToken) return false;
   const response = await fetch(`${API_URL}/auth/refresh`, {
     method: "POST",
@@ -143,9 +144,9 @@ export function signOut() {
       void notifyServer(token, "/auth/logout");
     }
     await Promise.all([
-      SecureStore.deleteItemAsync("halo-access-token"),
-      SecureStore.deleteItemAsync("halo-refresh-token"),
-      SecureStore.deleteItemAsync("halo-user-location"),
+      SecureStore.deleteItemAsync(`halo-${scope}-access-token`),
+      SecureStore.deleteItemAsync(`halo-${scope}-refresh-token`),
+      SecureStore.deleteItemAsync(`halo-${scope}-user-location`),
     ]);
     sessionListeners.forEach(listener => listener(false));
   });

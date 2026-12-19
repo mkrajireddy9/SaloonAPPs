@@ -22,7 +22,7 @@
       }
     ]
   },
-  "include": [".next/types/**/*.ts", "src", ".next-production/types/**/*.ts"],
+  "include": [".next/types/**/*.ts", "src", ".next-production/types/**/*.ts", ".next-salon/types/**/*.ts", ".next-salon-dev/types/**/*.ts", ".next-customer/types/**/*.ts", ".next-customer-dev/types/**/*.ts", ".next-platform/types/**/*.ts", ".next-platform-dev/types/**/*.ts"],
   "references": [],
   "exclude": ["node_modules"]
 }

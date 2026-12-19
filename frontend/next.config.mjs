@@ -2,8 +2,12 @@
  * Keep development and production artifacts separate. Running `next build`
  * while `next dev` is active must not replace the dev server's chunks.
  */
+import { createRequire } from 'node:module';
+const targets = createRequire(import.meta.url)('../halo-apps.json');
+const id = process.env.NEXT_PUBLIC_HALO_APP;
+if (id && !Object.hasOwn(targets, id)) throw new Error('Unknown Halo app');
 const nextConfig = {
-  distDir: process.env.NEXT_DIST_DIR || '.next',
+  distDir: id ? `.next-${id}${process.env.NODE_ENV === 'development' ? '-dev' : ''}` : process.env.NEXT_DIST_DIR || '.next',
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

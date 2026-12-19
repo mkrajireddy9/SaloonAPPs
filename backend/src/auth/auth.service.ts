@@ -568,6 +568,14 @@ export class AuthService implements OnModuleInit {
     }
     return true;
   }
+  private webOrigin(role: UserRole) {
+    const origin = role === UserRole.PLATFORM_ADMIN
+      ? process.env.PLATFORM_ADMIN_WEB_URL
+      : role === UserRole.ADMIN
+        ? process.env.SALON_ADMIN_WEB_URL
+        : process.env.CUSTOMER_WEB_URL;
+    return (origin || process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+  }
   private async issueEmailVerification(user: User) {
     const token = randomBytes(32).toString("hex");
     user.emailVerificationTokenHash = this.hashToken(token);
@@ -575,7 +583,7 @@ export class AuthService implements OnModuleInit {
       Date.now() + 24 * 60 * 60 * 1000,
     );
     await this.users.save(user);
-    const url = `${process.env.FRONTEND_URL || "http://localhost:5173"}/verify-email?token=${token}`;
+    const url = `${this.webOrigin(user.role)}/verify-email?token=${token}`;
     if (process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
       try {
         await this.sendEmail(
@@ -606,7 +614,7 @@ export class AuthService implements OnModuleInit {
       user.passwordResetTokenHash = this.hashToken(token);
       user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
       await this.users.save(user);
-      const url = `${process.env.FRONTEND_URL || "http://localhost:5173"}/reset-password?token=${token}`;
+      const url = `${this.webOrigin(user.role)}/reset-password?token=${token}`;
       if (process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
         try {
           await this.sendEmail(

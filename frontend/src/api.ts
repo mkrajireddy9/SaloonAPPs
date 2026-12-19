@@ -1,5 +1,5 @@
 const API =
-  (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) ||
+  process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:3000";
 export const PHONE_PATTERN = /^\+?[0-9 ()-]{7,20}$/;
 export function getApiErrorMessage(

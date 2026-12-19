@@ -4,8 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const ts = require("typescript");
 
-function loadApi(fetch) {
-  const storage = new Map();
+function loadApi(fetch, app, storage = new Map()) {
   const modules = {
     "react-native": { Platform: { os: "android" } },
     "expo-secure-store": {
@@ -21,7 +20,7 @@ function loadApi(fetch) {
   const api = {};
   vm.runInNewContext(outputText, {
     exports: api, require: name => modules[name], fetch,
-    process: { env: {} }, AbortController, setTimeout, clearTimeout,
+    process: { env: { EXPO_PUBLIC_HALO_APP: app } }, AbortController, setTimeout, clearTimeout,
   });
   return { api, storage };
 }
@@ -63,11 +62,23 @@ test("the router receives session changes after storage is updated", async () =>
   const { api, storage } = loadApi(async () => ({}));
   const changes = [];
   const unsubscribe = api.subscribeToSession(signedIn => {
-    changes.push([signedIn, storage.has("halo-access-token")]);
+    changes.push([signedIn, storage.has("halo-customer-access-token")]);
   });
   await api.setSession("access", "refresh");
   await api.signOut();
   unsubscribe();
   await api.setSession("next", "new-refresh");
   assert.deepEqual(changes, [[true, true], [false, false]]);
+});
+
+test("Expo Go keeps each app's session separate", async () => {
+  const storage = new Map();
+  const apps = ["customer", "salon", "platform"].map(id =>
+    loadApi(async () => ({}), id, storage).api);
+  for (const [index, api] of apps.entries()) {
+    assert.equal(await api.getAccessToken(), null);
+    await api.setSession(String(index), "refresh");
+  }
+  await apps[1].signOut();
+  assert.deepEqual(await Promise.all(apps.map(api => api.getAccessToken())), ["0", null, "2"]);
 });

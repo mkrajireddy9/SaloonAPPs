@@ -1,3 +1,4 @@
+import { target } from "../src/target";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef, useState } from "react";
@@ -41,7 +42,7 @@ export default function RootLayout() {
     if (!signedIn) return;
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const url = response.notification.request.content.data?.url;
-      if (typeof url === "string") router.push(url as never);
+      if (typeof url === "string") router.push(target.role === "user" ? url as never : "/admin");
     });
     return () => subscription.remove();
   }, [router, signedIn]);
@@ -55,9 +56,11 @@ export default function RootLayout() {
           <Stack.Screen name="terms" />
           <Stack.Screen name="privacy-policy" />
           {/* Expo removes these routes from history when the session ends. */}
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(tabs)" />
+          <Stack.Protected guard={signedIn && target.role !== "user"}>
             <Stack.Screen name="admin" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && target.role === "user"}>
+            <Stack.Screen name="(tabs)" />
             <Stack.Screen name="account" />
             <Stack.Screen name="rewards" />
             <Stack.Screen name="hairstyle" />

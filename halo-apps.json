@@ -1,0 +1,29 @@
+{
+  "customer": {
+    "name": "Halo Salon",
+    "role": "user",
+    "slug": "halo-salon",
+    "scheme": "halosalon",
+    "package": "com.halosalon.mobile",
+    "webPort": 5180,
+    "expoPort": 8091
+  },
+  "salon": {
+    "name": "Halo Salon Admin",
+    "role": "admin",
+    "slug": "halo-salon-admin",
+    "scheme": "halosalonadmin",
+    "package": "com.halosalon.admin",
+    "webPort": 5181,
+    "expoPort": 8092
+  },
+  "platform": {
+    "name": "Halo Platform Admin",
+    "role": "platform_admin",
+    "slug": "halo-platform-admin",
+    "scheme": "haloplatformadmin",
+    "package": "com.halosalon.platform",
+    "webPort": 5182,
+    "expoPort": 8093
+  }
+}

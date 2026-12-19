@@ -1,3 +1,4 @@
+import { home } from "../src/target";
 import { colors as palette } from "../src/theme";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
@@ -19,5 +20,5 @@ export default function Index() {
         <ActivityIndicator color={palette.text} />
       </View>
     );
-  return <Redirect href={signedIn ? "/(tabs)/directory" : "/(auth)/login"} />;
+  return <Redirect href={signedIn ? home : "/(auth)/login"} />;
 }

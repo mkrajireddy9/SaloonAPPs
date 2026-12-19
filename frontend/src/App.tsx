@@ -1,3 +1,4 @@
+import { sessionRole, target } from "./target";
 import { useEffect, useState } from "react";
 import { StudioLayout, type View } from "./components/StudioLayout";
 import { TodayScreen } from "./screens/TodayScreen";
@@ -42,39 +43,11 @@ import { HairstyleAiScreen } from "./screens/HairstyleAiScreen";
 const workspaceRole = (role: Role): Role =>
   role === "platform_admin" ? "admin" : role;
 
-function tokenIsPlatformAdmin() {
-  try {
-    const token = localStorage.getItem("halo-token");
-    return token
-      ? (JSON.parse(atob(token.split(".")[1])) as { role?: Role }).role ===
-          "platform_admin"
-      : false;
-  } catch {
-    return false;
-  }
-}
-
 function AppContent() {
   const { showToast } = useToast();
   const [view, setView] = useState<View>("today");
-  const [role, setRole] = useState<Role | null>(() => {
-    try {
-      const token = localStorage.getItem("halo-token");
-      if (!token) return null;
-      const payload = JSON.parse(atob(token.split(".")[1])) as {
-        role?: Role;
-        exp?: number;
-      };
-      return payload.exp && payload.exp * 1000 < Date.now()
-        ? null
-        : payload.role
-          ? workspaceRole(payload.role)
-          : null;
-    } catch {
-      return null;
-    }
-  });
-  const platformAdmin = role === "admin" && tokenIsPlatformAdmin();
+  const [role, setRole] = useState<Role | null>(null);
+  const platformAdmin = role === "admin" && target.role === "platform_admin";
   useEffect(() => {
     if (platformAdmin && view === "today") setView("studio");
     if (platformAdmin && !["studio", "platform-salons"].includes(view))
@@ -138,23 +111,12 @@ function AppContent() {
     let cancelled = false;
     const restore = async () => {
       try {
-        const parseRole = (value: string | null) => {
-          if (!value) return null;
-          const payload = JSON.parse(atob(value.split(".")[1])) as {
-            role?: Role;
-            exp?: number;
-          };
-          return payload.exp && payload.exp * 1000 > Date.now()
-            ? payload.role
-              ? workspaceRole(payload.role)
-              : null
-            : null;
-        };
-        let restored = parseRole(localStorage.getItem("halo-token"));
+        let restored = sessionRole(localStorage.getItem("halo-token"));
         if (!restored && (await rotateAccessToken()))
-          restored = parseRole(localStorage.getItem("halo-token"));
+          restored = sessionRole(localStorage.getItem("halo-token"));
         if (!cancelled) {
-          setRole(restored);
+          if (!restored) clearAuthSession();
+          setRole(restored ? workspaceRole(restored) : null);
           setAuthReady(true);
         }
       } catch {
@@ -294,7 +256,7 @@ function AppContent() {
     }
   };
   useEffect(() => {
-    if (role) {
+    if (role && !platformAdmin) {
       if (role === "user" && window.location.pathname === "/")
         navigate("salons", true);
       void refreshAppointments();
@@ -319,7 +281,7 @@ function AppContent() {
     }
   };
   useEffect(() => {
-    if (!role) return;
+    if (!role || platformAdmin) return;
     const timer = window.setInterval(() => {
       void refreshAppointments();
     }, 5000);
@@ -335,39 +297,6 @@ function AppContent() {
     }, 60000);
     return () => window.clearInterval(timer);
   }, [role]);
-  const authenticate = async (
-    email: string,
-    password: string,
-    selectedRole: Role,
-    loginTheme?: Record<string, string>,
-  ) => {
-    setLoginError("");
-    if (!email.trim() || !password) {
-      setLoginError("Enter your email and password to continue.");
-      return;
-    }
-    try {
-      const credentials = { email: email.trim(), password, role: selectedRole };
-      const result = await request<{
-        accessToken: string;
-        refreshToken: string;
-        user: { role: Role };
-      }>("/auth/login", { method: "POST", body: JSON.stringify(credentials) });
-      setAuthSession(result.accessToken, result.refreshToken);
-      if (result.user.role === "admin" && loginTheme)
-        await request("/salon/theme", {
-          method: "PUT",
-          body: JSON.stringify(loginTheme),
-        });
-      setRole(workspaceRole(result.user.role));
-      navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
-    } catch {
-      clearAuthSession();
-      setLoginError(
-        "We could not sign you in. Check your details and try again.",
-      );
-    }
-  };
   const authenticateGoogle = async (credential: string, selectedRole: Role) => {
     setLoginError("");
     try {
@@ -379,6 +308,7 @@ function AppContent() {
         method: "POST",
         body: JSON.stringify({ credential, role: selectedRole }),
       });
+      target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
       setRole(workspaceRole(result.user.role));
       navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
@@ -395,13 +325,12 @@ function AppContent() {
     email: string,
     password: string,
     selectedRole: Role,
-    loginTheme: Record<string, string>,
     tenantCode = "",
   ) => {
     setLoginError("");
     const tenant =
       selectedRole === "admin"
-        ? tenantCode.trim()
+        ? tenantCode.trim() || undefined
         : undefined;
     try {
       const result = await request<{
@@ -411,24 +340,14 @@ function AppContent() {
       }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({
-        email: email.trim(),
+          email: email.trim(),
           password,
           role: selectedRole,
           tenantCode: tenant,
         }),
       });
-      if (selectedRole === "user" && result.user.role !== "user") {
-        clearAuthSession();
-        throw new Error(
-          "This account is registered for the Admin workspace. Select Admin to continue.",
-        );
-      }
+      target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
-      if (result.user.role === "admin" && !result.user.platformAdmin)
-        await request("/salon/theme", {
-          method: "PUT",
-          body: JSON.stringify(loginTheme),
-        });
       setRole(workspaceRole(result.user.role));
       navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
     } catch (error) {
@@ -656,6 +575,7 @@ function AppContent() {
         return;
       }
       if (result.accessToken && result.refreshToken && result.user) {
+        target.checkRole(result.user.role);
         setAuthSession(result.accessToken, result.refreshToken);
         setRole(workspaceRole(result.user.role));
         navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
@@ -736,7 +656,7 @@ function AppContent() {
         }}
         notifications={appointments}
       >
-        {role === "admin" && view === "today" && (
+        {role === "admin" && !platformAdmin && view === "today" && (
           <TodayScreen
             onNew={() => navigate("new")}
             onPassport={() => navigate("passport")}
@@ -767,7 +687,7 @@ function AppContent() {
             onBack={() => navigate("studio")}
           />
         )}{" "}
-        {role === "admin" && view === "platform-salons" && (
+        {role === "admin" && platformAdmin && view === "platform-salons" && (
           <PlatformSalonsScreen onBack={() => navigate("today")} />
         )} {" "}
         {role === "admin" && !platformAdmin && view === "salon" && (

@@ -1,3 +1,5 @@
+import { home, target } from "../../src/target";
+import { signIn } from "../../../halo-app";
 import { Link, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useIdTokenAuthRequest } from "expo-auth-session/providers/google";
@@ -24,7 +26,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const DEV_DEMO_CREDENTIALS = {
   admin: {
-    tenantCode: "test",
+    tenantCode: process.env.EXPO_PUBLIC_DEMO_TENANT || "test",
     email: "test@example.com",
     password: "test",
   },
@@ -36,14 +38,17 @@ const DEV_DEMO_CREDENTIALS = {
 
 export default function Login() {
   const { showToast } = useToast();
-  const [role, setRole] = useState<"user" | "admin" | "platform_admin">("user");
+  const role = target.role;
+  const page = signIn[role];
+  const demo = __DEV__ && process.env.EXPO_PUBLIC_DEMO_MODE === "true" && role !== "user"
+    ? DEV_DEMO_CREDENTIALS[role] : undefined;
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState(__DEV__ ? "test@example.com" : "");
-  const [password, setPassword] = useState(__DEV__ ? "test" : "");
+  const [email, setEmail] = useState<string>(demo?.email ?? "");
+  const [password, setPassword] = useState<string>(demo?.password ?? "");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [tenantCode, setTenantCode] = useState(__DEV__ ? "test" : "");
+  const [tenantCode, setTenantCode] = useState(demo && role === "admin" ? DEV_DEMO_CREDENTIALS.admin.tenantCode : "");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "not-configured.apps.googleusercontent.com";
@@ -101,22 +106,6 @@ export default function Login() {
     }
     void completeGoogleLogin(credential);
   }, [googleResponse]);
-  const selectRole = (nextRole: "user" | "admin" | "platform_admin") => {
-    setRole(nextRole);
-    setOtpSent(false);
-    setOtp("");
-    setSubmitted(false);
-    if (__DEV__) {
-      if (nextRole === "admin") {
-        setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
-        setEmail(DEV_DEMO_CREDENTIALS.admin.email);
-        setPassword(DEV_DEMO_CREDENTIALS.admin.password);
-      } else if (nextRole === "platform_admin") {
-        setEmail(DEV_DEMO_CREDENTIALS.platform_admin.email);
-        setPassword(DEV_DEMO_CREDENTIALS.platform_admin.password);
-      }
-    }
-  };
   const fillDemoCredentials = () => {
     if (role === "admin") {
       setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
@@ -181,8 +170,9 @@ export default function Login() {
         showToast({ type: "info", message: body.message || "Your admin access is waiting for approval." });
         return;
       }
+      target.checkRole(body.user?.role);
       await setSession(body.accessToken, body.refreshToken);
-      router.replace("/admin");
+      router.replace(home);
     } catch (e) {
       showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to sign in with Google." });
     } finally {
@@ -262,11 +252,12 @@ export default function Login() {
             ? body.message.join(" ")
             : body.message || "Unable to sign in.",
         );
+      target.checkRole(body.user?.role);
       await setSession(body.accessToken, body.refreshToken);
       if (body.user?.role === "user") {
         await captureUserLocation();
       }
-      router.replace(body.user?.role === "user" ? "/(tabs)/directory" : "/admin");
+      router.replace(home);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unable to sign in.";
       showToast({ type: "error", message });
@@ -283,15 +274,15 @@ export default function Login() {
           automaticallyAdjustKeyboardInsets
         >
           <Animated.View style={[s.hero, { opacity: heroOpacity, transform: [{ translateY: heroOffset }] }]}>
-            <Text style={s.mark}>h</Text>
-            <Text style={s.brand}>halo</Text>
-            <Text style={s.heroTitle}>
-              A better conversation{`\n`}starts here.
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <Ionicons name={role === "user" ? "calendar-outline" : role === "admin" ? "storefront-outline" : "shield-checkmark-outline"} size={27} color="#dfca73" />
+              <Text style={s.brand}>{target.name}</Text>
+            </View>
+            <Text style={s.heroTitle}>{page.headline}</Text>
           </Animated.View>
           <Animated.View style={[s.formSurface, { opacity: formOpacity, transform: [{ translateY: formOffset }] }]}>
-          <Text style={s.eyebrow}>{role === "user" ? "WELCOME TO HALO" : role === "platform_admin" ? "PLATFORM OPERATIONS" : "SALON TEAM"}</Text>
-          <Text style={s.title}>{role === "user" ? "Welcome to halo" : role === "platform_admin" ? "Platform admin sign in" : "Admin sign in"}</Text>
+          <Text style={s.eyebrow}>{page.label.toUpperCase()}</Text>
+          <Text style={s.title}>{page.title}</Text>
           <Text style={s.copy}>
             {role === "user"
               ? "Choose a salon, request a visit, and keep your hair story close."
@@ -352,12 +343,6 @@ export default function Login() {
             {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{otpSent ? "Verify code" : "Send login code"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
           </AnimatedPressable> : (
             <>
-              {role === "admin" && !tenantCode.trim() ? (
-                <View style={s.adminHint}>
-                  <Ionicons name="key-outline" size={18} color="#4c947d" />
-                  <Text style={s.adminHintText}>Enter your salon tenant code to unlock admin sign in.</Text>
-                </View>
-              ) : (
                 <Animated.View style={{ opacity: formOpacity }}>
                   <Text style={s.label}>{role === "platform_admin" ? "Platform admin email" : "Admin email"}</Text>
                   <TextInput
@@ -381,13 +366,13 @@ export default function Login() {
                       style={[s.input, s.passwordInput, submitted && !password && s.inputError]}
                     />
                     <Pressable style={s.passwordToggle} onPress={() => setShowPassword((value) => !value)}>
-                      <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={19} color="#c55239" />
+                      <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={19} color={page.color} />
                     </Pressable>
                   </View>
                   <Pressable disabled={busy} style={s.primary} onPress={() => void submit()}>
-                    {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{role === "platform_admin" ? "Open platform workspace" : "Sign in as admin"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
+                    {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{page.action}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
                   </Pressable>
-                  {__DEV__ ? (
+                  {demo ? (
                     <View style={s.demoBox}>
                       <View style={s.demoCopy}>
                         <Text style={s.demoEyebrow}>DEV DEMO CREDENTIALS</Text>
@@ -403,43 +388,11 @@ export default function Login() {
                     </View>
                   ) : null}
                 </Animated.View>
-              )}
+              <Link style={s.helperText} href="/(auth)/forgot-password">Forgot password?</Link>
+              {role === "admin" && <Link style={s.helperText} href="/(auth)/register">Request salon access</Link>}
             </>
           )}
-          {role === "user" ? (
-            <>
-              <Text style={s.helperText}>New customers can sign in with their mobile number.</Text>
-              <Pressable style={s.roleSwitch} onPress={() => selectRole("admin")}>
-                <View style={s.roleSwitchIcon}><Ionicons name="storefront-outline" size={18} color="#c55239" /></View>
-                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Salon team</Text><Text style={s.roleSwitchDescription}>Sign in to manage your salon</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
-              </Pressable>
-              <Pressable style={s.roleSwitch} onPress={() => selectRole("platform_admin")}>
-                <View style={s.roleSwitchIcon}><Ionicons name="shield-checkmark-outline" size={18} color="#c55239" /></View>
-                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Platform admin</Text><Text style={s.roleSwitchDescription}>Restricted Halo operations workspace</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
-              </Pressable>
-            </>
-          ) : role === "admin" ? (
-            <Pressable style={s.roleSwitch} onPress={() => selectRole("user")}>
-              <View style={s.roleSwitchIcon}><Ionicons name="person-outline" size={18} color="#c55239" /></View>
-              <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Customer sign in</Text><Text style={s.roleSwitchDescription}>Book and manage salon visits</Text></View>
-              <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
-            </Pressable>
-          ) : (
-            <>
-              <Pressable style={s.roleSwitch} onPress={() => selectRole("user")}>
-                <View style={s.roleSwitchIcon}><Ionicons name="person-outline" size={18} color="#c55239" /></View>
-                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Customer sign in</Text><Text style={s.roleSwitchDescription}>Book and manage salon visits</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
-              </Pressable>
-              <Pressable style={s.roleSwitch} onPress={() => selectRole("admin")}>
-                <View style={s.roleSwitchIcon}><Ionicons name="storefront-outline" size={18} color="#c55239" /></View>
-                <View style={s.roleSwitchCopy}><Text style={s.roleSwitchTitle}>Salon team sign in</Text><Text style={s.roleSwitchDescription}>Manage one salon workspace</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#a7afa9" />
-              </Pressable>
-            </>
-          )}
+          {role === "user" && <Text style={s.helperText}>New customers can sign in with their mobile number.</Text>}
           </Animated.View>
         </ScrollView>
         <Modal
@@ -480,10 +433,10 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#f7f5f0" },
   content: { padding: 18, paddingBottom: 34 },
   hero: {
-    backgroundColor: "#20352d",
+    backgroundColor: signIn[target.role].color,
     borderRadius: 26,
     padding: 22,
-    minHeight: 225,
+    minHeight: 155,
     justifyContent: "space-between",
     marginBottom: 16,
   },
@@ -501,26 +454,14 @@ const s = StyleSheet.create({
   brand: { color: "#f7f5f0", fontSize: 22 },
   heroTitle: { color: "#f7f5f0", fontSize: 30, lineHeight: 36 },
   eyebrow: {
-    color: "#91b3a3",
+    color: "#716132",
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1.5,
   },
   formSurface: { backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#e5e1d8", borderRadius: 24, padding: 20, shadowColor: "#20352d", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   title: { color: "#20352d", fontSize: 28, fontWeight: "800", marginTop: 8 },
-  copy: { color: "#77817c", lineHeight: 20, marginTop: 8, marginBottom: 18 },
-  roles: { flexDirection: "row", gap: 10, marginTop: 4, marginBottom: 8 },
-  role: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#d9d6ce",
-    borderRadius: 13,
-    padding: 12,
-    backgroundColor: "#fffdfa",
-  },
-  selected: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
-  roleTitle: { color: "#20352d", fontWeight: "700" },
-  roleCopy: { color: "#77817c", fontSize: 10, marginTop: 4 },
+  copy: { color: "#53615b", lineHeight: 20, marginTop: 8, marginBottom: 18 },
   label: {
     color: "#20352d",
     fontWeight: "700",
@@ -554,13 +495,13 @@ const s = StyleSheet.create({
     padding: 14,
     color: "#20352d",
   },
-  inputError: { borderColor: "#c55239", backgroundColor: "#fff4ef" },
+  inputError: { borderColor: signIn[target.role].color, backgroundColor: "#fff4ef" },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 62 },
   passwordToggle: { position: "absolute", right: 12, padding: 6 },
-  passwordToggleText: { color: "#c55239", fontWeight: "700", fontSize: 12 },
+  passwordToggleText: { color: signIn[target.role].color, fontWeight: "700", fontSize: 12 },
   primary: {
-    backgroundColor: "#c55239",
+    backgroundColor: signIn[target.role].color,
     borderRadius: 15,
     minHeight: 54,
     flexDirection: "row",
@@ -604,19 +545,14 @@ const s = StyleSheet.create({
     paddingVertical: 7,
   },
   demoFillText: { color: "#dfca73", fontSize: 11, fontWeight: "800" },
-  error: { color: "#c55239", textAlign: "center", marginTop: 12 },
+  error: { color: signIn[target.role].color, textAlign: "center", marginTop: 12 },
   link: {
-    color: "#c55239",
+    color: signIn[target.role].color,
     textAlign: "center",
     marginTop: 18,
     fontWeight: "700",
   },
-  helperText: { color: "#77817c", textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
-  roleSwitch: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#fdfbf7", borderWidth: 1, borderColor: "#eee9df", borderRadius: 15, paddingHorizontal: 10, marginTop: 18 },
-  roleSwitchIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#fff1ed", alignItems: "center", justifyContent: "center", marginRight: 10 },
-  roleSwitchCopy: { flex: 1 },
-  roleSwitchTitle: { color: "#20352d", fontSize: 12, fontWeight: "800" },
-  roleSwitchDescription: { color: "#77817c", fontSize: 10, marginTop: 3 },
+  helperText: { color: "#53615b", textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(20, 38, 31, 0.58)",
@@ -643,7 +579,7 @@ const s = StyleSheet.create({
     marginBottom: 18,
   },
   locationEyebrow: {
-    color: "#91b3a3",
+    color: "#716132",
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1.5,
@@ -655,7 +591,7 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   locationMessage: {
-    color: "#77817c",
+    color: "#53615b",
     fontSize: 15,
     lineHeight: 22,
     marginTop: 10,
@@ -664,7 +600,7 @@ const s = StyleSheet.create({
   locationPrimary: {
     minHeight: 50,
     borderRadius: 12,
-    backgroundColor: "#c55239",
+    backgroundColor: signIn[target.role].color,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -677,5 +613,5 @@ const s = StyleSheet.create({
     minHeight: 44,
     marginTop: 8,
   },
-  locationSecondaryText: { color: "#77817c", fontWeight: "700" },
+  locationSecondaryText: { color: "#53615b", fontWeight: "700" },
 });

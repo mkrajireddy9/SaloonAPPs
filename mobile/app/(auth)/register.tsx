@@ -1,5 +1,6 @@
+import { home, target } from "../../src/target";
 import { colors as palette, displayFace } from "../../src/theme";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import { Link, router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,10 +15,7 @@ import { API_URL, setSession } from "../../src/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Register() {
-  const params = useLocalSearchParams<{ role?: "user" | "admin" }>();
-  const [role, setRole] = useState<"user" | "admin">(
-    params.role === "admin" ? "admin" : "user",
-  );
+  const role = target.role;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,8 +67,9 @@ export default function Register() {
         );
         return;
       }
+      target.checkRole(body.user?.role);
       await setSession(body.accessToken, body.refreshToken);
-      router.replace("/(tabs)/directory");
+      router.replace(home);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to create account.");
     } finally {
@@ -97,20 +96,6 @@ export default function Register() {
             </Text>
           </View>
           <View style={s.formCard}>
-          <View style={s.roles}>
-            <Pressable
-              style={[s.role, role === "user" && s.selected]}
-              onPress={() => setRole("user")}
-            >
-              <Text style={[s.roleTitle, role === "user" && s.roleTitleSelected]}>Guest</Text>
-            </Pressable>
-            <Pressable
-              style={[s.role, role === "admin" && s.selected]}
-              onPress={() => setRole("admin")}
-            >
-              <Text style={[s.roleTitle, role === "admin" && s.roleTitleSelected]}>Admin</Text>
-            </Pressable>
-          </View>
           <Text style={s.label}>Full name</Text>
           <TextInput
             value={name}

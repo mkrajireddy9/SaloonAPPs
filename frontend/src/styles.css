@@ -7422,3 +7422,16 @@ button[aria-busy="true"]::after {
   .health-donut > div { width: 76px; height: 76px; }
   .revenue-bars { gap: 6px; }
 }
+
+.login-page .login-art {
+  background: radial-gradient(ellipse at bottom right, #ffffff10, transparent 62%), var(--dark);
+  justify-content: flex-start;
+}
+.login-page .login-message { margin: auto 0; position: relative; z-index: 1; }
+.login-page .login-message h1 { max-width: 12ch; }
+.login-page .login-art::before, .login-page .login-art::after { display: none; }
+.login-page .brand-mark { display: grid; place-items: center; color: #e8cc86; background: var(--dark); }
+.login-page .login-submit { background: var(--dark); color: white; }
+.login-page .login-copy { color: #535f5a; }
+.login-page .login-form h2, .login-page .login-row button, .login-page .text-button { color: var(--dark); }
+.login-page .login-row { justify-content: flex-end; }

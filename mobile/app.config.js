@@ -1,6 +1,21 @@
 const appJson = require("./app.json");
 
-if (process.env.EAS_BUILD_PROFILE === "production") {
+const targets = require("../halo-apps.json");
+const id = process.env.EXPO_PUBLIC_HALO_APP || "customer";
+if (!Object.hasOwn(targets, id)) throw new Error("Unknown Halo app");
+const target = targets[id];
+const extra = { ...appJson.expo.extra };
+const android = { ...appJson.expo.android, package: target.package };
+if (id !== "customer") {
+  const prefix = "HALO_" + id.toUpperCase();
+  const projectId = process.env[prefix + "_EAS_PROJECT_ID"];
+  delete extra.eas;
+  if (projectId) extra.eas = { projectId };
+  delete android.googleServicesFile;
+  if (process.env[prefix + "_GOOGLE_SERVICES_FILE"])
+    android.googleServicesFile = process.env[prefix + "_GOOGLE_SERVICES_FILE"];
+}
+if (["production", ...Object.keys(targets)].includes(process.env.EAS_BUILD_PROFILE)) {
   for (const key of ["EXPO_PUBLIC_API_URL", "EXPO_PUBLIC_WEB_APP_URL"]) {
     const value = process.env[key];
     if (!value || !value.startsWith("https://") || /localhost|127\.0\.0\.1/.test(value))
@@ -10,8 +25,13 @@ if (process.env.EAS_BUILD_PROFILE === "production") {
 
 module.exports = {
   ...appJson.expo,
+  name: target.name,
+  scheme: target.scheme,
+  slug: target.slug,
+  extra,
+  ios: { ...appJson.expo.ios, bundleIdentifier: target.package },
   android: {
-    ...appJson.expo.android,
+    ...android,
     permissions: appJson.expo.android.permissions.filter(permission => permission !== "android.permission.RECORD_AUDIO"),
     blockedPermissions: ["android.permission.RECORD_AUDIO"],
   },

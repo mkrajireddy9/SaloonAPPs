@@ -1,8 +1,9 @@
+import { target } from "../src/target";
 import type { Metadata } from "next";
 import "../src/styles.css";
 
 export const metadata: Metadata = {
-  title: "Halo Salon | Thoughtful hair consultations",
+  title: target.name,
   description:
     "Personalized hair consultations, salon appointments, and stylist-ready recommendations.",
   keywords: ["hair salon", "hair consultation", "salon appointments"],

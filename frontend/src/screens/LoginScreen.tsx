@@ -1,17 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import {
-  ArrowRight,
-  Check,
-  LockKeyhole,
-  Palette,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
-import { ThemePanel } from "../components/StudioLayout";
+import { ArrowRight, CalendarDays, ShieldCheck, Store } from "lucide-react";
+import { target } from "../target";
+import { signIn } from "../../../halo-app";
 import { useToast } from "../components/Toast";
-import { defaultTheme, type ThemeConfig } from "../theme";
 import type { Role } from "../types";
-import { request } from "../api";
+
 
 export function LoginScreen({
   onLogin,
@@ -24,7 +17,6 @@ export function LoginScreen({
     email: string,
     password: string,
     role: Role,
-    theme: ThemeConfig,
     tenantCode?: string,
   ) => void | Promise<void>;
   onGoogleLogin: (credential: string, role: Role) => void | Promise<void>;
@@ -40,7 +32,10 @@ export function LoginScreen({
   error?: string;
 }) {
   const { showToast } = useToast();
-  const [role, setRole] = useState<Role>("user");
+  const role = target.role;
+  const page = signIn[role];
+  const Icon = role === "user" ? CalendarDays : role === "admin" ? Store : ShieldCheck;
+  const [tenantCode, setTenantCode] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -48,14 +43,9 @@ export function LoginScreen({
   const [salonLocation, setSalonLocation] = useState("");
   const [registering, setRegistering] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [theme, setTheme] = useState<ThemeConfig>(defaultTheme);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void request<ThemeConfig>("/salon/theme")
-      .then((savedTheme) => setTheme({ ...defaultTheme, ...savedTheme }))
-      .catch(() => undefined);
-  }, []);
-  useEffect(() => {
+    if (role !== "user" || registering) return;
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) return;
     const script = document.createElement("script");
@@ -80,39 +70,12 @@ export function LoginScreen({
     };
     document.head.appendChild(script);
     return () => script.remove();
-  }, [onGoogleLogin, role]);
-  useEffect(() => {
-    const button = document.querySelector(".login-submit");
-    if (!(button instanceof HTMLButtonElement)) return;
-    const start = () => {
-      button.disabled = true;
-      button.setAttribute("aria-busy", "true");
-    };
-    button.addEventListener("click", start);
-    return () => button.removeEventListener("click", start);
-  }, [registering, role]);
-  useEffect(() => {
-    if (!error) return;
-    const button = document.querySelector(".login-submit");
-    if (button instanceof HTMLButtonElement) {
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
-    }
-  }, [error]);
+  }, [onGoogleLogin, role, registering]);
   useEffect(() => {
     if (error) showToast(error, "error");
   }, [error]);
-  const cssVars = {
-    "--rust": theme.primary,
-    "--dark": theme.sidebar,
-    "--cream": theme.surface,
-    "--ink": theme.ink,
-  } as CSSProperties;
-  const logo = theme.logoUrl ? (
-    <img className="brand-image" src={theme.logoUrl} alt={theme.brandName} />
-  ) : (
-    <span className="brand-mark">{theme.logoMark}</span>
-  );
+  const cssVars = { "--dark": page.color, "--rust": page.color } as CSSProperties;
+  const logo = <span className="brand-mark"><Icon aria-hidden size={24} /></span>;
   const googleConfigured = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
   const missing = {
     name: registering && !name.trim(),
@@ -121,103 +84,61 @@ export function LoginScreen({
     email: !email.trim(),
     password: !password,
   };
-  const submitForm = () => {
+  const submitForm = async () => {
     setSubmitted(true);
-    if (Object.values(missing).some(Boolean)) return;
-    if (registering)
-      return void onRegister(name, email, password, role, salonName, salonLocation);
-    return void onLogin(email, password, role, theme);
+    if (busy || Object.values(missing).some(Boolean)) return;
+    setBusy(true);
+    try {
+      if (registering) await onRegister(name, email, password, role, salonName, salonLocation);
+      else await onLogin(email, password, role, tenantCode);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
-    <main className="login-page" style={cssVars}>
-      <button
-        className="login-customize"
-        title="Customize login page"
-        onClick={() => setSettingsOpen(!settingsOpen)}
-      >
-        <Palette size={16} /> Customize
-      </button>
-      {settingsOpen && (
-        <ThemePanel
-          theme={theme}
-          onChange={setTheme}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
+    <main className={`login-page login-${target.id}`} style={cssVars}>
       <section className="login-art">
         <div className="login-brand">
           {logo}
           <div>
-            <strong>{theme.brandName}</strong>
-            <small>CONSULTATION STUDIO</small>
+            <strong>{target.name}</strong>
+            <small>{page.label.toUpperCase()}</small>
           </div>
         </div>
         <div className="login-message">
-          <label>GOOD HAIR DAYS, CONSIDERED.</label>
-          <h1>
-            A better conversation
-            <br />
-            starts here.
-          </h1>
-          <p>
-            Thoughtful consultations for guests. A clearer point of view for
-            every stylist.
-          </p>
-        </div>
-        <div className="login-art-footer">
-          <span>
-            <Sparkles size={15} /> Human judgement, beautifully supported.
-          </span>
-          <small>Personalized wherever you are</small>
+          <h1>{page.headline}</h1>
+          <p>{role === "user" ? "Explore salons, book appointments and revisit your favourite styles."
+            : role === "admin" ? "Plan appointments, manage services and keep track of payments."
+            : "Review access requests and manage salon accounts across Halo."}</p>
         </div>
       </section>
       <section className="login-panel">
-        <div className="login-form">
+        <form className="login-form" noValidate onSubmit={event => { event.preventDefault(); void submitForm(); }}>
           <div className="mobile-login-brand">
             {logo}
-            <b>{theme.brandName}</b>
+            <b>{target.name}</b>
           </div>
-          <label className="eyebrow">WELCOME BACK</label>
+          <label className="eyebrow">{page.label.toUpperCase()}</label>
           <h2>
             {registering
-              ? `Register with ${theme.brandName}`
-              : `Sign in to ${theme.brandName}`}
+              ? `Register with ${target.name}`
+              : page.title}
           </h2>
           <p className="login-copy">
             {registering
               ? role === "admin"
                 ? "Admin registrations require approval."
                 : "Create your guest account."
-              : "Choose your workspace to continue."}
+              : role === "admin" ? "Use your salon code and administrator email."
+              : role === "user" ? "Sign in to manage your bookings." : "For authorized platform administrators only."}
           </p>
-          <div className="role-toggle">
-            <button
-              className={role === "user" ? "selected" : ""}
-              onClick={() => {
-                setRole("user");
-                setSubmitted(false);
-              }}
-            >
-              <UserRound size={16} />
-              <span>
-                <b>Guest</b>
-                <small>Book an appointment</small>
-              </span>
-            </button>
-            <button
-              className={role === "admin" ? "selected" : ""}
-              onClick={() => {
-                setRole("admin");
-                setSubmitted(false);
-              }}
-            >
-              <LockKeyhole size={16} />
-              <span>
-                <b>Admin</b>
-                <small>Manage the studio</small>
-              </span>
-            </button>
-          </div>
+          {!registering && role === "admin" && (
+            <>
+              <label className="login-label" htmlFor="salon-code">Salon code</label>
+              <input id="salon-code" value={tenantCode} onChange={event => setTenantCode(event.target.value)}
+                placeholder="Enter your salon code" autoCapitalize="none" />
+            </>
+          )}
           {registering && (
             <>
               <label className="login-label">Full name</label>
@@ -250,27 +171,24 @@ export function LoginScreen({
               />
             </>
           )}
-          <label className="login-label">Email address</label>
+          <label className="login-label" htmlFor="email">Email address</label>
           <input
             className={submitted && missing.email ? "has-error" : ""}
-            value={email}
+            id="email" value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="Enter your email"
             type="email"
           />
-          <label className="login-label">Password</label>
+          <label className="login-label" htmlFor="password">Password</label>
           <input
             className={submitted && missing.password ? "has-error" : ""}
-            value={password}
+            id="password" value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
             type="password"
           />
           {!registering && (
             <div className="login-row">
-              <label>
-                <input type="checkbox" /> Remember me
-              </label>
               <button
                 type="button"
                 onClick={() => {
@@ -284,27 +202,18 @@ export function LoginScreen({
           )}
           <button
             className="primary wide login-submit"
-            onClick={submitForm}
+            type="submit" disabled={busy} aria-busy={busy}
           >
             {registering
               ? role === "admin"
                 ? "Request admin access"
                 : "Create account"
-              : `Continue as ${role === "admin" ? "admin" : "guest"}`}{" "}
+              : page.action}{" "}
             <ArrowRight size={17} />
           </button>
-          {!registering && role === "user" &&
-            (googleConfigured ? (
-              <div className="google-login" aria-label="Continue with Google" />
-            ) : (
-              <button
-                className="soft wide google-login-disabled"
-                disabled
-                title="Configure NEXT_PUBLIC_GOOGLE_CLIENT_ID to enable Google sign-in"
-              >
-                Continue with Google
-              </button>
-            ))}
+          {!registering && role === "user" && googleConfigured && (
+            <div className="google-login" aria-label="Continue with Google" />
+          )}
           {error && <p className="login-error">{error}</p>}
           {error?.toLowerCase().includes("verify your email") && email.trim() && (
             <button
@@ -315,7 +224,7 @@ export function LoginScreen({
               Resend verification email
             </button>
           )}
-          <button
+          {role !== "platform_admin" && <button
             className="text-button"
             type="button"
             onClick={() => {
@@ -323,12 +232,9 @@ export function LoginScreen({
               setSubmitted(false);
             }}
           >
-            {registering ? "Back to sign in" : "Create an account"}
-          </button>
-          <p className="demo-hint">
-            <Check size={14} /> Sign in securely to continue.
-          </p>
-        </div>
+            {registering ? "Back to sign in" : role === "admin" ? "Request salon access" : "Create an account"}
+          </button>}
+        </form>
       </section>
     </main>
   );

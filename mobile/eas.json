@@ -18,6 +18,24 @@
     "production": {
       "autoIncrement": true,
       "environment": "production"
+    },
+    "customer": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_HALO_APP": "customer"
+      }
+    },
+    "salon": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_HALO_APP": "salon"
+      }
+    },
+    "platform": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_HALO_APP": "platform"
+      }
     }
   },
   "submit": {
