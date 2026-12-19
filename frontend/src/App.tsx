@@ -240,7 +240,9 @@ function AppContent() {
         if (position)
           query = `?latitude=${position.coords.latitude}&longitude=${position.coords.longitude}&radiusKm=25`;
       }
-      setSalons(await request<PublicSalon[]>(`/salon/directory${query}`));
+      const matches = await request<PublicSalon[]>(`/salon/directory${query}`);
+      // Include unmapped branches when the automatic nearby search finds nothing.
+      setSalons(query && !matches.length ? await request<PublicSalon[]>("/salon/directory") : matches);
     } catch {
       setSalons([]);
     }

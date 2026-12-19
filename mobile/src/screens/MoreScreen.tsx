@@ -1,3 +1,4 @@
+import { PaymentHistory, type Payment } from "../components/PaymentHistory";
 import { colors as palette, displayFace } from "../theme";
 import { HaloRings } from "../components/StudioHeader";
 // @ts-nocheck
@@ -56,16 +57,6 @@ type Passport = {
   notes?: string;
   preferences?: string[];
 };
-type Payment = {
-  id?: string;
-  appointmentId?: string;
-  description?: string;
-  amount?: number;
-  total?: number;
-  status?: string;
-  createdAt?: string;
-};
-
 export function MoreScreen({
   role,
   email,
@@ -1414,7 +1405,7 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
               <View style={styles.detailItem}><Ionicons name="calendar-clear-outline" size={15} color="#77817c" /><Text style={styles.detailText}>{item.date || "Date pending"}</Text></View>
               <View style={styles.detailItem}><Ionicons name="time-outline" size={15} color="#77817c" /><Text style={styles.detailText}>{item.time || "Time pending"}</Text></View>
             </View>
-            <View style={styles.actionRow}>
+            <View style={styles.appointmentActions}>
               {item.status === "Requested" ? (
                 <Pressable style={styles.actionButton} onPress={() => void updateStatus(item.id, "Confirmed")}>
                   <Ionicons name="checkmark-circle-outline" size={16} color="#26735a" />
@@ -1422,7 +1413,7 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
                 </Pressable>
               ) : null}
               {item.status === "Confirmed" ? (
-                <View style={styles.actionRow}>
+                <View style={styles.completionActions}>
                   <TextInput value={sessionsByAppointment[item.id] || "1"} onChangeText={(value) => setSessionsByAppointment((current) => ({ ...current, [item.id]: value.replace(/[^0-9]/g, "") }))} placeholder="Sessions" keyboardType="numeric" style={[styles.input, styles.sessionInput]} />
                   <Pressable style={styles.actionButton} onPress={() => void updateStatus(item.id, "Completed")}>
                     <Ionicons name="checkmark-done-outline" size={16} color="#26735a" />
@@ -1431,9 +1422,18 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
                 </View>
               ) : null}
               {item.status !== "Cancelled" ? (
-                <Pressable style={styles.actionButtonMuted} onPress={() => void updateStatus(item.id, "Cancelled")}>
-                  <Ionicons name="close-circle-outline" size={16} color="#b34d38" />
-                  <Text style={styles.actionText}>Cancel</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel appointment"
+                  style={styles.appointmentCancel}
+                  onPress={() => void updateStatus(item.id, "Cancelled")}
+                >
+                  {({ pressed }) => (
+                    <View style={[styles.cancelLabel, pressed && styles.cancelPressed]}>
+                      <Ionicons name="close" size={14} color={palette.danger} />
+                      <Text style={styles.cancelText}>Cancel</Text>
+                    </View>
+                  )}
                 </Pressable>
               ) : null}
             </View>
@@ -2291,13 +2291,7 @@ function PaymentView({ payments }: { payments: Payment[] }) {
         <Text style={styles.primaryText}>Start payment</Text>
       </Pressable>
       <MessageToast message={message} />
-      <List
-        title="Payment history"
-        items={safePayments.map(
-          (item) =>
-            `${item.description || item.appointmentId || "Salon payment"} · ₹${item.amount || item.total || 0} · ${item.status || "Pending"}`,
-        )}
-      />
+      <PaymentHistory payments={safePayments} />
     </View>
   );
 }
@@ -2861,6 +2855,12 @@ const styles = StyleSheet.create({
   membershipStatus: { color: palette.accent, fontWeight: "800", textTransform: "capitalize" },
   membershipBalance: { color: palette.textOnDark, fontSize: 22, fontWeight: "800", marginTop: 14, marginBottom: 8 },
   actionRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 12 },
+  appointmentActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 8 },
+  completionActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  appointmentCancel: { marginLeft: "auto", minHeight: 44, justifyContent: "center" },
+  cancelLabel: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 8 },
+  cancelPressed: { backgroundColor: palette.dangerBg },
+  cancelText: { color: palette.danger, fontSize: 12, fontWeight: "600" },
   mediaChipRow: { flexDirection: "row", alignItems: "center", marginTop: 12, paddingRight: 8 },
   actionButton: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF6F0", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },
   actionButtonMuted: { flexDirection: "row", alignItems: "center", backgroundColor: "#FCECEB", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },

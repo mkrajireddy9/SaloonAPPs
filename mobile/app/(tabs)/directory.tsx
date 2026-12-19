@@ -177,6 +177,7 @@ function isOpenNow(salon: Salon) {
 export default function Directory() {
   const { hairstyle } = useLocalSearchParams<{ hairstyle?: string }>();
   const [salons, setSalons] = useState<Salon[]>([]);
+  const [expandedArea, setExpandedArea] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [wishlistSalons, setWishlistSalons] = useState<Salon[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -197,30 +198,39 @@ export default function Directory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const resolveLocation = async () => {
+    const saved = await getUserLocation();
+    if (saved) return saved;
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (permission.status !== Location.PermissionStatus.GRANTED || !(await Location.hasServicesEnabledAsync())) {
+      return null;
+    }
+    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const location = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+    await setUserLocation(location);
+    return location;
+  };
+
   const load = async () => {
     setLoading(true);
     try {
-      let location = await getUserLocation();
-      if (!location) {
-        const permission = await Location.getForegroundPermissionsAsync();
-        if ((await Location.hasServicesEnabledAsync()) && permission.status === Location.PermissionStatus.GRANTED) {
-          const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-          location = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-          await setUserLocation(location);
-        }
-      }
+      // A missing GPS fix should not prevent browsing the directory.
+      const location = await resolveLocation().catch(() => null);
       const query = location
         ? `?latitude=${encodeURIComponent(location.latitude)}&longitude=${encodeURIComponent(location.longitude)}&radiusKm=25`
         : "";
       const wishlistQuery = location
         ? `?latitude=${encodeURIComponent(location.latitude)}&longitude=${encodeURIComponent(location.longitude)}`
         : "";
-      const [directory, wishlist] = await Promise.all([
+      const [matches, wishlist] = await Promise.all([
         api<Salon[]>(`/salon/directory${query}`),
         api<WishlistEntry[]>(`/wishlist${wishlistQuery}`).catch(() => [] as WishlistEntry[]),
       ]);
+      const expand = Boolean(query) && matches.length === 0;
+      const directory = expand ? await api<Salon[]>("/salon/directory") : matches;
+      setExpandedArea(expand);
       setSalons(uniqueSalons(directory.map((salon) => carryDistance(salon, location))));
-      if (location) setCurrentLocation(location);
+      setCurrentLocation(location);
       setWishlistIds(wishlist.filter((item) => item && typeof item.salonId === "string").map((item) => item.salonId));
       setWishlistSalons(
         uniqueSalons(wishlist.map((item) => item?.salon).filter(isSalon).map((salon) => carryDistance(salon, location))),
@@ -433,7 +443,7 @@ export default function Directory() {
             <Pressable style={s.locationPill} onPress={() => void recenterOnUser()} accessibilityRole="button">
               <Ionicons name="location" size={14} color={colors.accentDark} />
               <Text style={s.locationText}>
-                {currentLocation ? "Near you · 25 km" : "Set location"}
+                {expandedArea ? "All locations" : currentLocation ? "Near you · 25 km" : "Set location"}
               </Text>
               <Ionicons name="chevron-down" size={13} color={colors.textSecondary} />
             </Pressable>
@@ -648,6 +658,9 @@ export default function Directory() {
           </ScrollView>
         </View>
 
+        {expandedArea && !hasRefinements && salons.length > 0 && (
+          <Text style={s.areaHint}>No confirmed locations within 25 km. Showing all salons.</Text>
+        )}
         {/* View Mode Segmented Control + Result Count */}
         <View style={s.modeRow}>
           <Text style={s.modeCount}>
@@ -779,7 +792,7 @@ export default function Directory() {
                         : quickFilter === "offers"
                           ? "Salons with offers"
                           : "Matching salons"
-                    : "Explore nearby"
+                    : currentLocation && !expandedArea ? "Explore nearby" : "All salons"
                 }
                 action={hasRefinements ? "Back to home" : `${nearby.length} salons`}
                 onAction={hasRefinements ? clearFilters : undefined}
@@ -800,16 +813,22 @@ export default function Directory() {
               </Section>
             ) : null}
 
-            {!loading && !filteredSalons.length ? (
+            {!loading && !error && !filteredSalons.length ? (
               <View style={s.empty}>
                 <View style={s.emptyIcon}>
                   <Ionicons name="search-outline" size={24} color={colors.accentDark} />
                 </View>
-                <Text style={s.emptyTitle}>No salons match your filters</Text>
-                <Text style={s.emptyText}>Try broadening your search, radius, or price range.</Text>
-                <Pressable style={s.clearButton} onPress={clearFilters}>
-                  <Text style={s.clearText}>Clear filters</Text>
-                </Pressable>
+                <Text style={s.emptyTitle}>{hasRefinements ? "No salons match your filters" : "No salons available yet"}</Text>
+                <Text style={s.emptyText}>
+                  {radius !== null || quickFilter === "nearby"
+                    ? "Distance filters require a mapped branch and your location. Clear filters to see all results."
+                    : hasRefinements ? "Try a different service, price or rating." : "Check back soon for new listings."}
+                </Text>
+                {hasRefinements && (
+                  <Pressable style={s.clearButton} onPress={clearFilters}>
+                    <Text style={s.clearText}>Clear filters</Text>
+                  </Pressable>
+                )}
               </View>
             ) : null}
           </>
@@ -907,7 +926,7 @@ function SalonMapView({
   const selectedSalon = salons.find((salon) => salon.id === selectedSalonId) || null;
   const center =
     currentLocation || (points[0] ? { latitude: points[0].latitude, longitude: points[0].longitude } : null);
-  if (!points.length && !center) {
+  if (!points.length) {
     return (
       <View style={s.mapEmpty}>
         <View style={s.emptyIcon}>
@@ -1166,7 +1185,7 @@ function SalonCard({
     : undefined;
   const ratingValue = Number(salon.ratingAverage);
   const hasRating = Number.isFinite(ratingValue);
-  const distanceValue = Number(salon.distanceKm);
+  const distanceValue = Number(salon.distanceKm ?? NaN);
   const servicePreview = (details.length ? details.map((item) => item.name) : salonServices(salon)).slice(0, 3);
   const isFeatured = variant === "featured";
 
@@ -1238,7 +1257,7 @@ function SalonCard({
           <Text style={s.metaText} numberOfLines={1}>
             {Number.isFinite(distanceValue)
               ? `${distanceValue.toFixed(1)} km away${salon.location ? ` · ${salon.location}` : ""}`
-              : salon.location || "Location available"}
+              : salon.location || "Location unavailable"}
           </Text>
         </View>
 
@@ -1385,6 +1404,7 @@ const s = StyleSheet.create({
   quickChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   quickChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: "700" },
   quickChipTextActive: { color: colors.textOnDark },
+  areaHint: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginVertical: 8 },
   modeRow: {
     flexDirection: "row",
     alignItems: "center",
