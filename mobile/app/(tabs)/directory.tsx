@@ -520,6 +520,8 @@ export default function Directory() {
                     ? API_URL + bannerImage
                     : bannerImage
                   : null;
+                const isPriceBanner = banner?.actionLabel?.trim().toLowerCase() === "view prices"
+                  || banner?.actionUrl === "/price-list";
                 const bannerSource = bannerUri
                   ? {
                       uri: bannerUri,
@@ -532,6 +534,7 @@ export default function Directory() {
                   <Pressable
                     key={banner?.id || `fallback-banner-${index}`}
                     style={[s.promoBanner, { width: promoWidth }]}
+                    disabled={isPriceBanner}
                     onPress={() => banner ? openBanner(banner) : openBooking()}
                   >
                     {bannerSource ? (
@@ -544,10 +547,12 @@ export default function Directory() {
                         {banner?.title || "Find your\nnext look"}
                       </Text>
                       {banner?.message ? <Text style={s.promoMessage} numberOfLines={2}>{banner.message}</Text> : null}
-                      <View style={s.promoCta}>
-                        <Text style={s.promoCtaText}>{banner?.actionLabel || (banner ? "Explore" : "Book a visit")}</Text>
-                        <Ionicons name="arrow-forward" size={13} color={colors.primary} />
-                      </View>
+                      {!isPriceBanner && (
+                        <View style={s.promoCta}>
+                          <Text style={s.promoCtaText}>{banner?.actionLabel || (banner ? "Explore" : "Book a visit")}</Text>
+                          <Ionicons name="arrow-forward" size={13} color={colors.primary} />
+                        </View>
+                      )}
                     </View>
                   </Pressable>
                 );

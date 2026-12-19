@@ -3,8 +3,6 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -81,11 +79,7 @@ export default function Register() {
   };
   return (
     <SafeAreaView style={s.safeArea}>
-      <KeyboardAvoidingView
-        style={s.screen}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
-      >
+      <View style={s.screen}>
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
@@ -194,7 +188,7 @@ export default function Register() {
           </Link>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

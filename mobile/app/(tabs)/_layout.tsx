@@ -1,7 +1,8 @@
 import { colors } from "../../src/theme";
 import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const visibleTabs = ["directory", "appointments", "ai", "passport", "more"];
@@ -73,6 +74,16 @@ export default function TabsLayout() {
 
 function HaloTabBar({ state, descriptors }: any) {
   const insets = useSafeAreaInsets();
+  const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  if (keyboardOpen) return null;
   const routes = state.routes.filter((route: { name: string }) => visibleTabs.includes(route.name));
 
   return (

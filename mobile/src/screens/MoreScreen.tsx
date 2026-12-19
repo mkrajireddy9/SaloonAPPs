@@ -7,8 +7,6 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -161,7 +159,7 @@ export function MoreScreen({
     Array.isArray(data) ? data : data?.products || []
   ) as Product[];
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <View style={{ flex: 1 }}>
       <SectionBannerVisibility.Provider value={!showBack}>
         <ScrollView
           ref={scrollRef}
@@ -247,7 +245,7 @@ export function MoreScreen({
       )}
         </ScrollView>
       </SectionBannerVisibility.Provider>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 const sectionMeta: Record<

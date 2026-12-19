@@ -1,7 +1,7 @@
 import { colors as palette, displayFace } from "../../src/theme";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { API_URL } from "../../src/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -39,7 +39,7 @@ export default function ForgotPassword() {
   };
   return (
     <SafeAreaView style={s.safeArea}>
-      <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <View style={s.screen}>
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={s.card}>
           <Text style={s.eyebrow}>ACCOUNT SECURITY</Text>
@@ -66,7 +66,7 @@ export default function ForgotPassword() {
           </Link>
         </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

@@ -5,9 +5,7 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,6 +21,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useToast } from "../../src/components/ToastProvider";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const DEV_DEMO_CREDENTIALS = {
+  admin: {
+    tenantCode: "test",
+    email: "test@example.com",
+    password: "test",
+  },
+  platform_admin: {
+    email: "platform@example.com",
+    password: "test",
+  },
+} as const;
 
 export default function Login() {
   const { showToast } = useToast();
@@ -96,6 +106,28 @@ export default function Login() {
     setOtpSent(false);
     setOtp("");
     setSubmitted(false);
+    if (__DEV__) {
+      if (nextRole === "admin") {
+        setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
+        setEmail(DEV_DEMO_CREDENTIALS.admin.email);
+        setPassword(DEV_DEMO_CREDENTIALS.admin.password);
+      } else if (nextRole === "platform_admin") {
+        setEmail(DEV_DEMO_CREDENTIALS.platform_admin.email);
+        setPassword(DEV_DEMO_CREDENTIALS.platform_admin.password);
+      }
+    }
+  };
+  const fillDemoCredentials = () => {
+    if (role === "admin") {
+      setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
+      setEmail(DEV_DEMO_CREDENTIALS.admin.email);
+      setPassword(DEV_DEMO_CREDENTIALS.admin.password);
+      showToast({ type: "info", message: "Filled demo Salon Admin credentials." });
+    } else if (role === "platform_admin") {
+      setEmail(DEV_DEMO_CREDENTIALS.platform_admin.email);
+      setPassword(DEV_DEMO_CREDENTIALS.platform_admin.password);
+      showToast({ type: "info", message: "Filled demo Platform Admin credentials." });
+    }
   };
   const captureUserLocation = async () => {
     if (await getUserLocation()) return;
@@ -244,11 +276,7 @@ export default function Login() {
   };
   return (
     <SafeAreaView style={s.safeArea}>
-      <KeyboardAvoidingView
-        style={s.screen}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
-      >
+      <View style={s.screen}>
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
@@ -359,6 +387,21 @@ export default function Login() {
                   <Pressable disabled={busy} style={s.primary} onPress={() => void submit()}>
                     {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{role === "platform_admin" ? "Open platform workspace" : "Sign in as admin"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
                   </Pressable>
+                  {__DEV__ ? (
+                    <View style={s.demoBox}>
+                      <View style={s.demoCopy}>
+                        <Text style={s.demoEyebrow}>DEV DEMO CREDENTIALS</Text>
+                        <Text style={s.demoText}>
+                          {role === "admin"
+                            ? `Code: ${DEV_DEMO_CREDENTIALS.admin.tenantCode} · ${DEV_DEMO_CREDENTIALS.admin.email} · ${DEV_DEMO_CREDENTIALS.admin.password}`
+                            : `${DEV_DEMO_CREDENTIALS.platform_admin.email} · ${DEV_DEMO_CREDENTIALS.platform_admin.password}`}
+                        </Text>
+                      </View>
+                      <Pressable style={s.demoFillButton} onPress={fillDemoCredentials}>
+                        <Text style={s.demoFillText}>Fill</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
                 </Animated.View>
               )}
             </>
@@ -428,7 +471,7 @@ export default function Login() {
             </View>
           </View>
         </Modal>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -540,6 +583,27 @@ const s = StyleSheet.create({
   googleText: { color: "#20352d", fontWeight: "700" },
   adminHint: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#e7f1ed", borderRadius: 14, padding: 12, marginTop: 14 },
   adminHintText: { flex: 1, color: "#60736a", fontSize: 12, lineHeight: 18 },
+  demoBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#f7f5f0",
+    borderWidth: 1,
+    borderColor: "#d9d6ce",
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 14,
+  },
+  demoCopy: { flex: 1, minWidth: 0 },
+  demoEyebrow: { color: "#4c947d", fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
+  demoText: { color: "#20352d", fontSize: 11, fontWeight: "600", marginTop: 3 },
+  demoFillButton: {
+    backgroundColor: "#20352d",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  demoFillText: { color: "#dfca73", fontSize: 11, fontWeight: "800" },
   error: { color: "#c55239", textAlign: "center", marginTop: 12 },
   link: {
     color: "#c55239",

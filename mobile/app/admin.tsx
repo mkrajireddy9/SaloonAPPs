@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -156,7 +154,7 @@ export default function Admin() {
           </View>
         </View>
       ) : me.role === "platform_admin" ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <View style={{ flex: 1 }}>
           <PlatformWorkspace
             salons={salons}
             metrics={metrics}
@@ -165,11 +163,11 @@ export default function Admin() {
             onError={(message) => message && showToast({ type: "error", message })}
             onSuccess={(message) => message && showToast({ type: "success", message })}
           />
-        </KeyboardAvoidingView>
+        </View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <View style={{ flex: 1 }}>
           <StudioWorkspace summary={summary} onSelect={setSection} />
-        </KeyboardAvoidingView>
+        </View>
       )}
     </SafeAreaView>
   );
