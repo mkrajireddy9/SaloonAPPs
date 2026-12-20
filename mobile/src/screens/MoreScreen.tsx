@@ -1,4 +1,4 @@
-import { PaymentHistory, type Payment } from "../components/PaymentHistory";
+import { InvoicePanel } from "../components/InvoicePanel";
 import { colors as palette, displayFace } from "../theme";
 import { HaloRings } from "../components/StudioHeader";
 // @ts-nocheck
@@ -130,6 +130,7 @@ export function MoreScreen({
     if (initialSection !== section) setSection(initialSection);
   }, [initialSection]);
   useEffect(() => {
+    if (section === "payments") { setLoading(false); setError(""); return; }
     setLoading(true);
     setError("");
     api<any>(endpoints[section])
@@ -213,7 +214,7 @@ export function MoreScreen({
             <AdminApprovalView initial={Array.isArray(data) ? data : []} />
           )}
           {section === "payments" && (
-            <PaymentView payments={Array.isArray(data) ? data : []} />
+            <InvoicePanel />
           )}
           {section === "reviews" && (role === "admin" ? <AdminReviewsView initial={Array.isArray(data) ? data : []} /> : <ReviewView />)}
           {section === "notifications" && (
@@ -2241,57 +2242,6 @@ function BookingView({ salons }: { salons: any[] }) {
           <MessageToast message={message} />
         </>
       )}
-    </View>
-  );
-}
-function PaymentView({ payments }: { payments: Payment[] }) {
-  const [appointmentId, setAppointmentId] = useState("");
-  const [couponCode, setCouponCode] = useState("");
-  const [message, setMessage] = useState("");
-  const safePayments = Array.isArray(payments) ? payments : [];
-  async function createIntent() {
-    if (!appointmentId.trim())
-      return setMessage("Enter the appointment ID you want to pay for.");
-    try {
-      const result = await api<any>("/payments/intent", {
-        method: "POST",
-        body: JSON.stringify({
-          appointmentId: appointmentId.trim(),
-          ...(couponCode.trim() ? { couponCode: couponCode.trim().toUpperCase() } : {}),
-          idempotencyKey: `${appointmentId.trim()}-mobile-${Date.now()}`,
-        }),
-      });
-      setMessage(
-        result.message ||
-          `Payment created: ${result.invoiceNumber || result.payment?.invoiceNumber || "ready for checkout"}`,
-      );
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not start payment.");
-    }
-  }
-  return (
-    <View>
-      <SectionBanner icon="card-outline" eyebrow="FINANCE" title="Payments and invoices" description="Keep payment requests and guest invoices in one place." />
-      <TextInput
-        value={appointmentId}
-        onChangeText={setAppointmentId}
-        placeholder="Enter appointment ID"
-        style={styles.input}
-        placeholderTextColor={palette.textSubtle}
-      />
-      <TextInput
-        value={couponCode}
-        onChangeText={setCouponCode}
-        autoCapitalize="characters"
-        placeholder="Enter a coupon code (optional)"
-        style={styles.input}
-        placeholderTextColor={palette.textSubtle}
-      />
-      <Pressable style={styles.primary} onPress={() => void createIntent()}>
-        <Text style={styles.primaryText}>Start payment</Text>
-      </Pressable>
-      <MessageToast message={message} />
-      <PaymentHistory payments={safePayments} />
     </View>
   );
 }

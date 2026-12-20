@@ -199,12 +199,12 @@ export default function Directory() {
   const [error, setError] = useState("");
 
   const resolveLocation = async () => {
-    const saved = await getUserLocation();
-    if (saved) return saved;
     const permission = await Location.getForegroundPermissionsAsync();
     if (permission.status !== Location.PermissionStatus.GRANTED || !(await Location.hasServicesEnabledAsync())) {
       return null;
     }
+    const saved = await getUserLocation();
+    if (saved) return saved;
     const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     const location = { latitude: position.coords.latitude, longitude: position.coords.longitude };
     await setUserLocation(location);
@@ -215,7 +215,10 @@ export default function Directory() {
     setLoading(true);
     try {
       // A missing GPS fix should not prevent browsing the directory.
-      const location = await resolveLocation().catch(() => null);
+      const location = await Promise.race([
+        resolveLocation().catch(() => null),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 4500)),
+      ]);
       const query = location
         ? `?latitude=${encodeURIComponent(location.latitude)}&longitude=${encodeURIComponent(location.longitude)}&radiusKm=25`
         : "";
@@ -414,7 +417,7 @@ export default function Directory() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== Location.PermissionStatus.GRANTED) {
-        setError("Location permission is needed to center the map near you.");
+        setError("Location is off. You can still search by salon or area.");
         return;
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -707,7 +710,10 @@ export default function Directory() {
               </View>
             ) : null}
 
-            {error ? <Text style={s.error}>{error}</Text> : null}
+            {error ? <View>
+              <Text style={s.error}>{error}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void load()}><Text style={{ color: colors.accentDark, paddingVertical: 12 }}>Retry</Text></Pressable>
+            </View> : null}
 
             {/* Loading Skeleton */}
             {loading && !salons.length ? (

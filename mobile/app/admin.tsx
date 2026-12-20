@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import { target } from "../src/target";
 import { displayFace } from "../src/theme";
 import { HaloRings } from "../src/components/StudioHeader";
@@ -141,6 +142,9 @@ export default function Admin() {
         </Pressable>
       </View>
 
+      {target.role === "admin" && <Link href="/(auth)/close-salon" style={{ color: colors.accentDark, paddingHorizontal: 20, paddingVertical: 10 }}>
+        Transfer salon or delete account
+      </Link>}
       {loading ? (
         <View style={s.center}>
           <ActivityIndicator color={colors.primary} />

@@ -33,6 +33,13 @@ import { UserRole } from "./user.entity";
 @Controller("auth")
 export class AuthController {
   constructor(private readonly service: AuthService) {}
+  @Get("features")
+  features() {
+    return {
+      ai: process.env.AI_HAIRSTYLE_ENABLED === "true",
+      onlinePayments: process.env.PAYMENTS_ENABLED === "true",
+    };
+  }
   @Post("register")
   @ApiOperation({ summary: "Create a user or invited admin account" })
   register(@Body() dto: RegisterDto) {

@@ -97,6 +97,7 @@ export class AuthService implements OnModuleInit {
 
   async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase().trim();
+    if (email.endsWith("@users.halo.local")) throw new ConflictException("Use a reachable email address");
     if (!(await this.limited(`register:${email}`, 5)))
       throw new UnauthorizedException("Too many registration attempts. Try again later.");
     if (await this.users.findOne({ where: { email } }))
@@ -161,7 +162,7 @@ export class AuthService implements OnModuleInit {
       return {
         pendingApproval: true,
         message:
-          "Your request was submitted. The platform administrator will review it before you can sign in.",
+          "Check your email to verify your address. After approval we will email your salon code. You need both to sign in.",
       };
     }
     return this.issueToken(user);
@@ -198,7 +199,7 @@ export class AuthService implements OnModuleInit {
       return this.issueToken(devUser);
     }
     if (
-      (dto.role === UserRole.ADMIN || dto.role === UserRole.PLATFORM_ADMIN) &&
+      dto.role === UserRole.PLATFORM_ADMIN &&
       process.env.NODE_ENV !== "production" &&
       process.env.PLATFORM_ADMIN_TEST_LOGIN === "true" &&
       email === process.env.PLATFORM_ADMIN_EMAIL?.toLowerCase().trim() &&
@@ -212,16 +213,9 @@ export class AuthService implements OnModuleInit {
       .getOne();
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash)))
       throw new UnauthorizedException("Invalid email or password");
-    if (
-      dto.role &&
-      !(
-        dto.role === UserRole.ADMIN &&
-        user.role === UserRole.PLATFORM_ADMIN
-      ) &&
-      dto.role !== user.role
-    )
+    if (dto.role && dto.role !== user.role)
       throw new UnauthorizedException(
-        "This account is registered for a different workspace. Select the matching workspace and try again.",
+        "This account belongs to a different workspace. Use the app for your account type.",
       );
     if (!user.active)
       throw new UnauthorizedException("This account has been deactivated");
@@ -254,23 +248,25 @@ export class AuthService implements OnModuleInit {
     return { message: "If the number is eligible, a login code has been sent." };
   }
 
-  async verifyUserOtp(dto: VerifyUserOtpDto) {
+  async verifyPhoneOwnership(dto: VerifyUserOtpDto) {
     const phone = this.normalizePhone(dto.phone);
     if (!(await this.limited(`user-otp-verify:${phone}`, 10)))
       throw new UnauthorizedException("Too many login code attempts. Request a new code later.");
     const approved = await this.twilioCheckVerification(phone, dto.code);
     if (!approved) throw new UnauthorizedException("Invalid or expired login code");
-    const user = await this.users
-      .createQueryBuilder("user")
-      .where("user.phone = :phone", { phone })
-      .getOne();
-    if (user?.role && user.role !== UserRole.USER)
-      throw new UnauthorizedException("This number belongs to an admin account");
-    if (user && !user.active)
-      throw new UnauthorizedException("This account has been deactivated");
+    const email = `phone-${this.hashToken(phone).slice(0, 32)}@users.halo.local`;
+    // Profile contact numbers on email accounts are not verified login identities.
+    const user = await this.users.findOneBy({ email });
+    if (user && (user.role !== UserRole.USER || user.phone !== phone || !user.active))
+      throw new UnauthorizedException("This mobile account is unavailable");
+    return { phone, email, user };
+  }
+
+  async verifyUserOtp(dto: VerifyUserOtpDto) {
+    const { phone, email, user } = await this.verifyPhoneOwnership(dto);
     const savedUser = user || this.users.create({
       name: "Halo guest",
-      email: `phone-${this.hashToken(phone).slice(0, 32)}@users.halo.local`,
+      email,
       passwordHash: await bcrypt.hash(randomBytes(32).toString("hex"), 12),
       role: UserRole.USER,
       adminApprovalStatus: AdminApprovalStatus.NOT_REQUIRED,
@@ -525,7 +521,7 @@ export class AuthService implements OnModuleInit {
   private hashToken(token: string) {
     return createHash("sha256").update(token).digest("hex");
   }
-  private async limited(key: string, max = 5) {
+  async limited(key: string, max = 5) {
     if (process.env.NODE_ENV === "production") {
       const result = await sharedRateLimit((sql, parameters) => this.users.query(sql, parameters), `auth:${key}`, max, 15 * 60 * 1000);
       return result.allowed;
@@ -544,7 +540,7 @@ export class AuthService implements OnModuleInit {
     return bucket.count <= max;
   }
   private rateLimits = new Map<string, { startedAt: number; count: number }>();
-  private async sendEmail(to: string, subject: string, html: string) {
+  async sendEmail(to: string, subject: string, html: string) {
     if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return false;
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -568,7 +564,7 @@ export class AuthService implements OnModuleInit {
     }
     return true;
   }
-  private webOrigin(role: UserRole) {
+  webOrigin(role: UserRole) {
     const origin = role === UserRole.PLATFORM_ADMIN
       ? process.env.PLATFORM_ADMIN_WEB_URL
       : role === UserRole.ADMIN
@@ -645,9 +641,13 @@ export class AuthService implements OnModuleInit {
     )
       throw new UnauthorizedException("Invalid or expired reset token");
     user.passwordHash = await bcrypt.hash(dto.password, 12);
+    user.refreshTokenHash = null;
     user.passwordResetTokenHash = null;
     user.passwordResetExpiresAt = null;
-    await this.users.save(user);
+    await this.users.manager.transaction(async manager => {
+      await manager.save(user);
+      await manager.query('DELETE FROM salon_transfers WHERE "ownerId"=$1', [user.id]);
+    });
     return { message: "Password reset successfully" };
   }
   async resendVerification(dto: ForgotPasswordDto, ip = "unknown") {
@@ -655,10 +655,14 @@ export class AuthService implements OnModuleInit {
     if (await this.limited(`verify:${ip}:${email}`)) {
       const user = await this.users.findOne({ where: { email } });
       if (user && !user.emailVerified) await this.issueEmailVerification(user);
+      if (user?.active && user.emailVerified && user.role === UserRole.ADMIN && user.salonId) {
+        const salon = await this.salons.findOneBy({ id: user.salonId, active: true });
+        if (salon?.ownerId === user.id) await this.emailSalonCode(user, salon);
+      }
     }
     return {
       message:
-        "If the account requires verification, a verification email has been sent.",
+        "If the account is eligible, check your email for verification instructions or your salon code.",
     };
   }
   async verifyEmail(token: string) {
@@ -788,34 +792,33 @@ export class AuthService implements OnModuleInit {
   }
 
   async approveAdmin(id: string, approved: boolean) {
-    const user = await this.users.findOne({
-      where: { id, role: UserRole.ADMIN },
+    const { saved, salon } = await this.users.manager.transaction(async manager => {
+      const lock = { mode: "pessimistic_write" as const };
+      const user = await manager.findOne(User, { where: { id, role: UserRole.ADMIN }, lock });
+      if (!user?.salonId) throw new UnauthorizedException("Admin registration not found");
+      const salon = await manager.findOne(Salon, { where: { id: user.salonId }, lock });
+      if (!salon || salon.ownerId || user.adminApprovalStatus === AdminApprovalStatus.APPROVED)
+        throw new ConflictException("This request is no longer awaiting approval");
+      user.adminApprovalStatus = approved ? AdminApprovalStatus.APPROVED : AdminApprovalStatus.REJECTED;
+      user.active = approved;
+      salon.active = approved;
+      if (approved) salon.ownerId = user.id;
+      await manager.save(salon);
+      return { saved: await manager.save(user), salon };
     });
-    if (!user) throw new UnauthorizedException("Admin registration not found");
-    user.adminApprovalStatus = approved
-      ? AdminApprovalStatus.APPROVED
-      : AdminApprovalStatus.REJECTED;
-    user.active = approved;
-    const salon = user.salonId
-      ? await this.salons.findOne({ where: { id: user.salonId } })
-      : null;
-    if (!salon) throw new UnauthorizedException("Admin request has no salon");
-    salon.active = approved;
-    if (approved) salon.ownerId = user.id;
-    await this.salons.save(salon);
-    const saved = await this.users.save(user);
-    if (approved) {
-      try {
-        await this.sendEmail(
-          user.email,
-          "Your Halo salon admin access was approved",
-          `<p>Your request for <strong>${salon.name}</strong> was approved.</p><p>You can now sign in with your email and password.</p>`,
-        );
-      } catch {
-        this.logger.warn(`Approval email could not be sent to ${user.email}`);
-      }
-    }
+    if (approved) await this.emailSalonCode(saved, salon);
     return saved;
+  }
+
+  private async emailSalonCode(owner: User, salon: Salon) {
+    try {
+      await this.sendEmail(
+        owner.email, "Your Halo salon code",
+        `<p>Your salon has been approved. Your salon code is <strong>${salon.tenantCode}</strong>.</p><p>Verify your email, then <a href="${this.webOrigin(UserRole.ADMIN)}">sign in</a> with this code, email and password.</p>`,
+      );
+    } catch {
+      this.logger.warn("Unable to send salon code. The owner can request another email.");
+    }
   }
 
   async getNotificationPreferences(email: string) {

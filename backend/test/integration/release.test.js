@@ -55,7 +55,7 @@ test('all migrations apply and health requires a connected database', async () =
   assert.equal((await call('/health')).status, 200);
   assert.equal(await db.showMigrations(), false);
   const [migration] = await db.query('SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1');
-  assert.equal(migration.name, 'TenantBookingSlots2210000000000');
+  assert.equal(migration.name, 'SalonTransfers2220000000000');
 });
 
 test('real HTTP authorization separates two salons and customers', async () => {
@@ -63,6 +63,15 @@ test('real HTTP authorization separates two salons and customers', async () => {
   assert.equal((await call('/appointments')).status, 401);
   const own = await call('/appointments', adminB.token);
   assert(own.body.some(value => value.id === appointment.id));
+  const ownProfile = await call('/customers/me', guest.token);
+  const otherProfile = await call('/customers/me', otherGuest.token);
+  assert.equal(ownProfile.body.id, guest.id);
+  assert.equal(otherProfile.body.id, otherGuest.id);
+  const edit = await call('/customers/me', otherGuest.token, 'PATCH', { name: 'Other guest' });
+  assert.equal(edit.body.id, otherGuest.id);
+  assert.equal((await call('/customers/me', guest.token)).body.name, guest.name);
+  assert((await call('/customers/me/history', guest.token)).body.items.some(v=>v.id===appointment.id));
+  assert(!(await call('/customers/me/history', otherGuest.token)).body.items.some(v=>v.id===appointment.id));
   const other = await call('/appointments', adminA.token);
   assert(!other.body.some(value => value.id === appointment.id));
   assert([403,404].includes((await call(`/appointments/${appointment.id}/status`, adminA.token, 'PATCH', { status: 'Confirmed' })).status));
@@ -179,4 +188,83 @@ test('salon admin registration stays blocked until platform approval', async () 
   assert.equal((await db.getRepository(Salon).findOneByOrFail({ id: owner.salonId })).active, true);
   const login = await call('/auth/login', null, 'POST', { email, password: 'release-test-password', role: 'admin' });
   assert.equal(login.status, 201, JSON.stringify(login.body));
+});
+
+test('phone customers confirm deletion with a fresh code, without creating an account on deletion', async t => {
+  const phone = '+919900001234', code = '892354';
+  const keys = ['SMS_FIXED_OTP_ENABLED','SMS_FIXED_OTP_PHONE','SMS_FIXED_OTP'];
+  const old = keys.map(k=>process.env[k]);
+  t.after(()=>keys.forEach((k,i)=>{ if(old[i]===undefined) delete process.env[k]; else process.env[k]=old[i]; }));
+  Object.assign(process.env,{SMS_FIXED_OTP_ENABLED:'true',SMS_FIXED_OTP_PHONE:phone,SMS_FIXED_OTP:code});
+  const login = await call('/auth/user/verify-otp',null,'POST',{phone,code});
+  assert.equal(login.status,201,JSON.stringify(login.body?.message));
+  const { accessToken, user } = login.body;
+  assert.equal((await call('/customers/me',accessToken,'PATCH',{phone:'+919900009999'})).status,409);
+  assert.equal((await call('/account/me',accessToken,'DELETE',{email:user.email,confirmation:'DELETE'})).status,403);
+  const close = (value) => call('/account/phone/delete',null,'POST',{phone,code:value,confirmation:'DELETE'});
+  assert.equal((await close('000000')).status,401);
+  assert.equal((await close(code)).body.deleted,true);
+  assert.equal((await close(code)).body.deleted,false);
+  assert.equal(await db.getRepository(User).countBy({phone}),0);
+  assert.equal((await call('/auth/me',accessToken)).status,401);
+});
+
+test('withdrawal deletes only the pending registration and requires its password', async () => {
+  const email = randomUUID()+'@release.invalid', password='release-test-password';
+  await call('/auth/register',null,'POST',{email,password,name:'Pending owner',role:'admin',salonName:'Withdrawal',salonLocation:'Test city'});
+  const owner=await db.getRepository(User).findOneByOrFail({email});
+  const withdraw = pw=>call('/account/salon/close',null,'POST',{action:'withdraw',email,password:pw,confirmation:'DELETE'});
+  assert.equal((await withdraw('incorrect')).status,401);
+  const result=await withdraw(password);
+  assert.equal(result.status,201,JSON.stringify(result.body));
+  assert.equal(await db.getRepository(User).countBy({email}),0);
+  assert.equal(await db.getRepository(Salon).countBy({id:owner.salonId}),0);
+  assert.equal(await db.getRepository(Salon).countBy({id:salonB.id}),1);
+});
+
+test('salon transfer requires acceptance, supports cancellation and revokes the old login', async t => {
+  const { AuthService }=require('../../dist/auth/auth.service');
+  const auth=app.get(AuthService);
+  const email=randomUUID()+'@release.invalid', successor=randomUUID()+'@release.invalid';
+  const password='release-test-password';
+  const salon=await db.getRepository(Salon).save({name:'Transfer',location:'Test',active:true,tenantCode:randomUUID()});
+  const owner=await db.getRepository(User).save({name:'Owner',email,role:'admin',salonId:salon.id,emailVerified:true,active:true,adminApprovalStatus:'approved',passwordHash:await bcrypt.hash(password,4)});
+  await db.getRepository(Salon).update(salon.id,{ownerId:owner.id});
+  const login=await call('/auth/login',null,'POST',{role:'admin',email,password,tenantCode:salon.tenantCode});
+  const send=auth.sendEmail;
+  let token;
+  t.after(()=>{auth.sendEmail=send});
+  auth.sendEmail=async(to,subject,html)=>{assert.equal(to,successor); token=html.match(/#accept=([a-f0-9]+)/)[1];return true};
+  const request=action=>call('/account/salon/close',null,'POST',{email,password,successor,action,confirmation:action==='cancel-transfer'?'CANCEL':'DELETE'});
+  const accept=()=>call('/account/salon/accept',null,'POST',{token,name:'Next owner',password:'next-owner-password'});
+  assert.equal((await request('withdraw')).status,409);
+  assert.equal((await request('transfer')).status,201);
+  assert.equal((await request('cancel-transfer')).status,201);
+  assert.equal((await accept()).status,400);
+  assert.equal((await request('transfer')).status,201);
+  assert.equal((await call('/auth/me',login.body.accessToken)).status,200);
+  const result=await accept();
+  assert.equal(result.status,201,JSON.stringify(result.body));
+  assert.equal((await accept()).status,400);
+  assert.equal((await call('/auth/me',login.body.accessToken)).status,401);
+  const next=await db.getRepository(User).findOneByOrFail({email:successor});
+  assert.equal(next.salonId,salon.id);
+  assert.equal((await db.getRepository(Salon).findOneByOrFail({id:salon.id})).ownerId,next.id);
+  assert.equal((await call('/auth/login',null,'POST',{role:'admin',email:successor,password:'next-owner-password',tenantCode:salon.tenantCode})).status,201);
+});
+
+test('one pay-at-salon invoice per visit, only assigned admin can collect', async () => {
+  const customer=await user('user'),admin=await user('admin',salonB.id);
+  const visit=await db.getRepository(Appointment).save({salonId:salonB.id,customerId:customer.id,guestEmail:customer.email,stylist:randomUUID(),service:'Haircut',date:'2027-04-01',time:'12:00',price:200,status:'Confirmed'});
+  const create=()=>call('/payments/intent',customer.token,'POST',{appointmentId:visit.id,idempotencyKey:randomUUID()});
+  const [a,b]=await Promise.all([create(),create()]);
+  assert.equal(a.status,201,JSON.stringify(a.body));
+  assert.equal(a.body.id,b.body.id);
+  const collect=token=>call('/payments/'+a.body.id+'/collect',token,'POST');
+  assert.equal((await collect(customer.token)).status,403);
+  const other=await user('admin',salonA.id);
+  assert.equal((await collect(other.token)).status,404);
+  const payment=await collect(admin.token);
+  assert.equal(payment.body.status,'Paid',JSON.stringify(payment.body));
+  assert.equal((await collect(admin.token)).body.paidAt,payment.body.paidAt);
 });

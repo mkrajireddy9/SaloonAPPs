@@ -7435,3 +7435,16 @@ button[aria-busy="true"]::after {
 .login-page .login-copy { color: #535f5a; }
 .login-page .login-form h2, .login-page .login-row button, .login-page .text-button { color: var(--dark); }
 .login-page .login-row { justify-content: flex-end; }
+
+.legal-page .closure fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 480px;
+  padding: 0;
+  border: none;
+}
+.closure label { display: grid; gap: 6px; font-weight: 600; }
+.closure input, .closure select { min-width: 0; width: 100%; padding: 12px; border: 1px solid #9ca9a3; border-radius: 8px; font-size: 16px; }
+.closure button { padding: 12px; height: auto; white-space: normal; }
+.closure [role="status"] { color: #173e34; font-weight: 600; }

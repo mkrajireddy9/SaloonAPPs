@@ -1,24 +1,21 @@
+import { publicPost } from "../../src/publicPost";
 import { home, target } from "../../src/target";
 import { signIn } from "../../../halo-app";
 import { Link, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { useIdTokenAuthRequest } from "expo-auth-session/providers/google";
 import {
   ActivityIndicator,
   Animated,
   Easing,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { API_URL, getUserLocation, setSession, setUserLocation } from "../../src/api";
-import * as Location from "expo-location";
+import { setSession } from "../../src/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useToast } from "../../src/components/ToastProvider";
 
@@ -46,23 +43,18 @@ export default function Login() {
   const [email, setEmail] = useState<string>(demo?.email ?? "");
   const [password, setPassword] = useState<string>(demo?.password ?? "");
   const [otp, setOtp] = useState("");
+  const [resending, setResending] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [tenantCode, setTenantCode] = useState(demo && role === "admin" ? DEV_DEMO_CREDENTIALS.admin.tenantCode : "");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "not-configured.apps.googleusercontent.com";
-  const googleConfigured = Boolean(process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID);
-  const [googleRequest, googleResponse, promptGoogleAsync] = useIdTokenAuthRequest({
-    clientId: googleClientId,
-    selectAccount: true,
-    scopes: ["openid", "profile", "email"],
-  });
-  const [locationPrompt, setLocationPrompt] = useState<{
-    title: string;
-    message: string;
-    action: "request" | "settings";
-  } | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = setTimeout(() => setCooldown(n => Math.max(n - 1, 0)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
   const heroOpacity = useRef(new Animated.Value(0)).current;
   const heroOffset = useRef(new Animated.Value(18)).current;
   const formOpacity = useRef(new Animated.Value(0)).current;
@@ -91,21 +83,6 @@ export default function Login() {
       useNativeDriver: true,
     }).start();
   }, [otpSent, otpTransition]);
-  useEffect(() => {
-    if (!googleResponse) return;
-    if (googleResponse.type !== "success") {
-      setBusy(false);
-      return;
-    }
-    const response = googleResponse as any;
-    const credential = response.params?.id_token || response.authentication?.idToken;
-    if (!credential) {
-      setBusy(false);
-      showToast({ type: "error", message: "Google sign-in did not return a valid account token." });
-      return;
-    }
-    void completeGoogleLogin(credential);
-  }, [googleResponse]);
   const fillDemoCredentials = () => {
     if (role === "admin") {
       setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
@@ -118,86 +95,20 @@ export default function Login() {
       showToast({ type: "info", message: "Filled demo Platform Admin credentials." });
     }
   };
-  const captureUserLocation = async () => {
-    if (await getUserLocation()) return;
-    setLocationPrompt({
-      title: "Find salons near you",
-      message: "Allow Halo to use your location so we can show salons and services close to you.",
-      action: "request",
-    });
-  };
-  const requestLocationAccess = async () => {
-    try {
-      const servicesEnabled = await Location.hasServicesEnabledAsync();
-      let permission = await Location.getForegroundPermissionsAsync();
-      if (permission.status !== Location.PermissionStatus.GRANTED) {
-        permission = await Location.requestForegroundPermissionsAsync();
-      }
-      if (!servicesEnabled || permission.status !== Location.PermissionStatus.GRANTED) {
-        setLocationPrompt({
-          title: "Turn on location",
-          message: "Halo uses your current location to show salons near you. Please enable location access in Settings.",
-          action: "settings",
-        });
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      await setUserLocation({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-      });
-    } catch {
-      setLocationPrompt({
-        title: "Location unavailable",
-        message: "Please turn on location services in Settings so Halo can show nearby salons.",
-        action: "settings",
-      });
-    }
-  };
-  const completeGoogleLogin = async (credential: string) => {
-    try {
-      const response = await fetch(`${API_URL}/auth/google`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ credential, role: "admin", tenantCode: tenantCode.trim() }),
-      });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(Array.isArray(body.message) ? body.message.join(" ") : body.message || "Unable to sign in with Google.");
-      if (body.pendingApproval) {
-        showToast({ type: "info", message: body.message || "Your admin access is waiting for approval." });
-        return;
-      }
-      target.checkRole(body.user?.role);
-      await setSession(body.accessToken, body.refreshToken);
-      router.replace(home);
-    } catch (e) {
-      showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to sign in with Google." });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const startGoogleSignIn = async () => {
-    if (!tenantCode.trim()) {
-      setSubmitted(true);
-      showToast({ type: "warning", message: "Enter the salon tenant code to continue as admin." });
-      return;
-    }
-    if (!googleConfigured || !googleRequest) {
-      showToast({ type: "error", message: "Google sign-in is not configured for this app yet." });
-      return;
-    }
+  async function sendCode() {
+    if (busy || cooldown) return;
     setBusy(true);
     try {
-      const result = await promptGoogleAsync();
-      if (result.type !== "success") setBusy(false);
+      await publicPost("/auth/user/request-otp", { phone: "+91" + phone });
+      setCooldown(30);
+      setOtp("");
+      setSubmitted(false);
+      setOtpSent(true);
+      showToast({ type: "success", message: "Login code sent by SMS." });
     } catch (e) {
-      setBusy(false);
-      showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to open Google sign-in." });
-    }
-  };
+      showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to send login code." });
+    } finally { setBusy(false); }
+  }
   const submit = async () => {
     setSubmitted(true);
     const indiaPhone = `+91${phone.replace(/\D/g, "")}`;
@@ -208,26 +119,7 @@ export default function Login() {
       showToast({ type: "warning", message });
       return;
     }
-    if (role === "user" && !otpSent) {
-      setBusy(true);
-      try {
-        const response = await fetch(`${API_URL}/auth/user/request-otp`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ phone: indiaPhone }),
-        });
-        const body = await response.json();
-        if (!response.ok)
-          throw new Error(Array.isArray(body.message) ? body.message.join(" ") : body.message || "Unable to send login code.");
-        setOtpSent(true);
-        showToast({ type: "success", message: "Login code sent by SMS." });
-      } catch (e) {
-        showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to send login code." });
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
+    if (role === "user" && !otpSent) return sendCode();
     if (role === "admin" && !tenantCode.trim()) {
       const message = "Enter the salon tenant code to continue as admin.";
       showToast({ type: "warning", message });
@@ -235,28 +127,15 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      const response = await fetch(`${API_URL}${role === "user" ? "/auth/user/verify-otp" : "/auth/login"}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...(role === "user" ? { phone: indiaPhone } : { email: email.trim() }),
-          ...(role === "user" ? { code: otp } : { password, role }),
-          ...(role !== "user" ? { role } : {}),
+      const body = await publicPost<{accessToken: string; refreshToken: string; user: {role: string}}>(
+        role === "user" ? "/auth/user/verify-otp" : "/auth/login",
+        role === "user" ? { phone: indiaPhone, code: otp } : {
+          email: email.trim(), password, role,
           tenantCode: role === "admin" ? tenantCode.trim() : undefined,
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(
-          Array.isArray(body.message)
-            ? body.message.join(" ")
-            : body.message || "Unable to sign in.",
-        );
+        },
+      );
       target.checkRole(body.user?.role);
       await setSession(body.accessToken, body.refreshToken);
-      if (body.user?.role === "user") {
-        await captureUserLocation();
-      }
       router.replace(home);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unable to sign in.";
@@ -307,6 +186,7 @@ export default function Login() {
               <Text style={s.countryCode}>+91</Text>
               <TextInput
                 value={phone}
+                editable={!otpSent && !busy}
                 onChangeText={(value) => setPhone(value.replace(/\D/g, "").slice(0, 10))}
                 placeholder="Enter your mobile number"
                 autoCapitalize="none"
@@ -321,15 +201,20 @@ export default function Login() {
               <Text style={s.label}>Login code</Text>
               <TextInput
                 value={otp}
-                onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
+                onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 10))}
                 placeholder="SMS code"
                 keyboardType="number-pad"
-                maxLength={6}
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={10}
                 autoFocus
                 style={[s.input, submitted && !/^\d{4,10}$/.test(otp) && s.inputError]}
               />
-              <Pressable onPress={() => { setOtpSent(false); setOtp(""); }}>
-                <Text style={s.link}>Use a different number or resend code</Text>
+              <Pressable disabled={busy || cooldown > 0} onPress={() => void sendCode()}>
+                <Text style={s.link}>{cooldown ? `Resend code in ${cooldown}s` : "Resend code"}</Text>
+              </Pressable>
+              <Pressable disabled={busy} onPress={() => { setOtpSent(false); setOtp(""); setCooldown(0); setSubmitted(false); }}>
+                <Text style={s.link}>Use a different number</Text>
               </Pressable>
             </Animated.View>
           ) : null}
@@ -389,41 +274,28 @@ export default function Login() {
                   ) : null}
                 </Animated.View>
               <Link style={s.helperText} href="/(auth)/forgot-password">Forgot password?</Link>
-              {role === "admin" && <Link style={s.helperText} href="/(auth)/register">Request salon access</Link>}
+              {role === "admin" && <>
+                <Link style={s.helperText} href="/(auth)/register">Request salon access</Link>
+                <Pressable disabled={resending} onPress={async () => {
+                  if (!email.trim()) return showToast({ type: "warning", message: "Enter your admin email first." });
+                  setResending(true);
+                  try {
+                    await publicPost("/auth/resend-verification", { email: email.trim() });
+                    showToast({ type: "info", message: "Check your inbox for verification or your approved salon code." });
+                  } catch { showToast({ type: "error", message: "Unable to send email. Please retry." }); }
+                  finally { setResending(false); }
+                }}><Text style={s.helperText}>Resend verification or salon code</Text></Pressable>
+                <Link style={s.helperText} href="/(auth)/close-salon">Withdraw registration or delete account</Link>
+              </>}
             </>
           )}
           {role === "user" && <Text style={s.helperText}>New customers can sign in with their mobile number.</Text>}
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: 22 }}>
+            <Link style={s.helperText} href="/privacy-policy">Privacy policy</Link>
+            <Link style={s.helperText} href="/terms">Terms of use</Link>
+          </View>
           </Animated.View>
         </ScrollView>
-        <Modal
-          visible={Boolean(locationPrompt)}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setLocationPrompt(null)}
-        >
-          <View style={s.modalBackdrop}>
-            <View style={s.locationCard}>
-              <View style={s.locationIcon}>
-                <Ionicons name="location" size={24} color="#fffdfa" />
-              </View>
-              <Text style={s.locationEyebrow}>NEARBY SALONS</Text>
-              <Text style={s.locationTitle}>{locationPrompt?.title}</Text>
-              <Text style={s.locationMessage}>{locationPrompt?.message}</Text>
-              <Pressable style={s.locationPrimary} onPress={() => {
-                const action = locationPrompt?.action;
-                setLocationPrompt(null);
-                if (action === "request") void requestLocationAccess();
-                else void Linking.openSettings();
-              }}>
-                <Ionicons name={locationPrompt?.action === "request" ? "location-outline" : "settings-outline"} size={17} color="#fffdfa" />
-                <Text style={s.locationPrimaryText}>{locationPrompt?.action === "request" ? "Allow location" : "Open Settings"}</Text>
-              </Pressable>
-              <Pressable style={s.locationSecondary} onPress={() => setLocationPrompt(null)}>
-                <Text style={s.locationSecondaryText}>Not now</Text>
-              </Pressable>
-            </View>
-          </View>
-        </Modal>
       </View>
     </SafeAreaView>
   );
@@ -511,19 +383,6 @@ const s = StyleSheet.create({
     marginTop: 22,
   },
   primaryText: { color: "#fff", fontWeight: "700" },
-  google: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
-    borderWidth: 1,
-    borderRadius: 9,
-    minHeight: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 12,
-  },
-  googleText: { color: "#20352d", fontWeight: "700" },
-  adminHint: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#e7f1ed", borderRadius: 14, padding: 12, marginTop: 14 },
-  adminHintText: { flex: 1, color: "#60736a", fontSize: 12, lineHeight: 18 },
   demoBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -553,65 +412,5 @@ const s = StyleSheet.create({
     fontWeight: "700",
   },
   helperText: { color: "#53615b", textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(20, 38, 31, 0.58)",
-    justifyContent: "center",
-    padding: 24,
-  },
-  locationCard: {
-    backgroundColor: "#fffdfa",
-    borderRadius: 24,
-    padding: 24,
-    shadowColor: "#20352d",
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
-  },
-  locationIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    backgroundColor: "#20352d",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  locationEyebrow: {
-    color: "#716132",
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-  },
-  locationTitle: {
-    color: "#20352d",
-    fontSize: 25,
-    fontWeight: "700",
-    marginTop: 8,
-  },
-  locationMessage: {
-    color: "#53615b",
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 10,
-    marginBottom: 22,
-  },
-  locationPrimary: {
-    minHeight: 50,
-    borderRadius: 12,
-    backgroundColor: signIn[target.role].color,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  locationPrimaryText: { color: "#fffdfa", fontWeight: "800" },
-  locationSecondary: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    marginTop: 8,
-  },
-  locationSecondaryText: { color: "#53615b", fontWeight: "700" },
+
 });

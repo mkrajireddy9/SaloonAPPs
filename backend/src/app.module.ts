@@ -1,3 +1,4 @@
+import { SalonTransfers2220000000000 } from "./database/migrations/2220000000000-SalonTransfers";
 import { TenantBookingSlots2210000000000 } from "./database/migrations/2210000000000-TenantBookingSlots";
 import { SharedRateLimits2200000000000 } from "./database/migrations/2200000000000-SharedRateLimits";
 import { AccountModule } from "./accounts/account.module";
@@ -200,6 +201,7 @@ import { SalonGallery2180000000000 } from "./database/migrations/2180000000000-S
         AccountDeletion2190000000000,
         SharedRateLimits2200000000000,
         TenantBookingSlots2210000000000,
+        SalonTransfers2220000000000,
       ],
       // Commit enum additions before later migrations use their new values.
       migrationsTransactionMode: "each",

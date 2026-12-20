@@ -17,6 +17,13 @@ export async function registerForPushNotifications() {
   if (Platform.OS === "web") return false;
   const preferences = await api<{ push?: boolean }>("/auth/preferences");
   if (preferences.push === false) return false;
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "Default",
+      importance: Notifications.AndroidImportance.MAX,
+      sound: "default",
+    });
+  }
   const permissions = await Notifications.getPermissionsAsync();
   let status = permissions.status;
   if (status !== "granted") {
@@ -25,13 +32,6 @@ export async function registerForPushNotifications() {
   if (status !== "granted") return false;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
   if (!projectId) return false;
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "Default",
-      importance: Notifications.AndroidImportance.MAX,
-      sound: "default",
-    });
-  }
   const expoPushToken = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
   await api("/notifications/mobile/register", {
     method: "POST",

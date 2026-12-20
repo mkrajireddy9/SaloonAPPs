@@ -71,21 +71,42 @@ export async function getUserLocation(): Promise<UserLocation | null> {
     return null;
   }
 }
-export async function refreshSession(version = sessionVersion) {
+let refreshing: { version: number; result: Promise<boolean> } | undefined;
+
+export function refreshSession(version = sessionVersion) {
+  if (refreshing?.version === version) return refreshing.result;
+  const result = rotateSession(version).finally(() => {
+    if (refreshing?.result === result) refreshing = undefined;
+  });
+  refreshing = { version, result };
+  return result;
+}
+
+async function expireSession(version: number) {
+  if (sessionVersion === version) await clearSession(false);
+  return false;
+}
+
+async function rotateSession(version: number) {
   if (version !== sessionVersion) return false;
   const refreshToken = await SecureStore.getItemAsync(`halo-${scope}-refresh-token`);
-  if (!refreshToken) return false;
+  if (!refreshToken) return expireSession(version);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
   const response = await fetch(`${API_URL}/auth/refresh`, {
+    signal: controller.signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ refreshToken }),
-  });
-  if (!response.ok) return false;
+  }).finally(() => clearTimeout(timeout));
+  if (response.status === 401 || response.status === 403) return expireSession(version);
+  if (!response.ok) throw new Error("Unable to renew your session. Please try again.");
   const result = (await response.json()) as {
     accessToken: string;
     refreshToken?: string;
   };
   if (version !== sessionVersion) return false;
+  if (!result.accessToken || !result.refreshToken) throw new Error("Invalid session response. Please retry.");
   await saveTokens(result.accessToken, result.refreshToken);
   return version === sessionVersion;
 }
@@ -97,6 +118,7 @@ export async function api<T>(
 ): Promise<T> {
   const version = sessionVersion;
   const token = await getAccessToken();
+  if (version !== sessionVersion) throw new Error("Session changed.");
   const isMultipart =
     typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {
@@ -107,8 +129,17 @@ export async function api<T>(
       ...(options.headers || {}),
     },
   });
-  if (response.status === 401 && retry && token && (await refreshSession(version)))
-    return api<T>(path, options, false);
+  if (version !== sessionVersion) throw new Error("Session changed.");
+  if (response.status === 401 && token) {
+    // A sibling request may already have rotated this token.
+    const current = await getAccessToken();
+    if (version !== sessionVersion) throw new Error("Session changed.");
+    if (retry && (current !== token || await refreshSession(version))) {
+      if (version === sessionVersion) return api<T>(path, options, false);
+    } else if (!retry && current === token) {
+      await expireSession(version);
+    }
+  }
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new Error(
@@ -135,11 +166,13 @@ async function notifyServer(token: string, path: string) {
   }
 }
 
-export function signOut() {
+export const signOut = () => clearSession(true);
+
+function clearSession(notify: boolean) {
   sessionVersion++;
   return updateStorage(async () => {
     const token = await getAccessToken().catch(() => null);
-    if (token) {
+    if (token && notify) {
       void notifyServer(token, "/notifications/mobile/unregister");
       void notifyServer(token, "/auth/logout");
     }

@@ -117,7 +117,7 @@ export function AccountDrawer({ profile }: Props) {
                   {profile?.name || "Your account"}
                 </Text>
                 <Text style={s.drawerEmail}>
-                  {profile?.email || "Halo guest"}
+                  {profile?.email?.endsWith("@users.halo.local") ? "Mobile account" : profile?.email || "Halo guest"}
                 </Text>
               </View>
               <Pressable

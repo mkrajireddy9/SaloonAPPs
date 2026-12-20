@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { Features } from "../../src/features";
 import { colors as palette, displayFace, radius, shadows } from "../../src/theme";
 import { StudioHeader } from "../../src/components/StudioHeader";
 import { router } from "expo-router";
@@ -35,6 +37,7 @@ const TEXTURE_OPTIONS = ["Straight", "Wavy", "Curly", "Coily", "Fine", "Thick"];
 const LENGTH_OPTIONS = ["Short", "Shoulder length", "Medium", "Long"];
 
 export default function Passport() {
+  const { ai } = useContext(Features);
   const { showToast } = useToast();
   const [passport, setPassport] = useState<Passport | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -210,13 +213,13 @@ export default function Passport() {
           </View>
 
           <View style={s.passportActions}>
-            <Pressable
+            {ai && <Pressable
               style={s.passportPrimaryAction}
               onPress={() => router.push("/(tabs)/ai")}
             >
               <Ionicons name="sparkles-outline" size={15} color={palette.primary} />
               <Text style={s.passportPrimaryActionText}>Try AI look</Text>
-            </Pressable>
+            </Pressable>}
             <Pressable
               style={s.passportSecondaryAction}
               onPress={() => router.push({ pathname: "/(tabs)/appointments", params: { booking: "1" } })}
@@ -337,11 +340,11 @@ export default function Passport() {
                 </View>
                 <Text style={s.emptyTitle}>No saved looks yet</Text>
                 <Text style={s.emptyCopy}>
-                  Use the AI Style Assistant to discover and save hairstyles you want to try at your next visit.
+                  {ai ? "Discover and save hairstyles with the Style Assistant." : "Your saved styles will appear here."}
                 </Text>
-                <Pressable style={s.emptyBtn} onPress={() => router.push("/(tabs)/ai")}>
+                {ai && <Pressable style={s.emptyBtn} onPress={() => router.push("/(tabs)/ai")}>
                   <Text style={s.emptyBtnText}>Open Style Assistant</Text>
-                </Pressable>
+                </Pressable>}
               </View>
             )}
           </View>

@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { Features } from "../../src/features";
 import { colors } from "../../src/theme";
 import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +17,7 @@ const icons = {
 } as const;
 
 export default function TabsLayout() {
+  const { ai } = useContext(Features);
   return (
     <Tabs
       tabBar={(props) => <HaloTabBar {...props} />}
@@ -37,12 +40,14 @@ export default function TabsLayout() {
           title: "Bookings",
         }}
       />
+      <Tabs.Protected guard={ai}>
       <Tabs.Screen
         name="ai"
         options={{
           title: "Assistant",
         }}
       />
+      </Tabs.Protected>
       <Tabs.Screen
         name="passport"
         options={{

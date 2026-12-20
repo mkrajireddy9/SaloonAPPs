@@ -1,3 +1,4 @@
+import { publicPost } from "../../src/publicPost";
 import { useSignOut } from "../../src/useSignOut";
 import { colors as palette, displayFace } from "../../src/theme";
 import { router } from "expo-router";
@@ -37,6 +38,9 @@ export default function Account() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const mobileLogin = profile?.email?.endsWith("@users.halo.local");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
   const [deleteEmail, setDeleteEmail] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [editing, setEditing] = useState(false);
@@ -85,7 +89,10 @@ export default function Account() {
     setBusy(true);
     setError("");
     try {
-      await api("/account/me", { method: "DELETE", body: JSON.stringify({ email: deleteEmail, confirmation }) });
+      if (mobileLogin) {
+        const result = await publicPost("/account/phone/delete", { phone: profile?.phone, code, confirmation });
+        if (!result.deleted) throw new Error(result.message);
+      } else await api("/account/me", { method: "DELETE", body: JSON.stringify({ email: deleteEmail, confirmation }) });
       await logout();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to delete your account.");
@@ -124,14 +131,14 @@ export default function Account() {
               "length",
               "preferredStylist",
             ] as (keyof Profile)[]
-          ).map((key) => (
+          ).filter(key => !mobileLogin || key !== "email").map((key) => (
             <View key={key}>
               <Text style={s.label}>
                 {key === "preferredStylist"
                   ? "Preferred stylist"
                   : key[0].toUpperCase() + key.slice(1)}
               </Text>
-              {editing && key !== "email" ? (
+              {editing && key !== "email" && !(mobileLogin && key === "phone") ? (
                 <TextInput
                   value={profile?.[key] || ""}
                   onChangeText={(value) => update(key, value)}
@@ -161,12 +168,24 @@ export default function Account() {
           <Text style={s.cardTitle}>Delete account</Text>
           <Text style={s.muted}>Permanently remove your profile, reviews, AI history and photos. Upcoming appointments and memberships will be cancelled. Anonymized booking and payment records remain. Deletion does not issue refunds; contact the salon about any money owed.</Text>
           {!deleting ? <Pressable style={s.logout} onPress={() => setDeleting(true)}><Text style={s.logoutText}>Delete my account</Text></Pressable> : <>
+            {mobileLogin ? <>
+              <Text style={s.label}>Confirm with a text to {profile?.phone}</Text>
+              <Pressable disabled={busy} style={s.primary} onPress={async () => {
+                setBusy(true); setError(""); setCode("");
+                try {
+                  await publicPost("/auth/user/request-otp", {phone: profile?.phone});
+                  setSent(true);
+                } catch (e) { setError(e instanceof Error ? e.message : "Could not send a code."); }
+                finally { setBusy(false); }
+              }}><Text style={s.primaryText}>{sent ? "Resend code" : "Send code"}</Text></Pressable>
+              {sent && <TextInput accessibilityLabel="SMS code" placeholder="SMS code" keyboardType="number-pad" textContentType="oneTimeCode" value={code} onChangeText={setCode} style={s.input} maxLength={10} />}
+            </> : <>
             <Text style={s.label}>Confirm your account email</Text>
-            <TextInput accessibilityLabel="Account email for deletion" autoCapitalize="none" keyboardType="email-address" value={deleteEmail} onChangeText={setDeleteEmail} style={s.input} />
+            <TextInput accessibilityLabel="Account email for deletion" autoCapitalize="none" keyboardType="email-address" value={deleteEmail} onChangeText={setDeleteEmail} style={s.input} /></>}
             <Text style={s.label}>Type DELETE to confirm</Text>
             <TextInput accessibilityLabel="Type DELETE to confirm" autoCapitalize="characters" value={confirmation} onChangeText={setConfirmation} style={s.input} />
-            <Pressable disabled={busy || confirmation !== "DELETE" || deleteEmail.trim().toLowerCase() !== profile?.email?.toLowerCase()} style={s.logout} onPress={() => void deleteAccount()}><Text style={s.logoutText}>{busy ? "Deleting…" : "Permanently delete account"}</Text></Pressable>
-            <Pressable disabled={busy} onPress={() => setDeleting(false)}><Text style={s.muted}>Keep my account</Text></Pressable>
+            <Pressable disabled={busy || confirmation !== "DELETE" || (mobileLogin ? !sent || !/^\d{4,10}$/.test(code) : deleteEmail.trim().toLowerCase() !== profile?.email?.toLowerCase())} style={s.logout} onPress={() => void deleteAccount()}><Text style={s.logoutText}>{busy ? "Deleting…" : "Permanently delete account"}</Text></Pressable>
+            <Pressable disabled={busy} onPress={() => { setDeleting(false); setConfirmation(""); setCode(""); setSent(false); setDeleteEmail(""); }}><Text style={s.muted}>Keep my account</Text></Pressable>
           </>}
         </View>
         <Text style={s.sectionTitle}>Appointment history</Text>

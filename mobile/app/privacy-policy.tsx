@@ -21,14 +21,13 @@ export default function PrivacyPolicy() {
             A clear look at how Halo handles your information.
           </Text>
         </View>
-        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color={palette.accentDark} /><Text style={s.updated}>Updated 10 November 2026</Text></View>
+        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color={palette.accentDark} /><Text style={s.updated}>Updated 20 December 2026</Text></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Your privacy matters</Text>
           <Text style={s.body}>
             Halo uses the information you provide to support salon discovery,
             appointments, your profile, and your hair passport. Your account
-            data is sent securely to the Halo API and is not stored directly by
-            this mobile application.
+            data is sent securely to the Halo API. The app keeps sign-in tokens and, if you allow location access, your saved location in secure device storage until you sign out.
           </Text>
         </View>
         <View style={s.card}>
@@ -42,10 +41,10 @@ export default function PrivacyPolicy() {
         </View>
         <View style={s.card}>
           <Text style={s.heading}>Delete your account</Text>
-          <Text style={s.body}>Open My account, choose Delete account, and confirm your email and DELETE. Your profile, reviews, AI history and photos are removed. Photo storage failures are retried. Upcoming appointments and memberships are cancelled. Anonymized booking and payment records remain. Contact the salon about refunds or separately recorded consultations.</Text>
+          <Text style={s.body}>Open My account, choose Delete account, and confirm with a fresh SMS code or your account email and type DELETE. Your profile, reviews, AI history and photos are removed. Photo storage failures are retried. Upcoming appointments and memberships are cancelled. Anonymized booking and payment records remain. Contact the salon about refunds or separately recorded consultations.</Text>
         </View>
         <Text style={s.footer}>
-          Questions about your data? Contact the Halo team through your salon.
+          Salon owners can transfer ownership and delete their login from the salon account screen. Pending applicants can withdraw from sign-in. Questions about your data? Contact the Halo team through your salon.
         </Text>
       </ScrollView>
     </SafeAreaView>

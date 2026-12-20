@@ -215,13 +215,13 @@ export function LoginScreen({
             <div className="google-login" aria-label="Continue with Google" />
           )}
           {error && <p className="login-error">{error}</p>}
-          {error?.toLowerCase().includes("verify your email") && email.trim() && (
+          {(role === "admin" || error?.toLowerCase().includes("verify your email")) && email.trim() && (
             <button
               className="text-button verification-resend"
               type="button"
               onClick={() => void onResendVerification(email.trim())}
             >
-              Resend verification email
+              {role === "admin" ? "Resend verification or salon code" : "Resend verification email"}
             </button>
           )}
           {role !== "platform_admin" && <button
@@ -234,6 +234,9 @@ export function LoginScreen({
           >
             {registering ? "Back to sign in" : role === "admin" ? "Request salon access" : "Create an account"}
           </button>}
+          {role !== "platform_admin" && <a className="text-button" href="/delete-account">
+            {role === "admin" ? "Transfer salon or delete account" : "Delete account"}
+          </a>}
         </form>
       </section>
     </main>

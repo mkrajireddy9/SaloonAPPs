@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { createHmac, timingSafeEqual } from "crypto";
+import { randomUUID, createHmac, timingSafeEqual } from "crypto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Appointment } from "../appointments/appointment.entity";
@@ -52,6 +52,31 @@ export class PaymentService {
     });
   }
 
+  async collectAtSalon(id: string, user: { role: UserRole; salonId?: string }) {
+    if (user.role !== UserRole.ADMIN || !user.salonId)
+      throw new ForbiddenException("Only the assigned salon can record collection");
+    const result = await this.payments.manager.transaction(async manager => {
+      const where = { id, salonId: user.salonId };
+      const invoice = await manager.findOneBy(Payment, where);
+      if (!invoice) throw new NotFoundException("Invoice not found");
+      const lock = { mode: "pessimistic_write" as const };
+      const appointment = await manager.findOne(Appointment, {
+        where: { id: invoice.appointmentId, salonId: user.salonId }, lock,
+      });
+      const payment = await manager.findOne(Payment, { where, lock });
+      if (!payment || payment.provider !== "pay_at_salon" || !appointment ||
+          !["Confirmed", "Completed"].includes(appointment.status))
+        throw new ConflictException("Confirm the visit before collecting payment");
+      if (payment.status === "Paid") return { payment, changed: false };
+      if (payment.status !== "Pending") throw new ConflictException("This invoice is closed");
+      payment.status = "Paid";
+      payment.paidAt = new Date();
+      return { payment: await manager.save(payment), changed: true };
+    });
+    if (result.changed) await this.rewards.completeReferral(result.payment.guestEmail, result.payment.salonId);
+    return result.payment;
+  }
+
   async create(
     dto: CreatePaymentDto,
     user: { email: string; role: UserRole; salonId?: string },
@@ -61,6 +86,7 @@ export class PaymentService {
     });
     if (existing) {
       this.canAccess(existing, user);
+      if (existing.appointmentId !== dto.appointmentId) throw new ConflictException("Invoice reference already used");
       return existing;
     }
     const appointment = await this.appointments.findOne({
@@ -74,7 +100,7 @@ export class PaymentService {
     if (!appointment) throw new NotFoundException("Appointment not found");
     if (!isAdminRole(user.role) && appointment.guestEmail !== user.email)
       throw new ForbiddenException("You cannot pay for this appointment");
-    if (appointment.status === "Cancelled")
+    if (["Cancelled", "Rejected"].includes(appointment.status))
       throw new ConflictException("Cancelled appointments cannot be paid");
     const subtotal = Math.max(0, Number(appointment.price || 0));
     // Discounts must come from the server-side appointment/catalog state, never from the client payload.
@@ -87,9 +113,24 @@ export class PaymentService {
     const provider = paymentsEnabled
       ? process.env.PAYMENT_PROVIDER || "local"
       : "pay_at_salon";
-    if (!paymentsEnabled)
-      return this.payments.save(
-        this.payments.create({
+    if (!paymentsEnabled) {
+      return this.payments.manager.transaction(async manager => {
+        const visit = await manager.findOne(Appointment, {
+          where: { id: appointment.id, salonId: appointment.salonId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (!visit || ["Cancelled", "Rejected"].includes(visit.status) ||
+            visit.price !== appointment.price || visit.guestEmail !== appointment.guestEmail)
+          throw new ConflictException("The appointment changed. Refresh your bookings.");
+        const invoice = await manager.findOne(Payment, {
+          where: { appointmentId: visit.id, salonId: visit.salonId },
+          order: { createdAt: "DESC" },
+        });
+        if (invoice && invoice.status !== "Failed") {
+          this.canAccess(invoice, user);
+          return invoice;
+        }
+        return manager.save(manager.create(Payment, {
           salonId: appointment.salonId,
           appointmentId: appointment.id,
           guestEmail: appointment.guestEmail,
@@ -103,11 +144,12 @@ export class PaymentService {
           tax,
           total,
           status: "Pending",
-          invoiceNumber: `INV-${new Date().getFullYear()}-${Date.now().toString().slice(-8)}`,
+          invoiceNumber: `INV-${new Date().getFullYear()}-${randomUUID().slice(0, 12)}`,
           paidAt: null,
           refundedAt: null,
-        }),
-      );
+        }));
+      });
+    }
     const localMode = provider === "local" || provider === "pay_at_salon";
     if (provider === "razorpay") {
       if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET)

@@ -9,6 +9,7 @@ export type Payment = {
   amount?: number;
   total?: number;
   status?: string;
+  paymentMethod?: string;
   createdAt?: string;
 };
 

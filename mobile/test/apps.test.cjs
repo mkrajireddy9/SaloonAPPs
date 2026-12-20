@@ -46,9 +46,39 @@ for (const [id, app] of Object.entries(targets)) {
     assert.equal(module.exports.android.package, app.package);
     assert.equal(module.exports.ios.bundleIdentifier, app.package);
     assert.equal(module.exports.scheme, app.scheme);
+    const resolved = module.exports;
+    assert.equal(resolved.icon, "./assets/" + id + "-icon.png");
+    for (const name of [resolved.icon, resolved.splash.image]) {
+      assert.ok(fs.existsSync(require("node:path").resolve(__dirname, "..", name)));
+    }
+    assert.equal(resolved.android.blockedPermissions.includes("android.permission.ACCESS_FINE_LOCATION"), id !== "customer");
+    assert.equal(resolved.android.blockedPermissions.includes("android.permission.CAMERA"), id === "platform");
     if (id !== "customer") {
       assert.equal(module.exports.extra.eas, undefined);
       assert.equal(module.exports.android.googleServicesFile, undefined);
     }
   });
 }
+
+test("release config rejects mismatched profiles, demo mode, local hosts and shared projects", () => {
+  const config = require.resolve("../app.config.js");
+  function resolve(overrides) {
+    const env = {
+      EAS_BUILD_PROFILE: "salon", EXPO_PUBLIC_HALO_APP: "salon",
+      EXPO_PUBLIC_API_URL: "https://api.example.org",
+      EXPO_PUBLIC_WEB_APP_URL: "https://studio.example.org", ...overrides,
+    };
+    const module = { exports: {} };
+    vm.runInNewContext(fs.readFileSync(config, "utf8"), {
+      URL, process: { env }, module, require: require("node:module").createRequire(config),
+    });
+    return module.exports;
+  }
+  assert.throws(() => resolve({ EXPO_PUBLIC_DEMO_MODE: "true" }), /demo/);
+  assert.throws(() => resolve({ EXPO_PUBLIC_HALO_APP: "customer" }), /identity/);
+  assert.throws(() => resolve({ EAS_BUILD: "true" }), /project ID/);
+  assert.throws(() => resolve({ HALO_SALON_EAS_PROJECT_ID: "same", HALO_PLATFORM_EAS_PROJECT_ID: "same" }), /own EAS/);
+  for (const url of ["https://192.168.0.2","http://api.example.org","https://localhost","garbage"])
+    assert.throws(() => resolve({ EXPO_PUBLIC_API_URL: url }), /public HTTPS/);
+  assert.equal(resolve({ HALO_SALON_EAS_PROJECT_ID: "distinct" }).extra.eas.projectId, "distinct");
+});

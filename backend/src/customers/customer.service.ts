@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { IsNull, Repository } from "typeorm";
 import { Appointment } from "../appointments/appointment.entity";
 import { User, UserRole } from "../auth/user.entity";
 import {
@@ -55,10 +55,11 @@ export class CustomerService {
     user: { id: string; email: string },
     salonId?: string,
   ) {
+    if (!user.id || !user.email) throw new NotFoundException("Customer account not found");
     const records = await this.appointments.find({
       where: [
         { customerId: user.id, ...(salonId ? { salonId } : {}) },
-        { guestEmail: user.email, ...(salonId ? { salonId } : {}) },
+        { customerId: IsNull(), guestEmail: user.email, ...(salonId ? { salonId } : {}) },
       ],
       order: { date: "DESC", time: "DESC" },
     });
@@ -66,6 +67,7 @@ export class CustomerService {
   }
 
   async getProfile(user: RequestUser) {
+    if (!user.id) throw new NotFoundException("Customer account not found");
     const customer = await this.users.findOne({
       where: { id: user.id, role: UserRole.USER },
     });
@@ -74,26 +76,24 @@ export class CustomerService {
   }
 
   async updateProfile(user: RequestUser, dto: UpdateCustomerProfileDto) {
+    if (!user.id) throw new NotFoundException("Customer account not found");
     const customer = await this.users.findOne({
       where: { id: user.id, role: UserRole.USER },
     });
     if (!customer) throw new NotFoundException("Customer account not found");
     const email = dto.email?.trim().toLowerCase();
-    if (
-      email &&
-      email !== customer.email &&
-      (await this.users.findOne({ where: { email } }))
-    )
-      throw new ConflictException("That email is already in use");
+    if (email && email !== customer.email)
+      throw new ConflictException("Your sign-in email cannot be changed here");
+    const mobileLogin = customer.email.endsWith("@users.halo.local");
+    if (mobileLogin && dto.phone !== undefined && dto.phone?.trim() !== customer.phone)
+      throw new ConflictException("Your verified mobile number cannot be changed here");
     Object.assign(customer, {
-      ...dto,
-      ...(email ? { email } : {}),
       name: dto.name?.trim() || customer.name,
-      phone: dto.phone?.trim() || null,
-      location: dto.location?.trim() || null,
-      texture: dto.texture?.trim() || null,
-      length: dto.length?.trim() || null,
-      preferredStylist: dto.preferredStylist?.trim() || null,
+      phone: mobileLogin || dto.phone === undefined ? customer.phone : dto.phone?.trim() || null,
+      location: dto.location === undefined ? customer.location : dto.location?.trim() || null,
+      texture: dto.texture === undefined ? customer.texture : dto.texture?.trim() || null,
+      length: dto.length === undefined ? customer.length : dto.length?.trim() || null,
+      preferredStylist: dto.preferredStylist === undefined ? customer.preferredStylist : dto.preferredStylist?.trim() || null,
     });
     return this.profile(await this.users.save(customer));
   }

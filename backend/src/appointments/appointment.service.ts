@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Repository } from "typeorm";
+import { In, IsNull, Repository } from "typeorm";
 import {
   CreateAppointmentDto,
   RescheduleAppointmentDto,
@@ -104,7 +104,7 @@ export class AppointmentService {
         isAdminRole(user.role)
           ? { salonId: user.salonId || undefined }
           : user.id
-            ? { customerId: user.id }
+            ? [{ customerId: user.id }, { customerId: IsNull(), guestEmail: user.email }]
             : { guestEmail: user.email },
       order: { createdAt: "DESC" },
     });
@@ -282,7 +282,7 @@ export class AppointmentService {
         isAdminRole(user.role)
           ? { id, ...(user.salonId ? { salonId: user.salonId } : {}) }
           : user.id
-            ? { id, customerId: user.id }
+            ? [{ id, customerId: user.id }, { id, customerId: IsNull(), guestEmail: user.email }]
             : { id, guestEmail: user.email },
     });
     if (!appointment) throw new NotFoundException("Appointment not found");
@@ -306,7 +306,7 @@ export class AppointmentService {
         isAdminRole(user.role)
           ? { id, ...(user.salonId ? { salonId: user.salonId } : {}) }
           : user.id
-            ? { id, customerId: user.id }
+            ? [{ id, customerId: user.id }, { id, customerId: IsNull(), guestEmail: user.email }]
             : { id, guestEmail: user.email },
     });
     if (!appointment) throw new NotFoundException("Appointment not found");

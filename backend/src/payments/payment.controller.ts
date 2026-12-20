@@ -50,6 +50,12 @@ export class PaymentController {
   ) {
     return this.service.list(request.user);
   }
+  @Post(":id/collect")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  collect(@Param("id") id: string, @Req() request: { user: { role: UserRole; salonId?: string } }) {
+    return this.service.collectAtSalon(id, request.user);
+  }
   @Post("intent")
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)

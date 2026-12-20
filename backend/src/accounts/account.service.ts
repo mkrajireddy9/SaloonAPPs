@@ -20,12 +20,14 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
-  async deleteAccount(userId: string, email: string, confirmation: string) {
+  async deleteAccount(userId: string, email: string, confirmation: string, verifiedPhone?: string) {
     if (confirmation !== "DELETE") throw new BadRequestException("Type DELETE to confirm account deletion");
     await this.db.transaction(async manager => {
-      const [user] = await manager.query(`SELECT "id", "email", "role" FROM "users" WHERE "id" = $1 FOR UPDATE`, [userId]);
+      const [user] = await manager.query(`SELECT "id", "email", "role", "phone" FROM "users" WHERE "id" = $1 FOR UPDATE`, [userId]);
       if (!user) throw new NotFoundException("Account not found");
       if (user.role !== UserRole.USER) throw new ForbiddenException("Salon and platform administrators must transfer their responsibilities before requesting account deletion");
+      if (user.email.endsWith("@users.halo.local") && (!verifiedPhone || verifiedPhone !== user.phone))
+        throw new ForbiddenException("Confirm deletion with a new mobile code");
       if (user.email !== email.toLowerCase().trim()) throw new BadRequestException("Enter your account email to confirm deletion");
       const [running] = await manager.query(`SELECT 1 FROM "ai_generation_jobs" WHERE "ownerEmail" = $1 AND "status" IN ('queued', 'generating') LIMIT 1`, [user.email]);
       if (running) throw new ConflictException("Wait for your current AI image request to finish before deleting your account");
@@ -57,6 +59,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   async cleanupMedia() {
     if (this.cleaning) return;
     this.cleaning = true;
+    try { await this.db.query('DELETE FROM salon_transfers WHERE "expiresAt" <= now()'); }
+    catch { this.logger.error("Expired salon invitations could not be removed"); }
     try {
       // Row locks allow several API instances to share this durable queue.
       await this.db.transaction(async manager => {

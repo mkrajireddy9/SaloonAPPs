@@ -91,7 +91,7 @@ export default function Register() {
             </Text>
             <Text style={s.copy}>
               {role === "admin"
-                ? "Submit your salon details. The platform administrator must approve access before you can sign in."
+                ? "Verify your email after registering. Once approved, use the salon code sent to that address to sign in."
                 : "Your appointments, preferences, and salon history in one refined space."}
             </Text>
           </View>

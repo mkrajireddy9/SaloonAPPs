@@ -82,3 +82,49 @@ test("Expo Go keeps each app's session separate", async () => {
   await apps[1].signOut();
   assert.deepEqual(await Promise.all(apps.map(api => api.getAccessToken())), ["0", null, "2"]);
 });
+
+test("parallel expired requests rotate once and both use the new token", async () => {
+  let rotations = 0;
+  const { api } = loadApi(async (url, options) => {
+    if (url.endsWith("/auth/refresh")) {
+      rotations++;
+      await new Promise(resolve => setImmediate(resolve));
+      return { ok: true, json: async () => ({ accessToken: "new", refreshToken: "rotated" }) };
+    }
+    const ok = options.headers.authorization === "Bearer new";
+    return { status: ok ? 200 : 401, ok, json: async () => "ready" };
+  });
+  await api.setSession("expired", "refresh");
+  assert.deepEqual(await Promise.all([api.api("/a"),api.api("/b")]), ["ready","ready"]);
+  assert.equal(rotations,1);
+});
+
+test("revoked credentials clear the session once and transient failures preserve it", async () => {
+  for (const status of [401,403,500]) {
+    const { api, storage } = loadApi(async () => ({ status, ok:false }));
+    await api.setSession("expired","refresh");
+    const events = [];
+    api.subscribeToSession(active => events.push(active));
+    if (status === 500) {
+      await assert.rejects(()=>api.refreshSession(),/try again/);
+      assert.equal(await api.getAccessToken(),"expired");
+      assert.equal(events.length,0);
+    } else {
+      assert.equal(await api.refreshSession(),false);
+      assert.equal(storage.size,0);
+      assert.deepEqual(events,[false]);
+    }
+  }
+});
+
+test("a late rejection cannot clear a newer login", async () => {
+  let finish;
+  const { api } = loadApi(() => new Promise(resolve => {finish=resolve}));
+  await api.setSession("old","old-refresh");
+  const rotating = api.refreshSession();
+  await new Promise(resolve=>setImmediate(resolve));
+  await api.setSession("new","new-refresh");
+  finish({ok:false,status:401});
+  assert.equal(await rotating,false);
+  assert.equal(await api.getAccessToken(),"new");
+});

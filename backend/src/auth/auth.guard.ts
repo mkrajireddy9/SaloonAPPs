@@ -25,7 +25,9 @@ export class JwtAuthGuard implements CanActivate {
       if (payload.type !== "access")
         throw new UnauthorizedException("Access token required");
       await this.auth.validateAccessSession(payload);
-      request.user = payload;
+      // Both conventions are used by the existing controllers. Never let an
+      // undefined customer id reach TypeORM, which can omit the predicate.
+      request.user = { ...payload, id: payload.sub };
       return true;
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
