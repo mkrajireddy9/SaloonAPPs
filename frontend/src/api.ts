@@ -53,7 +53,11 @@ export function clearAuthSession() {
   localStorage.removeItem("halo-token");
   localStorage.removeItem("halo-refresh-token");
 }
-export async function rotateAccessToken() {
+let rotation:Promise<boolean>|undefined
+export function rotateAccessToken(){
+ return rotation??=rotate().finally(()=>{rotation=undefined})
+}
+async function rotate() {
   const refreshToken = localStorage.getItem("halo-refresh-token");
   if (!refreshToken) return false;
   const response = await fetch(`${API}/auth/refresh`, {
@@ -66,6 +70,7 @@ export async function rotateAccessToken() {
     accessToken: string;
     refreshToken: string;
   };
+  if(localStorage.getItem("halo-refresh-token")!==refreshToken)return false;
   setAuthSession(result.accessToken, result.refreshToken);
   return true;
 }

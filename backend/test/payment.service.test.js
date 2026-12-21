@@ -41,7 +41,9 @@ test("payment creation reports a missing appointment", async () => {
 function paymentFixture(overrides = {}) {
   const payment = { id: "payment-123", provider: "razorpay", providerPaymentId: "pay_123", total: 250, currency: "INR", status: "Paid", ...overrides };
   const saved = [];
-  const service = new PaymentService({ findOne: async () => payment, save: async value => { saved.push({ ...value }); return value; } }, {}, { completeReferral: async () => {} });
+  const repo={ findOne: async () => payment, save: async value => { saved.push({ ...value }); return value; } };
+  repo.manager={transaction:fn=>fn(repo)};
+  const service = new PaymentService(repo, {}, { completeReferral: async () => {} });
   return { payment, saved, service };
 }
 
@@ -63,7 +65,7 @@ function configureRazorpay(t) {
   }
 }
 
-test("Razorpay refunds use stable retries and persist only processed refunds", async t => {
+test("Razorpay refunds use stable retries and retain paid status until processing completes", async t => {
   configureRazorpay(t);
   const requests = [];
   let status = "pending";
@@ -75,10 +77,10 @@ test("Razorpay refunds use stable retries and persist only processed refunds", a
   const pending = await service.refund(payment.id, { reason: "Cancelled" });
   assert.equal(pending.refundStatus, "pending");
   assert.equal(payment.status, "Paid");
-  assert.equal(saved.length, 0);
+  assert.equal(saved.length, 1);assert.equal(saved[0].refundPending,true);assert.equal(saved[0].status,"Paid");
   status = "processed";
   await service.refund(payment.id, { reason: "Changed reason" });
-  assert.equal(saved[0].status, "Refunded");
+  assert.equal(saved.at(-1).status, "Refunded");
   assert.equal(requests[0].url, "https://api.razorpay.com/v1/payments/pay_123/refund");
   assert.equal(requests[0].options.body, requests[1].options.body);
   assert.equal(requests[0].options.headers["X-Refund-Idempotency"], requests[1].options.headers["X-Refund-Idempotency"]);

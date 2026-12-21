@@ -55,7 +55,7 @@ test('all migrations apply and health requires a connected database', async () =
   assert.equal((await call('/health')).status, 200);
   assert.equal(await db.showMigrations(), false);
   const [migration] = await db.query('SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1');
-  assert.equal(migration.name, 'Operations2240000000000');
+  assert.equal(migration.name, 'Launch2250000000000');
 });
 
 test('real HTTP authorization separates two salons and customers', async () => {
@@ -460,6 +460,13 @@ test('register handles imports, split bills, taxes, balances and stock atomicall
  assert.equal((await get()).body.stock[0].units,1);
  assert.equal((await write('use',{name:'Oil',qty:1,note:'Cabin'})).status,201);
  assert.equal((await write('expense',{method:'cash',cost:55,note:'Cleaning'})).status,201);
+ const credit={ref:id,refunded:35400,note:'Return'};
+ assert.equal((await write('credit',credit,randomUUID(),adminA.token)).status,400);
+ const result=await write('credit',credit);
+ assert.equal(result.status,201,JSON.stringify(result.body));
+ assert.equal(result.body.details.card,-10400);
+ assert.equal((await write('credit',credit)).status,400);
+ assert.equal((await get()).body.stock[0].units,1); // One unit consumed in the cabin.
 });
 
 test('hosted subscription requires consent, verifies original webhook bytes and credits one term per payment',async t=>{
@@ -526,4 +533,171 @@ test('reminder jobs respect rebooking opt-in and claim each delivery once',async
  assert.equal(sent.length,1);
  assert.equal(sent[0].name,'return_demo');
  assert.equal(emails.filter(e=>e===owner.email).length,1);
+});
+
+test('administrator second step is single use and device revocation includes access and refresh',async t=>{
+ const auth=app.get(require('../../dist/auth/auth.service').AuthService),send=auth.sendEmail;
+ const previous=process.env.ADMIN_2FA_ENABLED;
+ t.after(()=>{auth.sendEmail=send;if(previous===undefined)delete process.env.ADMIN_2FA_ENABLED;else process.env.ADMIN_2FA_ENABLED=previous});
+ const a=await user('admin',salonB.id);
+ process.env.ADMIN_2FA_ENABLED='true';
+ let code;
+ auth.sendEmail=async(_,subject,html)=>{code=html.match(/\d{6}/)[0];return true};
+ const login=loginCode=>call('/auth/login',null,'POST',{email:a.email,password:'release-test-password',role:'admin',tenantCode:salonB.tenantCode,loginCode});
+ assert.deepEqual((await login()).body,{secondStep:true});
+ assert.equal((await login(code==='111111'?'222222':'111111')).status,401);
+ const session=(await login(code)).body;
+ assert.ok(session.accessToken);
+ assert.equal((await login(code)).status,401);
+ const list=(await call('/auth/devices',session.accessToken)).body;
+ assert.equal(list.length,2);
+ const revoke='/auth/devices/'+list.find(d=>!d.current).id+'/revoke';
+ await call(revoke,adminA.token,'POST');
+ assert.equal((await call('/auth/devices',a.token)).status,200);
+ await call(revoke,session.accessToken,'POST');
+ assert.equal((await call('/auth/devices',a.token)).status,401);
+ assert.equal((await call('/auth/refresh',null,'POST',{refreshToken:a.refreshToken})).status,401);
+ await call('/auth/logout-all',session.accessToken,'POST');
+ assert.equal((await call('/auth/devices',session.accessToken)).status,401);
+});
+
+test('owner export, support, demo leads and offboarding respect tenant boundaries',async()=>{
+ const ticket=(await call('/launch/help',adminB.token,'POST',{message:'Private B question'})).body;
+ assert.ok(ticket.id);
+ assert.equal((await call('/launch/cases',adminA.token)).body.some(c=>c.id===ticket.id),false);
+ const lead=(await call('/launch/demo',null,'POST',{email:'lead@release.invalid',message:'Morning'})).body;
+ assert.ok((await call('/launch/cases',platform.token)).body.some(c=>c.id===lead.id));
+ assert.equal((await call('/launch/reply/'+ticket.id,adminA.token,'POST',{message:'bad'})).status,403);
+ assert.equal((await call('/launch/reply/'+ticket.id,platform.token,'POST',{message:'answer'})).status,201);
+ const path='/launch/export/'+salonB.id;
+ for(const actor of [adminA,guest,await user('admin',salonB.id)])assert.equal((await call(path,actor.token)).status,403);
+ const result=await call(path,adminB.token);
+ assert.equal(result.status,200,JSON.stringify(result.body).slice(0,180));
+ assert.ok(result.body.shop_journal.length);
+ assert.ok(result.body.appointments.every(a=>a.salonId===salonB.id));
+ assert.doesNotMatch(JSON.stringify(result.body),/passwordHash|refreshTokenHash|link_hash|session_hash|Private A question/);
+ const s=await db.getRepository(Salon).save({name:'Archive',active:true,tenantCode:randomUUID()});
+ const shut=(actor,message)=>call('/launch/offboard/'+s.id,actor.token,'POST',{message});
+ assert.equal((await shut(adminA,s.tenantCode)).status,403);
+ assert.equal((await shut(platform,'incorrect')).status,409);
+ assert.equal((await shut(platform,s.tenantCode)).status,201);
+ assert.equal((await db.getRepository(Salon).findOneBy({id:s.id})).active,false);
+});
+
+test('invoice advances and corrections serialize, refunded amounts have one credit entry',async()=>{
+ const customer=await user('user');
+ const a=await db.getRepository(Appointment).save({salonId:salonB.id,customerId:customer.id,guestEmail:customer.email,stylist:randomUUID(),service:'Haircut',date:'2099-03-01',time:'14:00',price:500,status:'Confirmed'});
+ const invoice=(await call('/payments/intent',customer.token,'POST',{appointmentId:a.id,idempotencyKey:randomUUID()})).body;
+ const path='/payments/'+invoice.id;
+ const collect=(expected,amount,correction)=>call(path+'/collect',adminB.token,'POST',{expected,amount,correction});
+ assert.deepEqual((await Promise.all([collect(0,100),collect(0,100)])).map(r=>r.status).sort(),[201,409]);
+ assert.equal((await collect(100,50,'Wrong amount')).body.received,50);
+ assert.equal((await collect(50,451)).status,409);
+ assert.equal((await collect(50,450)).body.status,'Paid');
+ assert.equal((await call(path+'/refund',adminA.token,'POST',{reason:'Cancelled'})).status,404);
+ assert.equal((await call(path+'/refund',adminB.token,'POST',{reason:'Cancelled'})).body.status,'Refunded');
+ const [final]=(await call('/payments',customer.token)).body;
+ assert.equal(final.entries.length,4);
+ assert.equal(final.entries.reduce((n,e)=>n+e.amount,0),0);
+});
+
+test('Razorpay checkout resumes one server-priced order and duplicate captures preserve the cash balance',async t=>{
+ const saved=global.fetch,env={PAYMENTS_ENABLED:'true',PAYMENT_PROVIDER:'razorpay',RAZORPAY_KEY_ID:'rzp_test_demo',RAZORPAY_KEY_SECRET:'test',RAZORPAY_WEBHOOK_SECRET:'fixture-secret'};
+ for(const [k,v] of Object.entries(env)){const prior=process.env[k];process.env[k]=v;t.after(()=>{if(prior===undefined)delete process.env[k];else process.env[k]=prior})}
+ let orders=0;
+ t.after(()=>{global.fetch=saved});
+ global.fetch=async(url,opts)=>{if(String(url).startsWith(origin))return saved(url,opts);assert.equal(url,'https://api.razorpay.com/v1/orders');orders++;return Response.json({id:'order_Example1'})}
+ const a=await db.getRepository(Appointment).save({salonId:salonB.id,customerId:guest.id,guestEmail:guest.email,stylist:randomUUID(),service:'Trim',date:'2099-05-01',time:'14:00',price:500,status:'Confirmed'});
+ const pay=advance=>call('/payments/intent',guest.token,'POST',{appointmentId:a.id,advance,idempotencyKey:randomUUID()});
+ assert.equal((await pay(501)).status,409);
+ const result=await pay(125);
+ assert.equal(result.status,201,JSON.stringify(result.body));
+ assert.equal((await pay(125)).body.payment.id,result.body.payment.id);
+ assert.equal(orders,1);
+ assert.equal((await call('/payments/checkout/order_Example1')).body.amount,12500);
+ const capture=amount=>{
+ const body=JSON.stringify({event:'payment.captured',payload:{payment:{entity:{id:'pay_Example1',order_id:'order_Example1',amount,currency:'INR',status:'captured'}}}});
+ return saved(origin+'/payments/razorpay/webhook',{method:'POST',body,headers:{'content-type':'application/json','x-razorpay-signature':createHmac('sha256',env.RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex')}})
+ };
+ assert.equal((await capture(1)).status,409);
+ assert.equal((await capture(12500)).status,201);
+ const collect=await call('/payments/'+result.body.payment.id+'/collect',adminB.token,'POST',{expected:125,amount:375});
+ assert.equal(collect.body.status,'Paid',JSON.stringify(collect.body));
+ assert.equal((await capture(12500)).status,201);
+ assert.equal((await db.getRepository(Payment).findOneBy({id:result.body.payment.id})).received,500);
+});
+
+test('starter caps are enforced for simultaneous staff invites, branches and feature requests',async()=>{
+ const available=await call('/launch/pricing');
+ assert.equal(available.body.find(p=>p.name==='Starter').limits.staff,3);
+ const fees=await call('/subscriptions/terms',platform.token,'POST',{id:randomUUID(),salon:salonA.id,plan:'Starter',cycle:'monthly',amount:499,reference:randomUUID(),grace:0});
+ assert.equal(fees.status,201,JSON.stringify(fees.body));
+ await db.query('UPDATE halo_team SET enabled=false WHERE salon=$1',[salonA.id]);
+ const invite=()=>call('/team',adminA.token,'POST',{name:'Front desk',job:'reception',commission:0,email:randomUUID()+'@release.invalid'});
+ assert.deepEqual((await Promise.all([invite(),invite(),invite(),invite()])).map(r=>r.status).sort(),[201,201,201,409]);
+ const branches=['east','west'].map(id=>({id,name:id,location:'Test',openingHours:{open:'09:00',close:'18:00'},closedDays:[],active:true,services:['Cut'],stylists:['Jane']}));
+ const settings=await call('/salon',adminA.token,'PUT',{services:['Cut'],stylists:['Jane'],branches});
+ assert.equal(settings.status,409,JSON.stringify(settings.body));
+ assert.equal((await call('/memberships/plans',adminA.token,'POST',{name:'Plan',price:100,sessionCount:1})).status,403);
+ assert.equal((await call('/launch/limits',adminA.token,'POST',available.body.find(p=>p.name==='Starter').limits)).status,403);
+});
+
+test('notification retries claim once across concurrent workers and stop at the cap',async t=>{
+ const notifications=app.get(require('../../dist/notifications/notification.service').NotificationService);
+ const prior=process.env.NOTIFICATION_EMAIL_WEBHOOK_URL,original=global.fetch;
+ process.env.NOTIFICATION_EMAIL_WEBHOOK_URL='https://release.invalid/send';
+ t.after(()=>{global.fetch=original;if(prior===undefined)delete process.env.NOTIFICATION_EMAIL_WEBHOOK_URL;else process.env.NOTIFICATION_EMAIL_WEBHOOK_URL=prior});
+ let calls=0;
+ global.fetch=async(url,options)=>{if(String(url).startsWith(origin))return original(url,options);if(String(url)!=='https://release.invalid/send')throw Error('external blocked');calls++;return new Response(null,{status:502})}
+ const id=randomUUID();
+ await db.query(`INSERT INTO notifications(id,"salonId","recipientEmail",channel,event,"updatedAt",attempts) VALUES ($1,$2,$3,'email','fixture',now()-interval '1 hour',2)`,[id,salonB.id,guest.email]);
+ await Promise.all([notifications.retryDue(),notifications.retryDue()]);
+ const [row]=await db.query('SELECT * FROM notifications WHERE id=$1',[id]);
+ assert.equal(row.status,'Failed');assert.equal(row.attempts,3);assert.equal(calls,1);
+});
+
+test('owners request plan changes, platform confirms actual payments, no duplicate coverage',async()=>{
+ const root='/subscriptions/change';
+ const request=(plan,amount)=>call(root,adminB.token,'POST',{plan,amount,cycle:'monthly'});
+ const price=await request('Enterprise',1);
+ assert.equal(price.status,409);
+ const up=await request('Enterprise',1999);
+ assert.equal(up.status,201,JSON.stringify(up.body));
+ const path=root+'/'+up.body.id;
+ assert.equal((await call(path+'/withdraw',adminA.token,'POST')).status,404);
+ const activate=token=>call(path+'/activate',token,'POST',{reference:'reference-1234'});
+ assert.equal((await activate(adminB.token)).status,403);
+ assert.equal((await activate(platform.token)).status,201);
+ assert.equal((await activate(platform.token)).status,201);
+ const statement=(await call('/subscriptions',adminB.token)).body;
+ assert.equal(statement.history.filter(t=>t.reference==='reference-1234').length,1);
+ assert.equal(statement.changes.length,0);
+ const down=await request('Professional',999);
+ assert.equal(down.status,201);
+ assert.equal((await call(root+'/'+down.body.id+'/withdraw',adminB.token,'POST')).status,201);
+ assert.equal((await call(root+'/'+down.body.id+'/activate',platform.token,'POST',{reference:'withdrawn-1234'})).status,409);
+});
+
+test('tenant read matrix ignores foreign salon query parameters across admin modules',async()=>{
+ const paths=['appointments','subscriptions','payments','notifications','dashboard/summary','team','memberships/admin/members','memberships/plans','audit/logs','consultations','customers','rewards/coupons/admin','banners/admin','reviews','register','launch/cases','renewals','salon','salon/theme','salon/price-list'];
+ for(const path of paths){
+ const result=await call('/'+path+'?salonId='+salonB.id,adminA.token);
+ assert.equal(result.status,200,path+' '+JSON.stringify(result.body).slice(0,150));
+ const walk=value=>{
+ if(!value||typeof value!=='object')return;
+ if(value.salonId)assert.equal(value.salonId,salonA.id,path);
+ if(typeof value.salon==='string')assert.notEqual(value.salon,salonB.id,path);
+ for(const item of Object.values(value))walk(item)
+ };
+ walk(result.body);
+ assert.ok(!JSON.stringify(result.body).includes(salonB.tenantCode),path);
+ }
+ assert.equal((await call('/launch/media/'+salonB.id+'/'+randomUUID(),adminA.token)).status,404);
+});
+
+test('new platform salons start with one limited 14 day trial',async()=>{
+ const result=await call('/salon/platform/salons',platform.token,'POST',{name:'New Studio',location:'Bengaluru'});
+ assert.equal(result.status,201,JSON.stringify(result.body));
+ const rows=await db.query('SELECT plan,cycle,ends-starts AS days FROM halo_terms WHERE salon=$1',[result.body.id]);
+ assert.deepEqual(rows,[{plan:'Professional',cycle:'trial',days:14}]);
 });

@@ -1,3 +1,4 @@
+import {LaunchPanel} from "./LaunchPanel"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BarChart3,
@@ -74,6 +75,7 @@ export function StudioLayout({
     "Detecting location...",
   );
   const [theme, setTheme] = useState<ThemeConfig>(defaultTheme);
+  const [branding,enableBranding]=useState(false);
   const [themeReady, setThemeReady] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [displayName, setDisplayName] = useState(
@@ -81,12 +83,12 @@ export function StudioLayout({
   );
   useEffect(() => {
     void request<ThemeConfig>("/salon/theme")
-      .then((savedTheme) => setTheme({ ...defaultTheme, ...savedTheme }))
+      .then((savedTheme) => {enableBranding(!!savedTheme.brandName);setTheme({ ...defaultTheme, ...savedTheme })})
       .catch(() => undefined)
       .finally(() => setThemeReady(true));
   }, []);
   useEffect(() => {
-    if (platformAdmin || !themeReady || role !== "admin") return;
+    if (!branding || platformAdmin || !themeReady || role !== "admin") return;
     const timer = window.setTimeout(() => {
       void request<ThemeConfig>("/salon/theme", {
         method: "PUT",
@@ -94,7 +96,7 @@ export function StudioLayout({
       }).catch(() => undefined);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [theme, themeReady, role, platformAdmin]);
+  }, [branding,theme, themeReady, role, platformAdmin]);
   useEffect(() => {
     const token = localStorage.getItem("halo-token");
     try {
@@ -382,6 +384,7 @@ export function StudioLayout({
               <CircleHelp size={16} />
               <span>Quick guide</span>
             </button>
+            <LaunchPanel/>
             <button
               className="notification-trigger"
               title="Open notifications"
@@ -392,13 +395,13 @@ export function StudioLayout({
                 <em>{notifications.length}</em>
               )}
             </button>
-            <button
+            {branding && <button
               className="settings-trigger"
               title="Customize theme and logo"
               onClick={() => setSettingsOpen(!settingsOpen)}
             >
               <Palette size={17} />
-            </button>
+            </button>}
             <i></i>
             <b>
               Welcome, {displayName}

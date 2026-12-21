@@ -271,6 +271,7 @@ export class AppointmentService {
 
   private async reserve(repo: Repository<Appointment>, visit: Appointment) {
     const { salonId, date, stylist } = visit;
+    if(!visit.id && !(await repo.query("SELECT id FROM salons WHERE id=$1 AND active FOR SHARE",[salonId])).length)throw new ConflictException("Salon unavailable")
     if (!visit.id && (await repo.query("SELECT 1 FROM halo_current_terms WHERE salon=$1 AND status='Expired'", [salonId])).length)
       throw new ConflictException("This salon is temporarily unavailable for new bookings");
     // Serialize reservations across API replicas and branches for this stylist.
@@ -347,8 +348,9 @@ export class AppointmentService {
     });
     if (!appointment) throw new NotFoundException("Appointment not found");
     if (appointment.status === "Cancelled") return appointment;
+    if(!isAdminRole(user.role)&&elapsed(appointment.date,toMinutes(appointment.time)))throw new ConflictException("This visit has started. Contact the salon for assistance.")
     const updated = await this.repo.update(
-      { id, status: In(["Requested", "Confirmed"]) },
+      { id,date:appointment.date,time:appointment.time,status: In(["Requested", "Confirmed"]) },
       { status: "Cancelled" },
     );
     if (!updated.affected)

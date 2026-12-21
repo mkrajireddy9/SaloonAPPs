@@ -1,3 +1,4 @@
+import { capacity } from "../business/limits";
 import {
   Body,
   ConflictException,
@@ -62,7 +63,7 @@ export class RenewalsController {
   async info(@Req() { user }: Owner) {
     const [current] = await this.db.query(
       "SELECT plan,cycle,amount,state,link FROM shop_autopay WHERE salon=$1 AND actor=$3 AND NOT(state=ANY($2::text[]))",
-      [user.salonId, done,user.id],
+      [user.salonId, done, user.id],
     );
     return {
       enabled: enabled(),
@@ -99,12 +100,22 @@ export class RenewalsController {
         ).length
       )
         throw new ConflictException("Refresh the existing subscription");
+      if (
+        (
+          await m.query(
+            "SELECT 1 FROM halo_changes WHERE salon=$1 AND state='requested'",
+            [salon.id],
+          )
+        ).length
+      )
+        throw new ConflictException("Withdraw the manual plan change first");
       const [plan] = await m.query(
         "SELECT * FROM halo_plans WHERE name=$1 AND enabled FOR SHARE",
         [input.plan],
       );
       if (!plan || plan[input.cycle] !== input.amount)
         throw new ConflictException("Refresh plan pricing");
+      await capacity(m, salon.id, { plan: input.plan });
       const [coverage] = await m.query(
         "SELECT extract(epoch FROM (max(ends)::timestamp AT TIME ZONE 'Asia/Kolkata'))::bigint AS starts FROM halo_terms WHERE salon=$1",
         [salon.id],

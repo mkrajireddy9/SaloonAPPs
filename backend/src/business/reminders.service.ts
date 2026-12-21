@@ -1,3 +1,4 @@
+import {allowed} from "../business/limits";
 import {
   Injectable,
   Logger,
@@ -105,7 +106,7 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
  AND a.status='Completed' AND NOT EXISTS(SELECT 1 FROM appointments n WHERE n."salonId"=s.id AND n."customerId"=u.id AND n.status IN ('Requested','Confirmed') AND n.date>=${day}::text)
  GROUP BY s.id,u.id HAVING max(a.date)=(${day}-30)::text`);
     for (const row of visits)
-      await this.once(row.salon, row.id, "return:" + row.last, () =>
+      if(await allowed(this.db,row.salon,"whatsapp"))await this.once(row.salon, row.id, "return:" + row.last, () =>
         this.whatsapp.sendAppointmentTemplate(
           row.phone,
           [row.name],

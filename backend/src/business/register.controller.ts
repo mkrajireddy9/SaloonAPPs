@@ -33,6 +33,7 @@ class Entry {
     "sale",
     "receipt",
     "void",
+    "credit",
   ])
   kind!: string;
   @IsObject() data!: Record<string, any>;
@@ -81,7 +82,7 @@ async function take(
   return item;
 }
 const today = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
-const balance = `coalesce((SELECT sum((r.details->>'paid')::bigint) FROM shop_journal r WHERE r.ref=j.id AND kind='receipt'),0)::text AS extra,EXISTS(SELECT 1 FROM shop_journal v WHERE v.ref=j.id AND v.kind='void') AS voided`;
+const balance = `coalesce((SELECT sum((r.details->>'paid')::bigint) FROM shop_journal r WHERE r.ref=j.id AND kind='receipt'),0)::text AS extra,EXISTS(SELECT 1 FROM shop_journal v WHERE v.ref=j.id AND v.kind='void') AS voided,EXISTS(SELECT 1 FROM shop_journal c WHERE c.ref=j.id AND c.kind='credit') AS credited`;
 @Controller("register")
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.ADMIN)
@@ -138,7 +139,7 @@ export class RegisterController {
         period,
       ),
       this.db.query(
-        `SELECT * FROM (SELECT j.id,j.number,j.day::text,j.details,${balance} FROM shop_journal j WHERE salon=$1 AND kind='sale') t WHERE NOT voided AND (details->>'total')::bigint>(details->>'paid')::bigint+extra::bigint ORDER BY day`,
+        `SELECT * FROM (SELECT j.id,j.number,j.day::text,j.details,${balance} FROM shop_journal j WHERE salon=$1 AND kind='sale') t WHERE NOT voided AND NOT credited AND (details->>'total')::bigint>(details->>'paid')::bigint+extra::bigint ORDER BY day`,
         [id],
       ),
       this.db.query(
@@ -368,13 +369,13 @@ export class RegisterController {
           ...payments,
         };
       }
-      if (kind === "receipt" || kind === "void") {
+      if (kind === "receipt" || kind === "void" || kind === "credit") {
         ref = str(d.ref, "invoice");
         const [sale] = await m.query(
           `SELECT j.details,j.number,${balance} FROM shop_journal j WHERE j.salon=$1 AND j.id::text=$2 AND j.kind='sale'`,
           [s.id, ref],
         );
-        check(sale && !sale.voided, "Select an open sale");
+        check(sale && !sale.voided && !sale.credited, "Select an open sale");
         if (kind === "receipt") {
           const payments = split(d);
           check(
@@ -385,17 +386,41 @@ export class RegisterController {
           );
           details = { ...payments, invoice: sale.number };
         } else {
-          check(
-            !sale.details.paid && !Number(sale.extra),
-            "Only unpaid invoices can be voided",
-          );
+          if (kind === "credit") {
+            const amount = sale.details.paid + Number(sale.extra);
+            check(
+              amount > 0 && d.refunded === amount,
+              "Confirm the entire amount returned",
+            );
+            const [rest] = await m.query(
+              `SELECT coalesce(sum((details->>'cash')::int),0) AS cash,coalesce(sum((details->>'upi')::int),0) AS upi,coalesce(sum((details->>'card')::int),0) AS card FROM shop_journal WHERE salon=$1 AND kind='receipt' AND ref=$2`,
+              [s.id, ref],
+            );
+            number = "CN-" + id.slice(0, 12);
+            details = {
+              invoice: sale.number,
+              note: str(d.note, "reason"),
+              refunded: amount,
+              subtotal: -sale.details.subtotal,
+              tax: -sale.details.tax,
+              cost: -sale.details.cost,
+              cash: -sale.details.cash - Number(rest.cash),
+              upi: -sale.details.upi - Number(rest.upi),
+              card: -sale.details.card - Number(rest.card),
+            };
+          } else
+            check(
+              !sale.details.paid && !Number(sale.extra),
+              "Only unpaid invoices can be voided",
+            );
           for (const l of sale.details.lines)
             if (l.type === "product")
               await m.query(
                 "UPDATE shop_stock SET units=units+$3 WHERE salon=$1 AND name=$2",
                 [s.id, l.name, l.qty],
               );
-          details = { invoice: sale.number, note: str(d.note, "reason") };
+          if (kind === "void")
+            details = { invoice: sale.number, note: str(d.note, "reason") };
         }
       }
       await m.query(

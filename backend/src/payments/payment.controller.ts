@@ -14,6 +14,7 @@ import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { UserRole } from "../auth/user.entity";
 import {
+  CollectionDto,
   CreatePaymentDto,
   PaymentWebhookDto,
   RefundPaymentDto,
@@ -25,6 +26,10 @@ import { PaymentService } from "./payment.service";
 @ApiTags("payments")
 export class PaymentController {
   constructor(private readonly service: PaymentService) {}
+  @Get("checkout/:order")
+  checkout(@Param("order") order: string) {
+    return this.service.checkout(order);
+  }
   @Post("webhook")
   @ApiOperation({ summary: "Process a payment provider webhook" })
   webhook(
@@ -34,7 +39,10 @@ export class PaymentController {
     return this.service.webhook(dto, secret);
   }
   @Post("razorpay/webhook")
-  razorpayWebhook(@Req() request: { rawBody?: Buffer }, @Headers("x-razorpay-signature") signature?: string) {
+  razorpayWebhook(
+    @Req() request: { rawBody?: Buffer },
+    @Headers("x-razorpay-signature") signature?: string,
+  ) {
     return this.service.razorpayWebhook(request.rawBody, signature);
   }
 
@@ -53,8 +61,12 @@ export class PaymentController {
   @Post(":id/collect")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  collect(@Param("id") id: string, @Req() request: { user: { role: UserRole; salonId?: string } }) {
-    return this.service.collectAtSalon(id, request.user);
+  collect(
+    @Body() dto: CollectionDto,
+    @Param("id") id: string,
+    @Req() request: { user: { id: string; role: UserRole; salonId?: string } },
+  ) {
+    return this.service.collectAtSalon(id, request.user, dto);
   }
   @Post("intent")
   @ApiBearerAuth()

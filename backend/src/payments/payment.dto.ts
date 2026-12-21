@@ -8,7 +8,13 @@ import {
   Min,
 } from "class-validator";
 
+export class CollectionDto {
+  @IsOptional() @IsInt() @Min(1) amount?: number;
+  @IsOptional() @IsInt() @Min(0) expected?: number;
+  @IsOptional() @Matches(/^.{3,160}$/) correction?: string;
+}
 export class CreatePaymentDto {
+  @IsOptional() @IsInt() @Min(1) advance?: number;
   @ApiProperty({ example: "appointment-uuid" })
   @IsString()
   @IsNotEmpty()

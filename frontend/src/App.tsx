@@ -351,7 +351,7 @@ function AppContent() {
     email: string,
     password: string,
     selectedRole: Role,
-    tenantCode = "",
+    tenantCode = "",loginCode?:string,
   ) => {
     setLoginError("");
     const tenant =
@@ -361,22 +361,21 @@ function AppContent() {
         accessToken: string;
         refreshToken: string;
         user: { role: Role; platformAdmin?: boolean };
+        secondStep?:boolean;
       }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({
           email: email.trim(),
           password,
           role: selectedRole,
-          tenantCode: tenant,
+          tenantCode: tenant,loginCode,
         }),
       });
+      if(result.secondStep){setLoginError("Enter the six-digit code sent to your email within five minutes.");return}
       target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
       setRole(workspaceRole(result.user.role));
-      navigate(
-        workspaceRole(result.user.role) === "admin" ? "today" : "salons",
-        true,
-      );
+      navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons",true);
     } catch (error) {
       clearAuthSession();
       setLoginError(

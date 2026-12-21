@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MinLength,
 } from "class-validator";
 import { UserRole } from "./user.entity";
@@ -51,6 +52,7 @@ export class RegisterDto {
 }
 
 export class LoginDto {
+  @IsOptional() @Matches(/^[0-9]{6}$/) loginCode?: string;
   @ApiPropertyOptional({
     description: "Salon tenant code, required for admin login.",
   })
@@ -115,7 +117,7 @@ export class RefreshTokenDto {
 }
 
 export class NotificationPreferencesDto {
-  @IsOptional() @IsBoolean() rebooking?:boolean;
+  @IsOptional() @IsBoolean() rebooking?: boolean;
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()

@@ -1,3 +1,4 @@
+import {allowed} from "../business/limits";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
@@ -133,6 +134,7 @@ export class DashboardService {
         count: filtered.filter((item) => item.status === status).length,
       }),
     );
+    const detailed=await allowed(this.salons.manager,salonId,"reports");
     return {
       consultations: consultations.length,
       serviceConversion: consultations.length
@@ -167,9 +169,9 @@ export class DashboardService {
           ? Math.round((cancelled / filtered.length) * 100)
           : 0,
         byDate,
-        byBranch,
-        byService,
-        byStylist,
+        byBranch:detailed?byBranch:[],
+        byService:detailed?byService:[],
+        byStylist:detailed?byStylist:[],
         statusBreakdown,
       },
     };

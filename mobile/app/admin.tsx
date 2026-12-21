@@ -1,3 +1,4 @@
+import {LaunchPanel} from "../src/components/LaunchPanel"
 import {RegisterScreen} from "../src/components/RegisterScreen";
 import {BusinessPanel} from "../src/components/BusinessPanel";
 import { Link } from "expo-router";
@@ -147,6 +148,7 @@ export default function Admin() {
       </View>
 
       {me.role && <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-evenly"}}>
+       <LaunchPanel/>
        {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("register-sales")} style={{padding:12}}><Text style={s.signOut}>Register</Text></Pressable>}
        <Pressable accessibilityRole="button" onPress={()=>setSection("subscriptions")} style={{padding:12}}><Text style={s.signOut}>{me.role==="admin"?"My subscription":"Subscriptions"}</Text></Pressable>
        {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("team-access")} style={{padding:12}}><Text style={s.signOut}>Team access</Text></Pressable>}

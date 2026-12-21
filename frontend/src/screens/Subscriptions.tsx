@@ -1,3 +1,4 @@
+import {pdf} from "../documents";import {termDoc} from "../../../halo-documents"
 import {Renew} from "./Renew";
 import { useEffect, useState } from "react";
 import { request } from "../api";
@@ -296,10 +297,12 @@ export function Subscriptions({ platform }: { platform: boolean }) {
           </button>
         </form>
       )}
+      <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>
       <h2>Statement {current?.name}</h2>
       {!receipts.length && <p>No terms recorded.</p>}
       {receipts.map((r) => (
         <article key={r.id}>
+          <button onClick={()=>pdf(termDoc(r,salons.find(s=>s.id===r.salon)?.name))}>Print / save PDF</button>
           <strong>
             {money(r.amount)} · {r.plan} · {r.cycle}
           </strong>{" "}

@@ -30,6 +30,7 @@ type Entry = {
   kind: string;
   extra: string;
   voided: boolean;
+  credited?: boolean;
   details: Record<string, any>;
 };
 export type RegisterData = {
@@ -128,7 +129,7 @@ function totals(data: RegisterData): [string, string][] {
   let cashSpent = 0;
   for (const { kind, details: d, voided } of data.entries) {
     if (voided) continue;
-    if (kind === "sale") {
+    if (kind === "sale" || kind === "credit") {
       net += d.subtotal;
       tax += d.tax;
       cost += d.cost;
@@ -139,7 +140,7 @@ function totals(data: RegisterData): [string, string][] {
     }
     if (kind === "use") cost += d.cost;
     if (kind === "stock") purchases += d.cost * d.qty;
-    if (kind === "sale" || kind === "receipt") {
+    if (kind === "sale" || kind === "receipt" || kind === "credit") {
       methods.cash += d.cash;
       methods.card += d.card;
       methods.upi += d.upi;
@@ -310,7 +311,30 @@ export class Register {
         ["Stylists", !!data.stylists.length],
         ["Team access", data.team > 0],
       ];
+      const next = steps.findIndex(([, done]) => !done);
+      const stepsActions = [
+        () => this.set("legal", f.legal),
+        () => this.io.setup("prices"),
+        () => this.io.setup("salon"),
+        () => this.io.setup("salon"),
+        () => this.io.setup("team-access"),
+      ];
       blocks.push(
+        {
+          title:
+            next < 0
+              ? "Setup complete"
+              : "Setup · " +
+                steps.filter(([, done]) => done).length +
+                " of 5 complete",
+          text:
+            next < 0
+              ? "Create a walk-in bill or invite your first customer."
+              : next === 0
+                ? "Start with the invoice details below. Save to continue."
+                : "Next · " + steps[next][0],
+          actions: next > 0 ? [["Continue setup", stepsActions[next]]] : [],
+        },
         {
           title: data.name,
           text: "Save billing details here. Add services in Import or Prices. Configure branches and stylists in Salon setup, then enable staff in Team access.",
@@ -517,16 +541,85 @@ export class Register {
             ],
           ],
         });
+      for (const e of data.entries.filter((e) => e.kind === "credit"))
+        blocks.push({
+          title: "Credit note " + e.number,
+          text:
+            e.details.invoice +
+            " · " +
+            rupees(e.details.refunded) +
+            " returned",
+          actions: [
+            [
+              "Print / save PDF",
+              () =>
+                this.task(() =>
+                  this.io.print(
+                    page(
+                      "Credit note " + e.number,
+                      "<p>" +
+                        escape(data.name) +
+                        " · " +
+                        e.day +
+                        "</p><p>Invoice " +
+                        escape(e.details.invoice) +
+                        " · " +
+                        escape(e.details.note) +
+                        "</p><p>Sales reversal " +
+                        rupees(e.details.subtotal) +
+                        " · GST " +
+                        rupees(e.details.tax) +
+                        " · Refunded " +
+                        rupees(e.details.refunded) +
+                        "</p>",
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        });
+      const credit = data.entries.find((e) => e.id === f.credit && !e.credited);
+      if (credit)
+        blocks.push({
+          title: "Reverse invoice " + credit.number,
+          fields: [["reason", "Reason for credit"]],
+          actions: [
+            [
+              "Record full refund",
+              () =>
+                this.ask(
+                  "credit",
+                  "Confirm " +
+                    rupees(credit.details.paid + Number(credit.extra)) +
+                    " already returned by original methods and all products returned to stock?",
+                  {
+                    ref: credit.id,
+                    note: f.reason,
+                    refunded: credit.details.paid + Number(credit.extra),
+                  },
+                ),
+            ],
+          ],
+        });
       for (const e of data.entries.filter((e) => e.kind === "sale"))
         blocks.push({
           title:
-            e.number + " · " + (e.voided ? "Void" : rupees(e.details.total)),
+            e.number +
+            " · " +
+            (e.voided
+              ? "Void"
+              : e.credited
+                ? "Credited"
+                : rupees(e.details.total)),
           text: e.day + " · " + e.details.buyer,
           actions: [
             [
               "Print / save PDF",
               () => this.task(() => this.io.print(invoice(e))),
             ],
+            ...(!e.credited && !e.voided && e.details.paid + Number(e.extra) > 0
+              ? [action("Issue credit note", "credit", e.id)]
+              : []),
           ],
         });
     }

@@ -1,3 +1,4 @@
+import {LaunchPanel} from "./LaunchPanel"
 import { colors as palette } from "../theme";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -188,6 +189,7 @@ export function AccountDrawer({ profile }: Props) {
                     </Pressable>
                   ))}
                 </View>
+                <LaunchPanel/>
                 <Pressable style={s.signOutButton} disabled={signingOut} accessibilityRole="button"
                   onPress={() => { setVisible(false); void logout(); }}>
                   <Ionicons name="log-out-outline" size={18} color="#B53D32" />

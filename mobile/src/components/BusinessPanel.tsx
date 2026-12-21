@@ -1,3 +1,4 @@
+import {pdf} from "../documents";import {termDoc} from "../../../halo-documents"
 import { useEffect, useState } from "react";
 import {
   Pressable,
@@ -490,10 +491,12 @@ export function BusinessPanel({
                     </View>
                   ))}
                 <Text style={b.title}>Statement</Text>
+                <Text style={b.text}>Review limits in Help &amp; devices → Plans. Stop automatic renewal before changing plans. Paid coverage is preserved.</Text>
                 {data.history
                   .filter((r) => !salon || salon === r.salon)
                   .map((r) => (
                     <View key={r.id} style={b.card}>
+                    <Action label="Save invoice PDF" run={()=>void pdf(termDoc(r,data.salons.find(s=>s.id===r.salon)?.name))}/>
                       <Text style={b.title}>
                         ₹{r.amount} · {r.plan} · {r.cycle}
                       </Text>

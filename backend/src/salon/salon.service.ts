@@ -1,4 +1,10 @@
 import {
+  startTrial,
+  capacity,
+  allowed,
+  requireFeature,
+} from "../business/limits";
+import {
   BadRequestException,
   Injectable,
   ServiceUnavailableException,
@@ -129,9 +135,13 @@ export class SalonService {
       .select('review."salonId"', "salonId")
       .addSelect("AVG(review.rating)", "ratingAverage")
       .addSelect("COUNT(review.id)", "ratingCount")
-      .where('review.status = :status', { status: "Published" })
+      .where("review.status = :status", { status: "Published" })
       .groupBy('review."salonId"')
-      .getRawMany<{ salonId: string; ratingAverage: string; ratingCount: string }>();
+      .getRawMany<{
+        salonId: string;
+        ratingAverage: string;
+        ratingCount: string;
+      }>();
     const reviewSummary = new Map(
       reviewRows.map((row) => [
         row.salonId,
@@ -244,26 +254,30 @@ export class SalonService {
     );
   }
 
-  async createPlatform(name: string, location: string) {
+  async createPlatform(name: string, location: string, operator: string) {
     const tenantCode = `salon-${randomBytes(4).toString("hex")}`;
-    return this.repo.save(
-      this.repo.create({
-        name: name.trim(),
-        location: location.trim(),
-        tenantCode,
-        active: true,
-        ownerId: null,
-        services: [],
-        stylists: [],
-        serviceDetails: [],
-        products: [],
-        stylistSchedules: {},
-        stylistProfiles: {},
-        branches: [],
-        openingHours: { open: "09:00", close: "19:00" },
-        closedDays: [],
-      }),
-    );
+    return this.repo.manager.transaction(async (m) => {
+      const salon = await m.save(
+        this.repo.create({
+          name: name.trim(),
+          location: location.trim(),
+          tenantCode,
+          active: true,
+          ownerId: null,
+          services: [],
+          stylists: [],
+          serviceDetails: [],
+          products: [],
+          stylistSchedules: {},
+          stylistProfiles: {},
+          branches: [],
+          openingHours: { open: "09:00", close: "19:00" },
+          closedDays: [],
+        }),
+      );
+      await startTrial(m, salon.id, operator);
+      return salon;
+    });
   }
 
   async setPlatformStatus(id: string, active: boolean) {
@@ -318,7 +332,11 @@ export class SalonService {
       stylists,
       branches,
     });
-    return this.repo.save(salon);
+    return this.repo.manager.transaction(async (m) => {
+      await m.query("SELECT id FROM salons WHERE id=$1 FOR UPDATE", [salon.id]);
+      await capacity(m, salon.id, { branches: branches.length });
+      return m.save(salon);
+    });
   }
 
   async updateProducts(products: ProductItemDto[], salonId?: string) {
@@ -341,8 +359,13 @@ export class SalonService {
     return this.repo.save(salon).then((saved) => saved.galleryImages);
   }
 
+  async theme(id?: string) {
+    if (!id || !(await allowed(this.repo.manager, id, "branding"))) return {};
+    return (await this.get(id)).theme;
+  }
   async updateTheme(dto: UpdateSalonThemeDto, salonId?: string) {
     const salon = await this.get(salonId);
+    await requireFeature(this.repo.manager, salon.id, "branding");
     salon.theme = { ...salon.theme, ...dto };
     return this.repo.save(salon);
   }
@@ -354,9 +377,20 @@ export class SalonService {
 
   async updatePriceList(dto: UpdatePriceListDto, salonId?: string) {
     const salon = await this.get(salonId);
-    if(dto.items.some(item=>!item?.name?.trim() || item.name.includes(",") || (Number(item.discountPrice)>0 && Number(item.discountPrice)>=item.price))||
-      new Set(dto.items.map(item=>item.name.trim().toLowerCase())).size!==dto.items.length)
-      throw new BadRequestException("Use unique service names without commas and offer prices below the list price");
+    if (
+      dto.items.some(
+        (item) =>
+          !item?.name?.trim() ||
+          item.name.includes(",") ||
+          (Number(item.discountPrice) > 0 &&
+            Number(item.discountPrice) >= item.price),
+      ) ||
+      new Set(dto.items.map((item) => item.name.trim().toLowerCase())).size !==
+        dto.items.length
+    )
+      throw new BadRequestException(
+        "Use unique service names without commas and offer prices below the list price",
+      );
     const items = dto.items.map((item) => ({
       ...item,
       name: item.name.trim(),

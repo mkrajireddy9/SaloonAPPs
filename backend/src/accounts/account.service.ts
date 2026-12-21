@@ -39,6 +39,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       for (const table of ["push_subscriptions", "device_push_tokens", "salon_wishlists"])
         await manager.query(`DELETE FROM "${table}" WHERE "userId" = $1`, [userId]);
       await manager.query(`DELETE FROM "user_notifications" WHERE "recipientUserId" = $1`, [userId]);
+      await manager.query("DELETE FROM halo_cases WHERE sender=$1 AND subject='Support'",[user.email])
       await manager.query(`DELETE FROM "notifications" WHERE "recipientEmail" = $1`, [user.email]);
       await manager.query(`DELETE FROM "reviews" WHERE "guestEmail" = $1`, [user.email]);
       await manager.query(`DELETE FROM "referrals" WHERE "referrerId" = $1 OR "referredId" = $1`, [userId]);

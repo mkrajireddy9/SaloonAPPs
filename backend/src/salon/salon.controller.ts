@@ -41,8 +41,11 @@ export class SalonController {
   @Post("platform/salons")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
-  createPlatform(@Body() dto: CreatePlatformSalonDto) {
-    return this.service.createPlatform(dto.name, dto.location);
+  createPlatform(
+    @Body() dto: CreatePlatformSalonDto,
+    @Req() req: { user: { id: string } },
+  ) {
+    return this.service.createPlatform(dto.name, dto.location, req.user.id);
   }
 
   @Patch("platform/salons/:id/status")
@@ -83,9 +86,10 @@ export class SalonController {
     );
   }
   @Get("theme")
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Get the active salon theme" })
   getTheme(@Req() request: { user?: { salonId?: string } }) {
-    return this.service.get(request.user?.salonId).then((salon) => salon.theme);
+    return this.service.theme(request.user?.salonId);
   }
   @Get("price-list")
   @UseGuards(JwtAuthGuard)

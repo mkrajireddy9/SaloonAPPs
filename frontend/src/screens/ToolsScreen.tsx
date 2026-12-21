@@ -1,3 +1,6 @@
+import { policy } from "../../../halo-launch";
+import { pdf } from "../documents";
+import { visitDoc, type Invoice } from "../../../halo-documents";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -25,7 +28,9 @@ type Review = {
   status: "Pending" | "Published" | "Rejected";
   createdAt: string;
 };
-type Payment = {
+type Payment = Invoice & {
+  refundPending?: boolean;
+  orderAmount?: number;
   id: string;
   appointmentId: string;
   guestEmail: string;
@@ -72,12 +77,19 @@ export function ToolsScreen({
 }) {
   const { showToast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [online, setOnline] = useState(false);
+  useEffect(() => {
+    void request<{ onlinePayments: boolean }>("/auth/features")
+      .then((flags) => setOnline(flags.onlinePayments))
+      .catch(() => setOnline(false));
+  }, []);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [preferences, setPreferences] = useState({
-    whatsapp:false,rebooking:false,
+    whatsapp: false,
+    rebooking: false,
     email: true,
     appointmentReminders: true,
   });
@@ -198,13 +210,45 @@ export function ToolsScreen({
     }
   };
   const [collecting, setCollecting] = useState(false);
-  async function collect(invoice: Payment) {
+  async function collect(
+    invoice: Payment,
+    kind: "collect" | "correct" | "refund" = "collect",
+  ) {
+    if (collecting) return;
+    const expected = invoice.received || 0;
+    const amount =
+      kind === "refund"
+        ? expected
+        : Number(
+            window.prompt(
+              kind === "correct"
+                ? "Amount to reverse in whole rupees"
+                : "Amount received in whole rupees",
+              String(
+                kind === "correct"
+                  ? expected - (invoice.orderAmount || 0)
+                  : invoice.total - expected,
+              ),
+            ),
+          );
+    if (!Number.isInteger(amount) || amount < 1) return;
+    const reason =
+      kind === "collect"
+        ? undefined
+        : window.prompt("Reason for " + kind)?.trim();
+    if (kind !== "collect" && (!reason || reason.length < 3)) return;
     if (
-      collecting ||
-      !window.confirm(
-        "Confirm receipt of ₹" +
-          invoice.total +
-          " at the salon for " +
+      !confirm(
+        (kind === "refund"
+          ? invoice.provider === "razorpay"
+            ? "Request Razorpay refund"
+            : "Confirm money already returned"
+          : kind === "correct"
+            ? "Reverse collection"
+            : "Confirm receipt") +
+          " ₹" +
+          amount +
+          " · " +
           invoice.invoiceNumber +
           "?",
       )
@@ -212,24 +256,41 @@ export function ToolsScreen({
       return;
     setCollecting(true);
     try {
-      const paid = await request<Payment>(
-        "/payments/" + invoice.id + "/collect",
-        { method: "POST" },
+      const response = await request<{ refundStatus?: string }>(
+        "/payments/" +
+          invoice.id +
+          "/" +
+          (kind === "refund" ? "refund" : "collect"),
+        {
+          method: "POST",
+          body: JSON.stringify(
+            kind === "refund"
+              ? { reason }
+              : { amount, expected, correction: reason },
+          ),
+        },
       );
-      setPayments((current) =>
-        current.map((item) => (item.id === paid.id ? paid : item)),
-      );
-      showToast("Payment received.");
-    } catch (error) {
+      refreshPayments();
       showToast(
-        error instanceof Error ? error.message : "Unable to record payment.",
-        "error",
+        response.refundStatus === "pending"
+          ? "Awaiting provider refund."
+          : "Invoice updated.",
       );
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Check the invoice.", "error");
     } finally {
       setCollecting(false);
     }
   }
-  const createPayment = async (appointment: Appointment) => {
+  const createPayment = async (appointment: Appointment, resume = false) => {
+    const advance =
+      !resume && online
+        ? window.prompt(
+            "Online payment in whole rupees. Leave blank for full payment.",
+            "",
+          )
+        : "";
+    if (advance === null) return;
     try {
       const result = await request<
         Payment & {
@@ -244,10 +305,12 @@ export function ToolsScreen({
         method: "POST",
         body: JSON.stringify({
           appointmentId: appointment.id,
+          advance: advance ? Number(advance) : undefined,
           idempotencyKey: `${appointment.id}-checkout-${Date.now()}`,
         }),
       });
       if (result.razorpay) {
+        refreshPayments();
         const checkoutResult = result as Payment & {
           razorpay: {
             keyId: string;
@@ -259,6 +322,11 @@ export function ToolsScreen({
         if (!window.Razorpay) {
           const script = document.createElement("script");
           script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.onerror = () =>
+            showToast(
+              "Checkout could not load. Use Resume checkout to retry.",
+              "error",
+            );
           script.onload = () => openRazorpay(checkoutResult);
           document.body.appendChild(script);
         } else openRazorpay(checkoutResult);
@@ -303,7 +371,11 @@ export function ToolsScreen({
       handler: (response) => {
         void request<Payment>("/payments/razorpay/verify", {
           method: "POST",
-          body: JSON.stringify(response),
+          body: JSON.stringify({
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          }),
         })
           .then(() => {
             refreshPayments();
@@ -326,28 +398,8 @@ export function ToolsScreen({
     appointments.find(
       (appointment) => appointment.id === payment.appointmentId,
     );
-  const downloadInvoice = (payment: Payment) => {
-    const appointment = invoiceAppointment(payment);
-    const invoice = [
-      `Invoice ${payment.invoiceNumber}`,
-      `Service: ${appointment?.service || "Salon appointment"}`,
-      `Date: ${appointment?.date || "Not available"}`,
-      `Time: ${appointment?.time || "Not available"}`,
-      `Subtotal: ₹${payment.subtotal.toLocaleString("en-IN")}`,
-      `Discount: ₹${payment.discount.toLocaleString("en-IN")}`,
-      `Tax: ₹${payment.tax.toLocaleString("en-IN")}`,
-      `Total: ₹${payment.total.toLocaleString("en-IN")}`,
-      `Status: ${payment.status}`,
-    ].join("\n");
-    const blob = new Blob([invoice], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${payment.invoiceNumber}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
+  const downloadInvoice = (payment: Payment) =>
+    pdf(visitDoc(payment, invoiceAppointment(payment)?.service));
   return (
     <section className="page tools">
       <ShellTitle
@@ -484,10 +536,39 @@ export function ToolsScreen({
               />
               <span>Appointment reminders</span>
             </label>
-            {role==="user"&&<>
-              <label className="preference-row"><input type="checkbox" checked={!!preferences.whatsapp} onChange={e=>setPreferences({...preferences,whatsapp:e.target.checked,rebooking:false})}/>WhatsApp appointment updates</label>
-              <label className="preference-row"><input type="checkbox" disabled={!preferences.whatsapp} checked={!!preferences.rebooking} onChange={e=>setPreferences({...preferences,rebooking:e.target.checked})}/>Send a WhatsApp rebooking reminder 30 days after my visit (verified mobile accounts)</label>
-            </>}
+            {role === "user" && (
+              <>
+                <label className="preference-row">
+                  <input
+                    type="checkbox"
+                    checked={!!preferences.whatsapp}
+                    onChange={(e) =>
+                      setPreferences({
+                        ...preferences,
+                        whatsapp: e.target.checked,
+                        rebooking: false,
+                      })
+                    }
+                  />
+                  WhatsApp appointment updates
+                </label>
+                <label className="preference-row">
+                  <input
+                    type="checkbox"
+                    disabled={!preferences.whatsapp}
+                    checked={!!preferences.rebooking}
+                    onChange={(e) =>
+                      setPreferences({
+                        ...preferences,
+                        rebooking: e.target.checked,
+                      })
+                    }
+                  />
+                  Send a WhatsApp rebooking reminder 30 days after my visit
+                  (verified mobile accounts)
+                </label>
+              </>
+            )}
             <button className="soft wide" onClick={savePreferences}>
               <Save size={15} />
               Save preferences
@@ -531,8 +612,9 @@ export function ToolsScreen({
               </span>
               <div>
                 <b>Payments and invoices</b>
+                <p>{policy}</p>
                 <small>
-                  {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true"
+                  {online
                     ? "Secure payments powered by Razorpay."
                     : "Online payments are disabled. Guests can pay at the salon."}
                 </small>
@@ -562,6 +644,49 @@ export function ToolsScreen({
                           ? "Pay at salon"
                           : payment.status}{" "}
                         · ₹{payment.total.toLocaleString("en-IN")}
+                        {payment.refundPending && <small>Refund pending</small>}
+                        {payment.status === "Pending" && (
+                          <small>
+                            Balance ₹{payment.total - (payment.received || 0)}
+                          </small>
+                        )}
+                        {payment.status === "Pending" &&
+                          payment.paymentMethod === "ONLINE" &&
+                          appointment.status !== "Cancelled" && (
+                            <button
+                              className="soft"
+                              onClick={() =>
+                                void createPayment(appointment, true)
+                              }
+                            >
+                              Resume checkout
+                            </button>
+                          )}
+                        {role === "admin" &&
+                          !isPlatformAdmin() &&
+                          !!payment.received && (
+                            <>
+                              {payment.received >
+                                (payment.orderAmount || 0) && (
+                                <button
+                                  className="soft"
+                                  disabled={collecting}
+                                  onClick={() =>
+                                    void collect(payment, "correct")
+                                  }
+                                >
+                                  Correct
+                                </button>
+                              )}
+                              <button
+                                className="soft"
+                                disabled={collecting}
+                                onClick={() => void collect(payment, "refund")}
+                              >
+                                Refund
+                              </button>
+                            </>
+                          )}
                         {role === "admin" &&
                           !isPlatformAdmin() &&
                           payment.status === "Pending" &&
@@ -587,7 +712,7 @@ export function ToolsScreen({
                         <button
                           className="icon-button"
                           title="Print invoice"
-                          onClick={() => window.print()}
+                          onClick={() => downloadInvoice(payment)}
                         >
                           <Printer size={13} />
                         </button>
@@ -598,9 +723,7 @@ export function ToolsScreen({
                         onClick={() => void createPayment(appointment)}
                       >
                         <FileText size={14} />
-                        {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true"
-                          ? "Pay online"
-                          : "Pay at salon / invoice"}
+                        {online ? "Pay online" : "Pay at salon / invoice"}
                       </button>
                     )}
                   </div>
@@ -631,7 +754,7 @@ export function ToolsScreen({
                       <button
                         className="icon-button"
                         title="Print invoice"
-                        onClick={() => window.print()}
+                        onClick={() => downloadInvoice(payment)}
                       >
                         <Printer size={13} />
                       </button>

@@ -28,6 +28,10 @@ export class Payment {
   @Column({ type: "int", default: 0 }) discount!: number;
   @Column({ type: "int", default: 0 }) tax!: number;
   @Column({ type: "int", default: 0 }) total!: number;
+  @Column({ default: false }) refundPending!: boolean;
+  @Column({ type: "varchar", nullable: true }) refundReason!: string | null;
+  @Column({ default: 0 }) received!: number;
+  @Column({ type: "int", nullable: true }) orderAmount!: number | null;
   @Column({ default: "Pending" }) status!: PaymentStatus;
   @Column({ unique: true }) invoiceNumber!: string;
   @Column({ type: "timestamptz", nullable: true }) paidAt!: Date | null;

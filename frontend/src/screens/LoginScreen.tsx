@@ -17,7 +17,7 @@ export function LoginScreen({
     email: string,
     password: string,
     role: Role,
-    tenantCode?: string,
+    tenantCode?: string,loginCode?:string,
   ) => void | Promise<void>;
   onGoogleLogin: (credential: string, role: Role) => void | Promise<void>;
   onRegister: (
@@ -38,10 +38,11 @@ export function LoginScreen({
   const [tenantCode, setTenantCode] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [loginCode,setLoginCode]=useState("");
   const [password, setPassword] = useState("");
   const [salonName, setSalonName] = useState("");
   const [salonLocation, setSalonLocation] = useState("");
-  const [registering, setRegistering] = useState(false);
+  const [registering, setRegistering] = useState(()=>role==="admin"&&location.search.includes("register=1"));
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -72,7 +73,7 @@ export function LoginScreen({
     return () => script.remove();
   }, [onGoogleLogin, role, registering]);
   useEffect(() => {
-    if (error) showToast(error, "error");
+    if (error) showToast(error, error.startsWith("Enter the six-digit")?"success":"error");
   }, [error]);
   const cssVars = { "--dark": page.color, "--rust": page.color } as CSSProperties;
   const logo = <span className="brand-mark"><Icon aria-hidden size={24} /></span>;
@@ -90,7 +91,7 @@ export function LoginScreen({
     setBusy(true);
     try {
       if (registering) await onRegister(name, email, password, role, salonName, salonLocation);
-      else await onLogin(email, password, role, tenantCode);
+      else await onLogin(email, password, role, tenantCode,loginCode||undefined);
     } finally {
       setBusy(false);
     }
@@ -179,6 +180,7 @@ export function LoginScreen({
             placeholder="Enter your email"
             type="email"
           />
+          {!registering && role!=="user" && (loginCode||error?.includes("code")) && <label className="login-label">Email sign-in code<input autoComplete="one-time-code" inputMode="numeric" placeholder="Leave blank to resend" value={loginCode} maxLength={6} onChange={e=>setLoginCode(e.target.value)}/></label>}
           <label className="login-label" htmlFor="password">Password</label>
           <input
             className={submitted && missing.password ? "has-error" : ""}
@@ -215,6 +217,7 @@ export function LoginScreen({
             <div className="google-login" aria-label="Continue with Google" />
           )}
           {error && <p className="login-error">{error}</p>}
+          {role==="admin"&&!registering&&<a href="/pricing">Explore plans or request a demo</a>}
           {role==="admin"&&!registering&&<a href="/team">Staff sign in</a>}
           {(role === "admin" || error?.toLowerCase().includes("verify your email")) && email.trim() && (
             <button

@@ -1,3 +1,4 @@
+import {allowed,requireFeature} from "../business/limits";
 import {
   ConflictException,
   ForbiddenException,
@@ -69,7 +70,7 @@ export class MembershipService {
         order: { createdAt: "DESC" },
       });
     }
-    if (!salonId) return [];
+    if (!salonId||!await allowed(this.plans.manager,salonId,"memberships")) return [];
     return this.plans.find({
       where: { salonId, active: true },
       order: { createdAt: "DESC" },
@@ -78,6 +79,7 @@ export class MembershipService {
 
   async createPlan(dto: CreateMembershipPlanDto, user: RequestUser) {
     const salonId = this.requireSalon(user);
+    await requireFeature(this.plans.manager,salonId,"memberships");
     if (!dto.name?.trim() || Number(dto.sessionCount) < 1)
       throw new ConflictException(
         "Plan name and at least one session are required",
@@ -116,6 +118,7 @@ export class MembershipService {
 
   async issue(dto: CreateMembershipDto, user: RequestUser) {
     const salonId = this.requireSalon(user);
+    await requireFeature(this.plans.manager,salonId,"memberships");
     const plan = await this.plans.findOne({
       where: { id: dto.planId, salonId, active: true },
     });

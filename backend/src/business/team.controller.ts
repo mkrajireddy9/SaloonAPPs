@@ -1,3 +1,4 @@
+import { capacity } from "../business/limits";
 import {
   Controller,
   Get,
@@ -78,18 +79,39 @@ export class TeamController {
   async invite(@Req() { user }: Owner, @Body() dto: Member) {
     const name = dto.name.trim(),
       email = dto.email.trim().toLowerCase();
-    const [member] = await this.db.query(
-      `INSERT INTO halo_team(id,salon,name,email,job,commission)
+    const [member] = await this.db.transaction(async (m) => {
+      await m.query("SELECT id FROM salons WHERE id=$1 AND active FOR UPDATE", [
+        user.salonId,
+      ]);
+      await capacity(m, user.salonId, { invite: true });
+      return m.query(
+        `INSERT INTO halo_team(id,salon,name,email,job,commission)
     SELECT $1,id,$3,$4,$5,$6 FROM salons WHERE id=$2 AND active AND ($5='reception' OR stylists ? $3)
     ON CONFLICT(salon,email) DO UPDATE SET enabled=true, name=excluded.name,job=excluded.job,commission=excluded.commission,
     session_hash=null,link_hash=null WHERE NOT halo_team.enabled RETURNING id`,
-      [randomUUID(), user.salonId, name, email, dto.job, dto.commission],
-    );
+        [randomUUID(), user.salonId, name, email, dto.job, dto.commission],
+      );
+    });
     if (!member)
       throw new ConflictException(
         "Use the configured stylist name and an email without active staff access",
       );
-    return member;
+    const [salon] = await this.db.query(
+      'SELECT "tenantCode" FROM salons WHERE id=$1',
+      [user.salonId],
+    );
+    const delivered = await this.auth
+      .sendEmail(
+        email,
+        "Your Halo staff invitation",
+        "<p>Use Staff sign in with this email and salon code <b>" +
+          salon.tenantCode.replace(/[^a-zA-Z0-9_-]/g, "") +
+          "</b>.</p><a href='" +
+          this.auth.webOrigin(UserRole.ADMIN) +
+          "/team'>Staff sign in</a>",
+      )
+      .catch(() => false);
+    return { ...member, delivered };
   }
   @Post(":id/revoke")
   @UseGuards(JwtAuthGuard, RolesGuard)

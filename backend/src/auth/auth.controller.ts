@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Param,
+  Headers,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -47,8 +49,8 @@ export class AuthController {
   }
   @Post("login")
   @ApiOperation({ summary: "Login and receive a JWT access token" })
-  login(@Body() dto: LoginDto) {
-    return this.service.login(dto);
+  login(@Body() dto: LoginDto, @Headers("user-agent") device: string) {
+    return this.service.login(dto, device);
   }
   @Post("user/request-otp")
   @ApiOperation({ summary: "Send a one-time login code to a customer" })
@@ -56,9 +58,14 @@ export class AuthController {
     return this.service.requestUserOtp(dto);
   }
   @Post("user/verify-otp")
-  @ApiOperation({ summary: "Verify a customer login code and receive JWT tokens" })
-  verifyUserOtp(@Body() dto: VerifyUserOtpDto) {
-    return this.service.verifyUserOtp(dto);
+  @ApiOperation({
+    summary: "Verify a customer login code and receive JWT tokens",
+  })
+  verifyUserOtp(
+    @Body() dto: VerifyUserOtpDto,
+    @Headers("user-agent") device: string,
+  ) {
+    return this.service.verifyUserOtp(dto, device);
   }
   @Post("google") @ApiOperation({ summary: "Sign in with Google" }) google(
     @Body() dto: GoogleLoginDto,
@@ -101,12 +108,30 @@ export class AuthController {
   verifyEmailPost(@Body() dto: VerifyEmailDto) {
     return this.service.verifyEmail(dto.token);
   }
+  @Get("devices")
+  @UseGuards(JwtAuthGuard)
+  devices(@Req() r: { user: { sub: string; sid: string } }) {
+    return this.service.devices(r.user.sub, r.user.sid);
+  }
+  @Post("devices/:id/revoke")
+  @UseGuards(JwtAuthGuard)
+  revoke(
+    @Req() r: { user: { sub: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.service.logout(r.user.sub, id);
+  }
+  @Post("logout-all")
+  @UseGuards(JwtAuthGuard)
+  logoutAll(@Req() r: { user: { sub: string } }) {
+    return this.service.logout(r.user.sub);
+  }
   @Post("logout")
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Revoke the current user refresh token" })
-  logout(@Req() request: { user: { sub: string } }) {
-    return this.service.logout(request.user.sub);
+  logout(@Req() request: { user: { sub: string; sid: string } }) {
+    return this.service.logout(request.user.sub, request.user.sid);
   }
   @Post("heartbeat") @ApiBearerAuth() @UseGuards(JwtAuthGuard) heartbeat(
     @Req() request: { user: { sub: string } },
@@ -122,7 +147,11 @@ export class AuthController {
     @Body() body: { active: boolean },
     @Req() request: { user: { salonId?: string } },
   ) {
-    return this.service.setActive(id, body.active === true, request.user.salonId);
+    return this.service.setActive(
+      id,
+      body.active === true,
+      request.user.salonId,
+    );
   }
   @Get("admin-requests")
   @ApiBearerAuth()

@@ -1,3 +1,4 @@
+import {Linking as BrowserLink} from "react-native"
 import { publicPost } from "../../src/publicPost";
 import { home, target } from "../../src/target";
 import { signIn } from "../../../halo-app";
@@ -41,6 +42,7 @@ export default function Login() {
     ? DEV_DEMO_CREDENTIALS[role] : undefined;
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState<string>(demo?.email ?? "");
+  const [challenge,setChallenge]=useState(false);const [loginCode,setLoginCode]=useState("");
   const [password, setPassword] = useState<string>(demo?.password ?? "");
   const [otp, setOtp] = useState("");
   const [resending, setResending] = useState(false);
@@ -127,13 +129,14 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      const body = await publicPost<{accessToken: string; refreshToken: string; user: {role: string}}>(
+      const body = await publicPost<{secondStep?:boolean;accessToken: string; refreshToken: string; user: {role: string}}>(
         role === "user" ? "/auth/user/verify-otp" : "/auth/login",
         role === "user" ? { phone: indiaPhone, code: otp } : {
-          email: email.trim(), password, role,
+          email: email.trim(), password, role,loginCode:loginCode||undefined,
           tenantCode: role === "admin" ? tenantCode.trim() : undefined,
         },
       );
+      if(body.secondStep){setChallenge(true);return}
       target.checkRole(body.user?.role);
       await setSession(body.accessToken, body.refreshToken);
       router.replace(home);
@@ -239,6 +242,7 @@ export default function Login() {
                     keyboardType="email-address"
                     style={[s.input, submitted && !email.trim() && s.inputError]}
                   />
+                  {challenge&&<><Text style={s.label}>Check your email for a six-digit code. Valid for 5 minutes.</Text><TextInput style={s.input} value={loginCode} onChangeText={setLoginCode} maxLength={6} textContentType="oneTimeCode" placeholder="Leave blank to resend" keyboardType="number-pad"/></>}
                   <Text style={s.label}>Password</Text>
                   <View style={s.passwordRow}>
                     <TextInput
@@ -276,6 +280,7 @@ export default function Login() {
               <Link style={s.helperText} href="/(auth)/forgot-password">Forgot password?</Link>
               {role === "admin" && <>
                 <Link style={s.helperText} href="/(auth)/team">Staff sign in</Link>
+                <Pressable onPress={()=>void BrowserLink.openURL((process.env.EXPO_PUBLIC_WEB_APP_URL||"http://localhost:5173")+"/pricing")}><Text style={s.helperText}>Plans &amp; demo</Text></Pressable>
                 <Link style={s.helperText} href="/(auth)/register">Request salon access</Link>
                 <Pressable disabled={resending} onPress={async () => {
                   if (!email.trim()) return showToast({ type: "warning", message: "Enter your admin email first." });
