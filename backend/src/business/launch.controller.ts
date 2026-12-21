@@ -54,6 +54,30 @@ export class LaunchController {
     private auth: AuthService,
     private media: MediaService,
   ) {}
+  private counts?: { until: number; result: Promise<Record<string, number>> };
+
+  @Get("stats")
+  async stats() {
+    if (process.env.HALO_PUBLIC_STATS !== "true") throw new NotFoundException();
+    if (!this.counts || Date.now() >= this.counts.until) {
+      const result = this.db.query(`
+        SELECT (SELECT count(*)::float8 FROM users WHERE role = 'user') AS customers,
+               count(*)::float8 AS partners,
+               (SELECT count(*)::float8 FROM appointments) AS appointments,
+               (count(*) FILTER (WHERE active))::float8 AS active
+        FROM salons
+      `).then(([row]) => ({
+        customers: row.customers, partners: row.partners,
+        appointments: row.appointments, active: row.active,
+      }));
+      this.counts = { until: Date.now() + 60_000, result };
+      result.catch(() => {
+        if (this.counts?.result === result) this.counts = undefined;
+      });
+    }
+    return this.counts.result;
+  }
+
   @Get("pricing") pricing() {
     return this.db.query(
       "SELECT p.name,p.monthly,p.annual,to_jsonb(l) AS limits FROM halo_plans p LEFT JOIN halo_limits l ON l.plan=p.name WHERE enabled ORDER BY monthly",

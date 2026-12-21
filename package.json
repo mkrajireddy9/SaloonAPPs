@@ -13,7 +13,8 @@
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
-    "install:all": "npm install --workspaces"
+    "install:all": "npm install --workspaces",
+    "marketing": "npm run dev --workspace marketing"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
@@ -22,7 +23,8 @@
   "workspaces": [
     "backend",
     "frontend",
-    "mobile"
+    "mobile",
+    "marketing"
   ],
   "dependencies": {
     "@neon/config": "^1.8.3",

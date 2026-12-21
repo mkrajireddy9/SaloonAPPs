@@ -23,3 +23,6 @@ frontend/.next/
 .expo/
 /tsconfig.json
 frontend/.next-*/
+
+marketing/.next-dev/
+marketing/.env.local
