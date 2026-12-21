@@ -25,6 +25,11 @@ export default function PrivacyPolicyPage() {
         </p>
       </section>
       <section>
+        <h2>Salon records and reminders</h2>
+        <p>Salons can import customer contact details, record staff shifts and keep invoices and payment references. Imported contacts do not create Halo accounts or enroll anyone in messaging. Contact your salon to correct its records. Razorpay handles recurring payment authorization when enabled.</p>
+        <p>Verified phone users can turn on a WhatsApp reminder 30 days after their last completed visit at each salon. You can turn it off in notification preferences.</p>
+      </section>
+      <section>
         <h2>How we use information</h2>
         <p>
           We use this information to manage your account, schedule appointments,

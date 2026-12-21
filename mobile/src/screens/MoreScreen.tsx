@@ -847,13 +847,14 @@ function AdminPriceView({ initial }: { initial: Price[] }) {
     setMessage("");
   };
   async function save() {
-    const invalid = items.some((item) => !String(item.name || "").trim() || Number(item.price) < 0 || !Number(item.durationMinutes));
+    const invalid = items.some(item => !String(item.name || "").trim() || item.price==="" || !Number.isInteger(Number(item.price)) || Number(item.price)<0 || !Number(item.durationMinutes) || Number(item.discountPercent||0)>100 || (Number(item.discountPrice)>0 && Number(item.discountPrice)>=Number(item.price)));
     if (invalid) { setMessage("Complete the service name, price, and duration before saving."); return; }
     try {
-      await api("/salon/price-list", {
+      const saved=await api<Price[]>("/salon/price-list", {
         method: "PUT",
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items:items.map(item=>({...item,price:Number(item.price),durationMinutes:Number(item.durationMinutes),discountPercent:Number(item.discountPercent||0),discountPrice:Number(item.discountPrice||0)})) }),
       });
+      setItems(saved);
       setEditing(null);
       setMessage("Prices saved.");
     } catch (e) {
@@ -888,6 +889,11 @@ function AdminPriceView({ initial }: { initial: Price[] }) {
                   <View style={styles.flexInput}><Text style={styles.fieldLabel}>PRICE (₹)</Text><TextInput value={String(item.price ?? "")} onChangeText={(value) => updateItem(index, { price: value })} keyboardType="numeric" placeholder="Enter price" style={styles.input} placeholderTextColor={palette.textSubtle} /></View>
                   <View style={styles.flexInput}><Text style={styles.fieldLabel}>DURATION (MIN)</Text><TextInput value={String(item.durationMinutes ?? "")} onChangeText={(value) => updateItem(index, { durationMinutes: value })} keyboardType="numeric" placeholder="Enter duration in minutes" style={styles.input} placeholderTextColor={palette.textSubtle} /></View>
                 </View>
+                <View style={styles.twoInputs}>
+                  <View style={styles.flexInput}><Text style={styles.fieldLabel}>DISCOUNT %</Text><TextInput value={String(item.discountPercent || "")} onChangeText={value=>updateItem(index,{discountPercent:value,discountPrice:0})} keyboardType="numeric" style={styles.input}/></View>
+                  <View style={styles.flexInput}><Text style={styles.fieldLabel}>OFFER PRICE (₹)</Text><TextInput value={String(item.discountPrice || "")} onChangeText={value=>updateItem(index,{discountPrice:value,discountPercent:0})} keyboardType="numeric" style={styles.input}/></View>
+                </View>
+                <Pressable accessibilityRole="switch" accessibilityState={{checked:item.active!==false}} onPress={()=>updateItem(index,{active:item.active===false})}><Text style={styles.actionText}>{item.active===false?"Hidden · tap to publish":"Available · tap to hide"}</Text></Pressable>
                 <TextInput value={item.offerText || ""} onChangeText={(value) => updateItem(index, { offerText: value })} placeholder="Optional offer text" style={styles.input} placeholderTextColor={palette.textSubtle} />
                 <Pressable onPress={() => { setItems((current) => current.filter((_, itemIndex) => itemIndex !== index)); setEditing(null); }}>
                   <Text style={styles.deleteText}>Remove service</Text>
@@ -1422,7 +1428,7 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
                   </Pressable>
                 </View>
               ) : null}
-              {item.status !== "Cancelled" ? (
+              {["Requested","Confirmed"].includes(item.status) ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel appointment"
@@ -1984,6 +1990,7 @@ function SalonInfoView({ salon }: { salon: any }) {
 }
 function PreferencesView({ initial, role }: { initial: any; role: "user" | "admin" }) {
   const [email, setEmail] = useState(initial.email !== false);
+  const [rebooking,setRebooking]=useState(initial.rebooking===true);
   const [whatsapp, setWhatsapp] = useState(initial.whatsapp !== false);
   const [appointmentReminders, setAppointmentReminders] = useState(
     initial.appointmentReminders !== false,
@@ -2007,7 +2014,7 @@ function PreferencesView({ initial, role }: { initial: any; role: "user" | "admi
     try {
       await api("/auth/preferences", {
         method: "PUT",
-        body: JSON.stringify({ email, whatsapp, appointmentReminders, push }),
+        body: JSON.stringify({ email, whatsapp,rebooking:whatsapp&&rebooking, appointmentReminders, push }),
       });
       if (push) {
         await registerForPushNotifications();
@@ -2060,13 +2067,16 @@ function PreferencesView({ initial, role }: { initial: any; role: "user" | "admi
           <Text style={styles.preferenceHint}>Reminders for upcoming visits</Text>
         </View>
       </Pressable>
-      <Pressable style={styles.preference} onPress={() => setWhatsapp(!whatsapp)}>
+      <Pressable style={styles.preference} onPress={() => {setWhatsapp(!whatsapp);setRebooking(false)}}>
         <Text style={styles.checkbox}>{whatsapp ? "✓" : ""}</Text>
         <View>
           <Text style={styles.cardTextDark}>WhatsApp updates</Text>
           <Text style={styles.preferenceHint}>Booking and salon messages</Text>
         </View>
       </Pressable>
+      {role==="user"&&whatsapp&&<Pressable accessibilityRole="checkbox" accessibilityState={{checked:rebooking}} style={styles.preference} onPress={()=>setRebooking(!rebooking)}>
+        <Text style={styles.checkbox}>{rebooking?"✓":""}</Text>
+        <View style={{flex:1}}><Text style={styles.cardTextDark}>WhatsApp rebooking reminders</Text><Text style={styles.preferenceHint}>Remind me 30 days after a visit on my verified mobile number.</Text></View></Pressable>}
       <Pressable style={styles.preference} onPress={() => setPush(!push)}>
         <Text style={styles.checkbox}>{push ? "✓" : ""}</Text>
         <View>
@@ -2452,7 +2462,7 @@ function MembershipAdminView({ initial }: { initial: any[] }) {
     try {
       const member = await api<any>("/memberships", {
         method: "POST",
-        body: JSON.stringify({ planId: selectedPlan, guestEmail: memberEmail.trim(), amountPaid: Number(amountPaid) || undefined }),
+        body: JSON.stringify({ planId: selectedPlan, guestEmail: memberEmail.trim(), amountPaid: amountPaid.trim() ? Number(amountPaid) : undefined }),
       });
       setMembers((current) => [member, ...current.filter((item) => item.id !== member.id)]);
       setMemberEmail("");

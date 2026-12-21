@@ -543,6 +543,7 @@ export class AuthService implements OnModuleInit {
   async sendEmail(to: string, subject: string, html: string) {
     if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return false;
     const response = await fetch("https://api.resend.com/emails", {
+      signal:AbortSignal.timeout(12000),
       method: "POST",
       headers: {
         authorization: `Bearer ${process.env.RESEND_API_KEY}`,
@@ -847,8 +848,10 @@ export class AuthService implements OnModuleInit {
     if (!user) throw new UnauthorizedException("User not found");
     user.notificationPreferences = {
       ...{ email: true, push: true, whatsapp: true, appointmentReminders: true },
+      ...user.notificationPreferences,
       ...dto,
     };
+    if(!user.notificationPreferences.whatsapp)user.notificationPreferences.rebooking=false;
     await this.users.save(user);
     return user.notificationPreferences;
   }

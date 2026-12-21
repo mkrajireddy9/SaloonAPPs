@@ -19,6 +19,7 @@ export class WhatsAppService {
   async sendAppointmentTemplate(
     recipientPhone: string,
     parameters: string[],
+    rebookingTemplate?:string,
   ): Promise<string | null> {
     if (!this.isConfigured()) return null;
 
@@ -27,7 +28,7 @@ export class WhatsAppService {
       throw new Error("The WhatsApp recipient phone number is invalid");
 
     const templateName =
-      process.env.WHATSAPP_APPOINTMENT_TEMPLATE || "hello_world";
+      rebookingTemplate || process.env.WHATSAPP_APPOINTMENT_TEMPLATE || "hello_world";
     const languageCode =
       process.env.WHATSAPP_APPOINTMENT_TEMPLATE_LANGUAGE || "en_US";
     const includeParameters =
@@ -43,7 +44,7 @@ export class WhatsAppService {
       name: templateName,
       language: { code: languageCode },
     };
-    if (includeParameters) {
+    if (rebookingTemplate || includeParameters) {
       template.components = [
         {
           type: "body",
@@ -56,6 +57,7 @@ export class WhatsAppService {
     const response = await fetch(
       `https://graph.facebook.com/${apiVersion}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
       {
+        signal:AbortSignal.timeout(12000),
         method: "POST",
         headers: {
           authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
@@ -93,6 +95,7 @@ export class WhatsAppService {
     const response = await fetch(
       `https://graph.facebook.com/${apiVersion}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
       {
+        signal:AbortSignal.timeout(12000),
         method: "POST",
         headers: {
           authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,

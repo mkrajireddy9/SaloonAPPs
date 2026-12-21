@@ -1,7 +1,8 @@
+import {Type} from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayNotEmpty,
-  IsArray,
+  IsArray, ValidateNested, IsInt,
   IsBoolean,
   IsIn,
   IsNumber,
@@ -225,18 +226,18 @@ export class PriceListItemDto {
   @IsString()
   @MinLength(2)
   name!: string;
-  @ApiProperty({ example: 60 }) @IsNumber() @Min(1) durationMinutes!: number;
-  @ApiProperty({ example: 1840 }) @IsNumber() @Min(0) price!: number;
+  @ApiProperty({ example: 60 }) @Type(()=>Number) @IsInt() @Max(1440) @Min(1) durationMinutes!: number;
+  @ApiProperty({ example: 1840 }) @Type(()=>Number) @IsInt() @Max(10000000) @Min(0) price!: number;
   @ApiPropertyOptional({ example: 15 })
   @IsOptional()
-  @IsNumber()
+  @Type(()=>Number) @IsNumber()
   @Min(0)
   @Max(100)
   discountPercent?: number;
   @ApiPropertyOptional({ example: 1564 })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @Type(()=>Number) @IsNumber()
+  @IsInt() @Min(0)
   discountPrice?: number;
   @ApiPropertyOptional({ example: "New guest offer" })
   @IsOptional()
@@ -255,6 +256,7 @@ export class PriceListItemDto {
 export class UpdatePriceListDto {
   @ApiProperty({ type: [PriceListItemDto] })
   @IsArray()
+  @ValidateNested({each:true}) @Type(()=>PriceListItemDto)
   items!: PriceListItemDto[];
 }
 

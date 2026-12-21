@@ -718,7 +718,7 @@ export function AppointmentsScreen({
                   <span className="requested">
                     <i /> {appointment.status}
                   </span>
-                  {appointment.status !== "Cancelled" && (
+                  {["Requested","Confirmed"].includes(appointment.status) && (
                     <div className="appointment-actions">
                       <button
                         className="text-button"

@@ -1,3 +1,5 @@
+import {RegisterScreen} from "../src/components/RegisterScreen";
+import {BusinessPanel} from "../src/components/BusinessPanel";
 import { Link } from "expo-router";
 import { target } from "../src/target";
 import { displayFace } from "../src/theme";
@@ -99,6 +101,8 @@ export default function Admin() {
 
   const { logout, signingOut } = useSignOut();
 
+  if(section==="register-sales"&&me.role==="admin")return <RegisterScreen setup={setSection} back={()=>setSection(undefined)}/>;
+  if(section==="subscriptions"||(section==="team-access"&&me.role==="admin"))return <BusinessPanel team={section==="team-access"} back={()=>setSection(undefined)}/>;
   if (section && me.role === "admin") {
     return (
       <SafeAreaView style={s.safe}>
@@ -142,6 +146,11 @@ export default function Admin() {
         </Pressable>
       </View>
 
+      {me.role && <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-evenly"}}>
+       {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("register-sales")} style={{padding:12}}><Text style={s.signOut}>Register</Text></Pressable>}
+       <Pressable accessibilityRole="button" onPress={()=>setSection("subscriptions")} style={{padding:12}}><Text style={s.signOut}>{me.role==="admin"?"My subscription":"Subscriptions"}</Text></Pressable>
+       {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("team-access")} style={{padding:12}}><Text style={s.signOut}>Team access</Text></Pressable>}
+      </View>}
       {target.role === "admin" && <Link href="/(auth)/close-salon" style={{ color: colors.accentDark, paddingHorizontal: 20, paddingVertical: 10 }}>
         Transfer salon or delete account
       </Link>}

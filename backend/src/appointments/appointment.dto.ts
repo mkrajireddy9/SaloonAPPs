@@ -1,5 +1,5 @@
 import {
-  IsEmail,
+  IsEmail, IsInt, Min, Max,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -65,6 +65,7 @@ export class UpdateAppointmentStatusDto {
   @ApiProperty({ enum: ["Requested", "Confirmed", "Completed", "Cancelled"] })
   @IsIn(["Requested", "Confirmed", "Completed", "Cancelled"])
   status!: "Requested" | "Confirmed" | "Completed" | "Cancelled";
+  @IsOptional() @IsInt() @Min(1) @Max(10000)
   sessionsUsed?: number;
 }
 

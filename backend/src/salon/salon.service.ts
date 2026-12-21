@@ -354,6 +354,9 @@ export class SalonService {
 
   async updatePriceList(dto: UpdatePriceListDto, salonId?: string) {
     const salon = await this.get(salonId);
+    if(dto.items.some(item=>!item?.name?.trim() || item.name.includes(",") || (Number(item.discountPrice)>0 && Number(item.discountPrice)>=item.price))||
+      new Set(dto.items.map(item=>item.name.trim().toLowerCase())).size!==dto.items.length)
+      throw new BadRequestException("Use unique service names without commas and offer prices below the list price");
     const items = dto.items.map((item) => ({
       ...item,
       name: item.name.trim(),

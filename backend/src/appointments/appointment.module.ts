@@ -1,3 +1,4 @@
+import {TeamController} from "../business/team.controller";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Appointment } from "./appointment.entity";
@@ -16,7 +17,7 @@ import { MembershipModule } from "../memberships/membership.module";
     NotificationModule,
     MembershipModule,
   ],
-  controllers: [AppointmentController],
+  controllers: [AppointmentController,TeamController],
   providers: [AppointmentService],
 })
 export class AppointmentModule {}

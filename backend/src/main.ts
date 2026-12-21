@@ -103,7 +103,7 @@ export async function createApplication() {
   app.enableShutdownHooks();
   app.use(requestObservabilityMiddleware);
   app.use(requestSecurityMiddleware);
-  app.use(json({ limit: process.env.JSON_BODY_LIMIT || "10mb" }));
+  app.use(json({ limit: process.env.JSON_BODY_LIMIT || "10mb", verify(req: any, _res: unknown, bytes: Buffer) { if (req.url.includes("webhook")) req.rawBody = bytes; } }));
   const origins = (process.env.CORS_ORIGINS || "http://localhost:5173")
     .split(",")
     .map((value) => value.trim())

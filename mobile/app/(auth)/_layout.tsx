@@ -7,6 +7,7 @@ export default function AuthLayout() {
       <Stack.Screen name="login" />
       <Stack.Protected guard={target.role === "admin"}>
         <Stack.Screen name="close-salon" />
+        <Stack.Screen name="team" />
       </Stack.Protected>
       <Stack.Protected guard={target.role !== "platform_admin"}>
         <Stack.Screen name="register" />

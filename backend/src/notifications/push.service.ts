@@ -62,6 +62,7 @@ export class PushService {
               keys: { p256dh: subscription.p256dh, auth: subscription.auth },
             },
             JSON.stringify({ title, body, url }),
+            { timeout: 12000 },
           );
           await this.repo.update(subscription.id, { lastUsedAt: new Date() });
         } catch (error: any) {

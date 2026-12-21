@@ -115,6 +115,7 @@ export class RefreshTokenDto {
 }
 
 export class NotificationPreferencesDto {
+  @IsOptional() @IsBoolean() rebooking?:boolean;
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()

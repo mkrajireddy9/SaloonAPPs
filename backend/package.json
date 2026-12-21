@@ -6,7 +6,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "test": "npm run build && node --test test/*.test.js",
-    "test:integration": "node --test test/integration/*.test.js",
+    "test:integration": "npm run build && node --test test/integration/*.test.js",
     "check:production": "node scripts/check-production.js",
     "seed:dummy": "node scripts/seed-dummy.js"
   },
@@ -22,12 +22,15 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "csv-parse": "^7.0.3",
     "pg": "^8.13.1",
+    "read-excel-file": "^6.0.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.5",
     "typeorm": "^0.3.20",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.5",

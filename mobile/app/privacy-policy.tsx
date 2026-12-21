@@ -21,7 +21,12 @@ export default function PrivacyPolicy() {
             A clear look at how Halo handles your information.
           </Text>
         </View>
-        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color={palette.accentDark} /><Text style={s.updated}>Updated 20 December 2026</Text></View>
+        <View style={s.updatedPill}><Ionicons name="time-outline" size={13} color={palette.accentDark} /><Text style={s.updated}>Updated 21 December 2026</Text></View>
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Salon records and reminders</Text>
+          <Text style={s.body}>Salons can import contacts, record staff shifts and keep invoices and payment references. Imported contacts do not create accounts or enroll people in messaging. Contact the salon to correct its records. Razorpay handles recurring payment authorization when enabled.</Text>
+          <Text style={s.body}>Verified phone users can opt into WhatsApp reminders 30 days after a completed visit at each salon. Turn them off in notification preferences.</Text>
+        </View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Your privacy matters</Text>
           <Text style={s.body}>

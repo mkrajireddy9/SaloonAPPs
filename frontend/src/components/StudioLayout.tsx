@@ -32,6 +32,9 @@ export type View =
   | "passport"
   | "appointments"
   | "salons"
+  | "register-sales"
+  | "team-access"
+  | "subscriptions"
   | "studio"
   | "salon"
   | "price-list"
@@ -48,6 +51,7 @@ export function StudioLayout({
   platformAdmin = false,
   onLogout,
   notifications,
+  aiEnabled = false,
   guestSalonSelected = false,
   children,
 }: {
@@ -57,6 +61,7 @@ export function StudioLayout({
   platformAdmin?: boolean;
   onLogout: () => void;
   notifications: Appointment[];
+  aiEnabled?: boolean;
   guestSalonSelected?: boolean;
   children: ReactNode;
 }) {
@@ -218,7 +223,16 @@ export function StudioLayout({
           </div>
         </div>
         <nav>
-          <p>{platformAdmin ? "PLATFORM WORKSPACE" : role === "admin" ? "STUDIO WORKSPACE" : "YOUR SPACE"}</p>
+          <p>
+            {platformAdmin
+              ? "PLATFORM WORKSPACE"
+              : role === "admin"
+                ? "STUDIO WORKSPACE"
+                : "YOUR SPACE"}
+          </p>
+          {role==="admin"&&!platformAdmin&&<Nav active={view==="register-sales"} icon={<BarChart3 size={16}/>} label="Salon register" onClick={()=>go("register-sales")}/>}
+          {role==="admin"&&!platformAdmin&&<Nav active={view==="team-access"} icon={<Users size={16}/>} label="Team access" onClick={()=>go("team-access")}/>}
+          {role==="admin"&&<Nav active={view==="subscriptions"} icon={<BarChart3 size={16}/>} label={platformAdmin?"Subscriptions":"My subscription"} onClick={()=>go("subscriptions")}/>}
           {role === "admin" ? (
             platformAdmin ? (
               <>
@@ -237,56 +251,58 @@ export function StudioLayout({
               </>
             ) : (
               <>
-              <Nav
-                active={view === "today"}
-                icon={<Home size={16} />}
-                label="Today"
-                onClick={() => go("today")}
-              />
-              <Nav
-                active={view === "studio"}
-                icon={<BarChart3 size={16} />}
-                label="Studio data"
-                onClick={() => go("studio")}
-              />
-              <Nav
-                active={view === "customers"}
-                icon={<Users size={16} />}
-                label="Customers"
-                onClick={() => go("customers")}
-              />
-              <Nav
-                active={view === "price-list"}
-                icon={<Tag size={16} />}
-                label="Prices & offers"
-                onClick={() => go("price-list")}
-              />
-              <Nav
-                active={view === "products"}
-                icon={<Package size={16} />}
-                label="Products used"
-                onClick={() => go("products")}
-              />
-              {platformAdmin && (
                 <Nav
-                  active={view === "platform-salons"}
-                  icon={<Building2 size={16} />}
-                  label="Platform salons"
-                  onClick={() => go("platform-salons")}
+                  active={view === "today"}
+                  icon={<Home size={16} />}
+                  label="Today"
+                  onClick={() => go("today")}
                 />
-              )}
-              <Nav
-                active={view === "new" || view === "scan" || view === "report"}
-                icon={<Plus size={17} />}
-                label="New consultation"
-                onClick={() => go("new")}
-              />
-              <Nav
-                active={view === "passport"}
-                icon={<BookOpen size={16} />}
-                label="Hair Passports"
-                onClick={() => go("passport")}
-              />
+                <Nav
+                  active={view === "studio"}
+                  icon={<BarChart3 size={16} />}
+                  label="Studio data"
+                  onClick={() => go("studio")}
+                />
+                <Nav
+                  active={view === "customers"}
+                  icon={<Users size={16} />}
+                  label="Customers"
+                  onClick={() => go("customers")}
+                />
+                <Nav
+                  active={view === "price-list"}
+                  icon={<Tag size={16} />}
+                  label="Prices & offers"
+                  onClick={() => go("price-list")}
+                />
+                <Nav
+                  active={view === "products"}
+                  icon={<Package size={16} />}
+                  label="Products used"
+                  onClick={() => go("products")}
+                />
+                {platformAdmin && (
+                  <Nav
+                    active={view === "platform-salons"}
+                    icon={<Building2 size={16} />}
+                    label="Platform salons"
+                    onClick={() => go("platform-salons")}
+                  />
+                )}
+                <Nav
+                  active={
+                    view === "new" || view === "scan" || view === "report"
+                  }
+                  icon={<Plus size={17} />}
+                  label="New consultation"
+                  onClick={() => go("new")}
+                />
+                <Nav
+                  active={view === "passport"}
+                  icon={<BookOpen size={16} />}
+                  label="Hair Passports"
+                  onClick={() => go("passport")}
+                />
               </>
             )
           ) : (
@@ -299,12 +315,14 @@ export function StudioLayout({
               />
               {guestSalonSelected && (
                 <>
-                  <Nav
-                    active={view === "ai-hairstyle"}
-                    icon={<Sparkles size={16} />}
-                    label="AI hairstyle studio"
-                    onClick={() => go("ai-hairstyle")}
-                  />
+                  {aiEnabled && (
+                    <Nav
+                      active={view === "ai-hairstyle"}
+                      icon={<Sparkles size={16} />}
+                      label="AI hairstyle studio"
+                      onClick={() => go("ai-hairstyle")}
+                    />
+                  )}
                   <Nav
                     active={view === "appointments"}
                     icon={<CalendarDays size={16} />}

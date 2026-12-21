@@ -55,7 +55,7 @@ test('all migrations apply and health requires a connected database', async () =
   assert.equal((await call('/health')).status, 200);
   assert.equal(await db.showMigrations(), false);
   const [migration] = await db.query('SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1');
-  assert.equal(migration.name, 'SalonTransfers2220000000000');
+  assert.equal(migration.name, 'Operations2240000000000');
 });
 
 test('real HTTP authorization separates two salons and customers', async () => {
@@ -267,4 +267,263 @@ test('one pay-at-salon invoice per visit, only assigned admin can collect', asyn
   const payment=await collect(admin.token);
   assert.equal(payment.body.status,'Paid',JSON.stringify(payment.body));
   assert.equal((await collect(admin.token)).body.paidAt,payment.body.paidAt);
+});
+
+test('overlapping reservations serialize, adjacent times work, and closed visits stay closed', async () => {
+  const stylist=randomUUID(), date='2099-02-20';
+  const admin=await user('admin',salonB.id);
+  const customer=await user('user');
+  await db.getRepository(Salon).update(salonB.id,{
+    services:['Cut','Hidden'],stylists:[stylist],closedDays:[],
+    branches:[{id:'main',active:true,openingHours:{open:'09:00',close:'19:00'},closedDays:[]}],
+    serviceDetails:[{name:'Cut',durationMinutes:60,price:500,discountPrice:400},{name:'Hidden',active:false,price:100,durationMinutes:30}]
+  });
+  const book=(time,service='Cut',day=date)=>call('/appointments',customer.token,'POST',{salonId:salonB.id,branchId:'main',stylist,date:day,time,service});
+  assert.equal((await book('10:00','Hidden')).status,409);
+  assert.equal((await book('10:00','Cut','2099-02-31')).status,409);
+  assert.equal((await book('10:66')).status,409);
+  const visits=await Promise.all([book('10:00 AM'),book('10:30')]);
+  assert.deepEqual(visits.map(v=>v.status).sort(),[201,409]);
+  const first=visits.find(v=>v.status===201).body;
+  assert.equal(first.price,400);
+  const adjacent=await book(first.time==='10:30'?'11:30':'11:00');
+  assert.equal(adjacent.status,201);
+  const path='/appointments/'+adjacent.body.id;
+  assert.equal((await call(path+'/reschedule',customer.token,'PATCH',{date,time:'10:45'})).status,409);
+  const {MembershipPlan,Membership,MembershipUsage}=require('../../dist/memberships/membership.entity');
+  const plan=await db.getRepository(MembershipPlan).save({salonId:salonB.id,name:'Cut'});
+  const member=await db.getRepository(Membership).save({salonId:salonB.id,planId:plan.id,guestEmail:customer.email,totalSessions:2,remainingSessions:2,startsAt:'2020-01-01',expiresAt:'2099-12-31'});
+  const complete=()=>call(path+'/status',admin.token,'PATCH',{status:'Completed'});
+  for(const r of await Promise.all([complete(),complete()]))assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.equal((await db.getRepository(Membership).findOneByOrFail({id:member.id})).remainingSessions,1);
+  assert.equal(await db.getRepository(MembershipUsage).countBy({appointmentId:adjacent.body.id}),1);
+  assert.equal((await call(path+'/cancel',customer.token,'PATCH')).status,409);
+  assert.equal((await call(path+'/reschedule',customer.token,'PATCH',{date,time:'14:00'})).status,409);
+  assert.equal((await call(path+'/status',admin.token,'PATCH',{status:'Confirmed'})).status,409);
+});
+
+test('platform terms preserve salon isolation, renewal history and receipt uniqueness',async()=>{
+ const root='/subscriptions', plan={name:'Studio',monthly:800,annual:8000,enabled:true};
+ const save=(token,data)=>call(root+'/terms',token,'POST',data);
+ assert.equal((await call(root,guest.token)).status,403);
+ assert.equal((await call(root+'/plans',adminB.token,'POST',plan)).status,403);
+ assert.equal((await call(root+'/plans',platform.token,'POST',plan)).status,201);
+ const term={id:randomUUID(),salon:salonB.id,plan:plan.name,cycle:'trial',grace:2,amount:0};
+ assert.equal((await save(adminB.token,term)).status,403);
+ const trial=await save(platform.token,term);
+ assert.equal(trial.status,201,JSON.stringify(trial.body));
+ assert.equal((await save(platform.token,{...term,id:randomUUID()})).status,409);
+ const paid={...term,id:randomUUID(),cycle:'annual',amount:8000,reference:randomUUID()};
+ assert.equal((await save(platform.token,{...paid,amount:1})).status,409);
+ for(const r of await Promise.all([save(platform.token,paid),save(platform.token,paid)]))assert.equal(r.status,201);
+ assert.equal((await save(platform.token,{...paid,id:randomUUID()})).status,409);
+ const statement=(await call(root,adminB.token)).body;
+ assert.equal(statement.history.length,2);
+ assert.equal(statement.salons.length,1);
+ assert.equal(statement.salons[0].status,'Trial');
+ assert.equal(statement.history[0].starts,statement.history[1].ends);
+ assert.equal((await call(root,adminA.token)).body.history.length,0);
+});
+
+test('membership HTTP forms validate and two redemptions cannot spend the last session twice',async()=>{
+ const plan=await call('/memberships/plans',adminA.token,'POST',{name:'Visit',price:200,sessionCount:1,eligibleServices:['Cut']});
+ assert.equal(plan.status,201,JSON.stringify(plan.body));
+ const membership=await call('/memberships',adminA.token,'POST',{guestEmail:guest.email,planId:plan.body.id});
+ assert.equal(membership.status,201,JSON.stringify(membership.body));
+ const spend=()=>call('/memberships/'+membership.body.id+'/use',adminA.token,'POST',{service:'Cut',sessionsUsed:1});
+ assert.deepEqual((await Promise.all([spend(),spend()])).map(v=>v.status).sort(),[201,409]);
+});
+
+test('team links are single use, attendance is isolated and stylists see only their calendar',async t=>{
+ const auth=app.get(require('../../dist/auth/auth.service').AuthService);
+ const original=auth.sendEmail;
+ let token;
+ t.after(()=>{auth.sendEmail=original});
+ auth.sendEmail=async(_,subject,html)=>{token=html.match(/#login=([a-f0-9]+)/)[1];return true};
+ const name=randomUUID(),email=randomUUID()+'@release.invalid';
+ await db.getRepository(Salon).update(salonA.id,{stylists:[name]});
+ const dto={email,name,job:'stylist',commission:10};
+ assert.equal((await call('/team',guest.token,'POST',dto)).status,403);
+ const member=await call('/team',adminA.token,'POST',dto);
+ assert.equal(member.status,201,JSON.stringify(member.body));
+ const visit={date:'2099-02-12',time:'12:00',service:'Test',stylist:name};
+ await db.getRepository(Appointment).save([{...visit,salonId:salonA.id},{...visit,salonId:salonA.id,stylist:randomUUID()},{...visit,salonId:salonB.id}]);
+ await call('/team/link',null,'POST',{email,code:salonA.tenantCode});
+ const signIn=()=>call('/team/redeem',null,'POST',{token});
+ const session=(await signIn()).body.session;
+ assert.ok(session);
+ assert.equal((await signIn()).status,401);
+ assert.equal((await call('/auth/me',session)).status,401);
+ const read=()=>call('/team/schedule',session);
+ const diary=(await read()).body;
+ assert.equal(diary.visits.length,1);
+ assert.equal(diary.visits[0].stylist,name);
+ assert.equal((await call('/team/visits/'+diary.visits[0].id,session,'POST',{status:'Completed'})).status,403);
+ await call('/team/clock/in',session,'POST');
+ assert.equal((await read()).body.hours.length,1);
+ assert.equal((await call('/team',adminA.token)).body[0].email,email);
+ await call('/team/'+member.body.id+'/revoke',adminB.token,'POST');
+ assert.equal((await read()).status,200);
+ await call('/team/'+member.body.id+'/revoke',adminA.token,'POST');
+ assert.equal((await read()).status,401);
+});
+
+test('mobile and desktop catalog values produce the same multi-service total and duration',async()=>{
+ const stylist=randomUUID();
+ await db.getRepository(Salon).update(salonA.id,{stylists:[stylist],branches:[{id:'main',active:true,openingHours:{open:'09:00',close:'19:00'},closedDays:[]}]});
+ const update=items=>call('/salon/price-list',adminA.token,'PUT',{items});
+ const cut={name:'Trim',price:'500',durationMinutes:'30',discountPercent:'20'};
+ assert.equal((await update([{...cut,discountPercent:110}])).status,400);
+ const catalog=await update([cut,{name:'Wash',price:300,durationMinutes:30,discountPrice:250}]);
+ assert.equal(catalog.status,200,JSON.stringify(catalog.body));
+ assert.equal(catalog.body[0].discountPrice,400);
+ const visit=await call('/appointments',guest.token,'POST',{salonId:salonA.id,date:'2099-02-22',stylist,time:'11:00 AM',service:'Trim, Wash'});
+ assert.equal(visit.status,201,JSON.stringify(visit.body));
+ assert.equal(visit.body.price,650);
+ assert.equal(visit.body.durationMinutes,60);
+});
+
+test('reception may confirm its own salon visits but cannot change another salon',async t=>{
+ const auth=app.get(require('../../dist/auth/auth.service').AuthService);
+ const original=auth.sendEmail;
+ let token;
+ t.after(()=>{auth.sendEmail=original});
+ auth.sendEmail=async(_,subject,html)=>{token=html.match(/<code>([a-f0-9]+)<\/code>/)[1];return true};
+ const email=randomUUID()+'@release.invalid';
+ const member=await call('/team',adminA.token,'POST',{email,name:'Reception',job:'reception',commission:0});
+ assert.equal(member.status,201);
+ await call('/team/link',null,'POST',{email,code:salonA.tenantCode});
+ const {session}=(await call('/team/redeem',null,'POST',{token})).body;
+ const visit={date:'2099-02-12',time:'12:00',service:'Test',stylist:randomUUID()};
+ const [a,b]=await db.getRepository(Appointment).save([{...visit,salonId:salonA.id},{...visit,salonId:salonB.id}]);
+ const confirm=id=>call('/team/visits/'+id,session,'POST',{status:'Confirmed'});
+ assert.equal((await confirm(b.id)).status,404);
+ assert.equal((await confirm(a.id)).status,201);
+ assert.equal((await call('/team/logout',session,'POST')).status,201);
+ assert.equal((await confirm(a.id)).status,401);
+});
+
+test('expired subscriptions prevent new reservations and preserve existing appointments',async()=>{
+ const stylist=randomUUID(), date='2099-02-21';
+ await db.getRepository(Salon).update(salonA.id,{stylists:[stylist],services:['Trim'],branches:[{id:'main',active:true,openingHours:{open:'09:00',close:'19:00'},closedDays:[]}]});
+ const book=time=>call('/appointments',guest.token,'POST',{salonId:salonA.id,stylist,service:'Trim',date,time});
+ const visit=await book('09:00');
+ assert.equal(visit.status,201);
+ await db.query("INSERT INTO halo_plans(name,monthly,annual) VALUES ('Expiry',100,1000)");
+ await db.query("INSERT INTO halo_terms(id,salon,plan,cycle,amount,operator,starts,ends,grace) VALUES ($1,$2,'Expiry','trial',0,$3,'2020-01-01','2020-01-15',1)",[randomUUID(),salonA.id,platform.id]);
+ assert.equal((await book('12:00')).status,409);
+ assert.equal((await call('/appointments/'+visit.body.id+'/cancel',guest.token,'PATCH')).status,200);
+});
+
+test('register handles imports, split bills, taxes, balances and stock atomically',async()=>{
+ const get=(token=adminB.token)=>call('/register',token);
+ const write=(kind,data,id=randomUUID(),token=adminB.token)=>call('/register',token,'POST',{kind,id,data});
+ const file=text=>Buffer.from(text).toString('base64');
+ assert.equal((await get(guest.token)).status,403);
+ assert.equal((await get(platform.token)).status,403);
+ const imported=await write('services',{file:file('name,price,minutes\nSalon wash,200,30')});
+ assert.equal(imported.status,201,JSON.stringify(imported.body));
+ const customers={file:file('name,phone,email\nFirst,919000000099,first@example.invalid')};
+ assert.equal((await write('customers',customers)).body.details.added,1);
+ assert.equal((await write('customers',customers)).body.details.skipped,1);
+ assert.equal((await write('customers',{file:file('name,phone,email\nOops,1,')})).status,400);
+ assert.equal((await write('settings',{legal:'Test',address:'Test',rate:18,gstin:'29ABCDE1234F1Z5',serviceCode:'9997',productCode:'3305'})).status,201);
+ const stock={name:'Oil',supplier:'Local',price:100,cost:50,qty:2,threshold:1};
+ const added=await write('stock',stock);
+ assert.equal(added.status,201,JSON.stringify(added.body));
+ const sale={buyer:'First',place:'KA',rate:1800,lines:[{type:'product',name:'Oil',price:10000,qty:1},{type:'service',name:'Salon wash',price:20000,qty:1}],cash:100,upi:150};
+ assert.equal((await write('sale',{...sale,card:200})).status,400);
+ const id=randomUUID();
+ const both=await Promise.all([write('sale',sale,id),write('sale',sale,id)]);
+ for(const a of both)assert.equal(a.status,201,JSON.stringify(a.body));
+ const summary=(await get()).body;
+ assert.equal(summary.stock[0].units,1);
+ assert.equal(summary.suppliers[0].name,'Local');
+ assert.equal((await write('supplier',{name:'Local',contact:'sample@example.invalid'})).status,201);
+ assert.equal((await get()).body.suppliers[0].contact,'sample@example.invalid');
+ assert.equal((await get(adminA.token)).body.suppliers.length,0);
+ assert.equal((await write('supplier',{name:'Local',remove:true})).status,201);
+ const afterRemoval=(await get()).body;
+ assert.equal(afterRemoval.suppliers.length,0);
+ assert.ok(afterRemoval.entries.some(e=>e.kind==='stock'&&e.details.supplier==='Local'&&e.details.qty===2));
+ assert.equal(summary.open[0].details.total,35400);
+ assert.equal((await get(adminA.token)).body.contacts.length,0);
+ assert.equal((await write('receipt',{ref:id,card:104},randomUUID(),adminA.token)).status,400);
+ assert.equal((await write('receipt',{ref:id,card:104})).status,201);
+ assert.equal((await get()).body.open.length,0);
+ assert.equal((await write('receipt',{ref:id,card:1})).status,400);
+ const last=await Promise.all([write('sale',{...sale,cash:0,upi:0}),write('sale',{...sale,cash:0,upi:0})]);
+ assert.deepEqual(last.map(v=>v.status).sort(),[201,400]);
+ const ref=last.find(v=>v.status===201).body.id;
+ assert.equal((await write('void',{ref,note:'Wrong item'})).status,201);
+ assert.equal((await write('void',{ref,note:'Wrong item'})).status,400);
+ assert.equal((await get()).body.stock[0].units,1);
+ assert.equal((await write('use',{name:'Oil',qty:1,note:'Cabin'})).status,201);
+ assert.equal((await write('expense',{method:'cash',cost:55,note:'Cleaning'})).status,201);
+});
+
+test('hosted subscription requires consent, verifies original webhook bytes and credits one term per payment',async t=>{
+ const variables={RAZORPAY_KEY_ID:'rzp_test_fixture',RAZORPAY_KEY_SECRET:'local-only',SUBSCRIPTIONS_ENABLED:'true',SUBSCRIPTION_WEBHOOK_SECRET:randomUUID()};
+ for(const [k,v] of Object.entries(variables)){const old=process.env[k];process.env[k]=v;t.after(()=>{if(old===undefined)delete process.env[k];else process.env[k]=old;});}
+ const original=global.fetch;
+ const calls=[];
+ t.after(()=>{global.fetch=original});
+ global.fetch=async(url,opts)=>{
+ if(String(url).startsWith(origin))return original(url,opts);
+ if(!String(url).startsWith('https://api.razorpay.com/v1/'))throw Error('External request blocked');
+ calls.push(JSON.parse(opts.body));
+ return Response.json(url.endsWith('plans')?{id:'plan_Local'}:url.endsWith('cancel')?{status:'cancelled'}:{id:'sub_Local',short_url:'https://rzp.io/fixture'});
+ };
+ await db.getRepository(Salon).update(salonB.id,{ownerId:adminB.id});
+ await db.query("INSERT INTO halo_plans VALUES ('AnnualTest',100,1000,true)");
+ const plan={plan:'AnnualTest',cycle:'annual',amount:1000};
+ assert.equal((await call('/renewals',guest.token,'POST',plan)).status,403);
+ const enrolled=await call('/renewals',adminB.token,'POST',plan);
+ assert.equal(enrolled.status,201,JSON.stringify(enrolled.body));
+ assert.equal(calls[0].item.amount,100000);
+ assert.equal(calls[0].period,'yearly');
+ assert.equal((await call('/renewals',adminB.token,'POST',plan)).status,409);
+ const start=Math.max(calls[1].start_at||0,Math.floor(Date.now()/1000));
+ const post=(amount,valid=true)=>{
+ const body=JSON.stringify({event:'subscription.charged',created_at:start,payload:{subscription:{entity:{id:'sub_Local',status:'active',current_start:start,current_end:start+365*86400}},payment:{entity:{id:'pay_local',currency:'INR',status:'captured',amount}}}},null,2);
+ return original(origin+'/renewals/webhook',{method:'POST',body,headers:{'content-type':'application/json','x-razorpay-signature':createHmac('sha256',variables.SUBSCRIPTION_WEBHOOK_SECRET).update(valid?body:'different').digest('hex')}});
+ };
+ assert.equal((await post(100000,false)).status,401);
+ assert.equal((await post(10)).status,409);
+ for(const r of await Promise.all([post(100000),post(100000)]))assert.equal(r.status,201,await r.text());
+ assert.equal((await db.query("SELECT * FROM halo_terms WHERE reference='razorpay:pay_local'")).length,1);
+ assert.equal((await call('/renewals/cancel',adminA.token,'POST')).status,409);
+ assert.equal((await call('/renewals/cancel',adminB.token,'POST')).status,201);
+ assert.equal((await call('/renewals',adminB.token)).body.current,null);
+});
+
+test('reminder jobs respect rebooking opt-in and claim each delivery once',async t=>{
+ const reminders=app.get(require('../../dist/business/reminders.service').Reminders);
+ const auth=app.get(require('../../dist/auth/auth.service').AuthService);
+ const whatsapp=app.get(require('../../dist/notifications/whatsapp.service').WhatsAppService);
+ const send=auth.sendEmail,configured=whatsapp.isConfigured,template=whatsapp.sendAppointmentTemplate;
+ t.after(()=>{auth.sendEmail=send;whatsapp.isConfigured=configured;whatsapp.sendAppointmentTemplate=template});
+ for(const [key,value] of Object.entries({WHATSAPP_RETURN_TEMPLATE:'return_demo',REBOOKING_ENABLED:'true',RENEWAL_REMINDERS_ENABLED:'true',RESEND_API_KEY:'fake',EMAIL_FROM:'test@example.invalid'})){
+ const old=process.env[key];process.env[key]=value;t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old});
+ }
+ const sent=[],emails=[];
+ auth.sendEmail=async to=>{emails.push(to);return true};
+ whatsapp.isConfigured=()=>true;
+ whatsapp.sendAppointmentTemplate=async (to,args,name)=>{sent.push({to,args,name});return 'ok'};
+ const salon=await db.getRepository(Salon).save({name:'Reminder Salon',location:'Test',tenantCode:randomUUID(),ownerId:null});
+ const owner=await db.getRepository(User).save({name:'Owner',email:randomUUID()+'@example.invalid',passwordHash:'test',role:'admin',active:true,emailVerified:true,salonId:salon.id});
+ await db.getRepository(Salon).update(salon.id,{ownerId:owner.id});
+ await db.query("INSERT INTO halo_plans VALUES ('Reminder',100,900,true)");
+ await db.query(`INSERT INTO halo_terms(id,salon,plan,cycle,amount,operator,starts,ends,grace) VALUES ($1,$2,'Reminder','trial',0,$3,current_date-10,(now() AT TIME ZONE 'Asia/Kolkata')::date+1,1)`,[randomUUID(),salon.id,owner.id]);
+ const guest=await db.getRepository(User).save({name:'Test',email:'phone-'+randomUUID()+'@users.halo.local',phone:'+919111111111',passwordHash:'test',active:true,emailVerified:true,notificationPreferences:{whatsapp:true}});
+ const [{day}]=await db.query("SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date-30)::text AS day");
+ await db.getRepository(Appointment).save({date:day,customerId:guest.id,time:'12:00',stylist:'Test',service:'Wash',status:'Completed',salonId:salon.id});
+ await reminders.scan();
+ assert.equal(sent.length,0);
+ assert.ok(emails.includes(owner.email));
+ await db.getRepository(User).update(guest.id,{notificationPreferences:{whatsapp:true,rebooking:true}});
+ await Promise.all([reminders.scan(),reminders.scan()]);
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].name,'return_demo');
+ assert.equal(emails.filter(e=>e===owner.email).length,1);
 });

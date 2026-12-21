@@ -32,6 +32,10 @@
   "packageManager": "npm@11.19.0",
   "overrides": {
     "postcss": "^8.5.35",
+    "glob": {
+      ".": "14.0.9",
+      "minimatch": "11.0.19"
+    },
     "@expo/fingerprint": {
       "minimatch": "11.0.19"
     }

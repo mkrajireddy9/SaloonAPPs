@@ -47,6 +47,7 @@ export class User {
     email: boolean;
     push?: boolean;
     whatsapp?: boolean;
+    rebooking?: boolean;
     appointmentReminders: boolean;
   };
   @Column({ default: false }) emailVerified!: boolean;

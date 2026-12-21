@@ -1,5 +1,8 @@
 import { sessionRole, target } from "./target";
 import { useEffect, useState } from "react";
+import {RegisterScreen} from "./screens/RegisterScreen";
+import {Team} from "./screens/Team";
+import { Subscriptions } from "./screens/Subscriptions";
 import { StudioLayout, type View } from "./components/StudioLayout";
 import { TodayScreen } from "./screens/TodayScreen";
 import { IntakeScreen } from "./screens/IntakeScreen";
@@ -50,9 +53,25 @@ function AppContent() {
   const platformAdmin = role === "admin" && target.role === "platform_admin";
   useEffect(() => {
     if (platformAdmin && view === "today") setView("studio");
-    if (platformAdmin && !["studio", "platform-salons"].includes(view))
+    if (platformAdmin && !["studio", "platform-salons","subscriptions"].includes(view))
       setView("studio");
   }, [platformAdmin, view]);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (role === "user")
+      void request<{ ai: boolean }>("/auth/features")
+        .then((flags) => {
+          if (active) setAiEnabled(flags.ai === true);
+        })
+        .catch(() => {
+          if (active) setAiEnabled(false);
+        });
+    else setAiEnabled(false);
+    return () => {
+      active = false;
+    };
+  }, [role]);
   const [loginError, setLoginError] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [consultation, setConsultation] = useState<Consultation | null>(null);
@@ -148,7 +167,7 @@ function AppContent() {
       "price-list",
       "products",
       "tools",
-      "platform-salons",
+      "platform-salons","subscriptions","team-access","register-sales",
       "customers",
       "account",
       "ai-hairstyle",
@@ -204,7 +223,11 @@ function AppContent() {
       }
       const matches = await request<PublicSalon[]>(`/salon/directory${query}`);
       // Include unmapped branches when the automatic nearby search finds nothing.
-      setSalons(query && !matches.length ? await request<PublicSalon[]>("/salon/directory") : matches);
+      setSalons(
+        query && !matches.length
+          ? await request<PublicSalon[]>("/salon/directory")
+          : matches,
+      );
     } catch {
       setSalons([]);
     }
@@ -311,7 +334,10 @@ function AppContent() {
       target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
       setRole(workspaceRole(result.user.role));
-      navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
+      navigate(
+        workspaceRole(result.user.role) === "admin" ? "today" : "salons",
+        true,
+      );
     } catch (error) {
       clearAuthSession();
       setLoginError(
@@ -329,9 +355,7 @@ function AppContent() {
   ) => {
     setLoginError("");
     const tenant =
-      selectedRole === "admin"
-        ? tenantCode.trim() || undefined
-        : undefined;
+      selectedRole === "admin" ? tenantCode.trim() || undefined : undefined;
     try {
       const result = await request<{
         accessToken: string;
@@ -349,7 +373,10 @@ function AppContent() {
       target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
       setRole(workspaceRole(result.user.role));
-      navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
+      navigate(
+        workspaceRole(result.user.role) === "admin" ? "today" : "salons",
+        true,
+      );
     } catch (error) {
       clearAuthSession();
       setLoginError(
@@ -578,7 +605,10 @@ function AppContent() {
         target.checkRole(result.user.role);
         setAuthSession(result.accessToken, result.refreshToken);
         setRole(workspaceRole(result.user.role));
-        navigate(workspaceRole(result.user.role) === "admin" ? "today" : "salons", true);
+        navigate(
+          workspaceRole(result.user.role) === "admin" ? "today" : "salons",
+          true,
+        );
       }
     } catch (error) {
       setLoginError(
@@ -596,7 +626,9 @@ function AppContent() {
       );
       setLoginError(result.message);
     } catch {
-      setLoginError("We could not resend the verification email. Please try again.");
+      setLoginError(
+        "We could not resend the verification email. Please try again.",
+      );
     }
   };
   if (!role) {
@@ -644,6 +676,7 @@ function AppContent() {
   return (
     <ToastProvider>
       <StudioLayout
+        aiEnabled={aiEnabled}
         view={view}
         setView={navigate}
         role={role}
@@ -656,6 +689,9 @@ function AppContent() {
         }}
         notifications={appointments}
       >
+        {role==="admin"&&!platformAdmin&&view==="register-sales"&&<RegisterScreen setup={target=>navigate(target==="prices"?"price-list":target)}/>}
+        {role==="admin"&&!platformAdmin&&view==="team-access"&&<Team/>}
+        {role==="admin"&&view==="subscriptions"&&<Subscriptions platform={platformAdmin}/>}
         {role === "admin" && !platformAdmin && view === "today" && (
           <TodayScreen
             onNew={() => navigate("new")}
@@ -666,7 +702,9 @@ function AppContent() {
           />
         )}{" "}
         {role === "admin" && platformAdmin && view === "studio" && (
-          <PlatformOverviewScreen onManage={() => navigate("platform-salons")} />
+          <PlatformOverviewScreen
+            onManage={() => navigate("platform-salons")}
+          />
         )}
         {role === "admin" && !platformAdmin && view === "studio" && (
           <>
@@ -689,7 +727,7 @@ function AppContent() {
         )}{" "}
         {role === "admin" && platformAdmin && view === "platform-salons" && (
           <PlatformSalonsScreen onBack={() => navigate("today")} />
-        )} {" "}
+        )}{" "}
         {role === "admin" && !platformAdmin && view === "salon" && (
           <SalonSetupScreen
             config={salon}
@@ -719,25 +757,31 @@ function AppContent() {
             onStart={startConsultation}
           />
         )}{" "}
-        {role === "admin" && !platformAdmin && view === "scan" && consultation && (
-          <ScanScreen
-            consultation={consultation}
-            onBack={() => navigate("new")}
-            onCapture={captureConsultationView}
-            onDone={finishScan}
-            onImage={setScanImage}
-            onQualityCheck={checkImageQuality}
-          />
-        )}{" "}
-        {role === "admin" && !platformAdmin && view === "report" && consultation && (
-          <ReportScreen
-            consultation={consultation}
-            report={report}
-            onBack={() => navigate("scan")}
-            onSave={saveConsultationResult}
-            onGeneratePreview={generateTryOn}
-          />
-        )}{" "}
+        {role === "admin" &&
+          !platformAdmin &&
+          view === "scan" &&
+          consultation && (
+            <ScanScreen
+              consultation={consultation}
+              onBack={() => navigate("new")}
+              onCapture={captureConsultationView}
+              onDone={finishScan}
+              onImage={setScanImage}
+              onQualityCheck={checkImageQuality}
+            />
+          )}{" "}
+        {role === "admin" &&
+          !platformAdmin &&
+          view === "report" &&
+          consultation && (
+            <ReportScreen
+              consultation={consultation}
+              report={report}
+              onBack={() => navigate("scan")}
+              onSave={saveConsultationResult}
+              onGeneratePreview={generateTryOn}
+            />
+          )}{" "}
         {role === "admin" && !platformAdmin && view === "passport" && (
           <PassportScreen
             passport={passport}
@@ -753,7 +797,13 @@ function AppContent() {
             onSelect={selectSalon}
           />
         )}{" "}
-        {role === "user" && view === "ai-hairstyle" && (
+        {role === "user" && view === "ai-hairstyle" && !aiEnabled && (
+          <p>
+            Hairstyle previews are unavailable.{" "}
+            <button onClick={() => navigate("salons")}>Find a salon</button>
+          </p>
+        )}
+        {role === "user" && view === "ai-hairstyle" && aiEnabled && (
           <HairstyleAiScreen
             onBack={() => navigate("salons")}
             onFindSalon={() => navigate("salons")}

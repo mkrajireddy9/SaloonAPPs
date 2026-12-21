@@ -275,6 +275,7 @@ export default function Login() {
                 </Animated.View>
               <Link style={s.helperText} href="/(auth)/forgot-password">Forgot password?</Link>
               {role === "admin" && <>
+                <Link style={s.helperText} href="/(auth)/team">Staff sign in</Link>
                 <Link style={s.helperText} href="/(auth)/register">Request salon access</Link>
                 <Pressable disabled={resending} onPress={async () => {
                   if (!email.trim()) return showToast({ type: "warning", message: "Enter your admin email first." });

@@ -30,15 +30,22 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     private readonly webPush: PushService,
   ) {}
 
+  private readonly pending = new Set<Promise<unknown>>();
+  private track(work:Promise<unknown>) {
+    this.pending.add(work);
+    void work.then(()=>this.pending.delete(work),()=>this.pending.delete(work));
+  }
   private reminderTimer?: NodeJS.Timeout;
   onModuleInit() {
     this.reminderTimer = setInterval(
-      () => void this.queueUpcomingReminders(),
+      () => this.track(this.queueUpcomingReminders().catch(()=>this.logger.warn("Reminder processing failed"))),
       5 * 60 * 1000,
     );
   }
-  onModuleDestroy() {
+  async onModuleDestroy() {
     if (this.reminderTimer) clearInterval(this.reminderTimer);
+    // Reminder jobs can enqueue further push work as they finish.
+    while (this.pending.size) await Promise.allSettled([...this.pending]);
   }
 
   async queueForAppointment(appointment: Appointment, event: string) {
@@ -130,7 +137,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
         : []),
     ];
     const action = event.replace("appointment.", "");
-    void this.mobilePush
+    const mobile = this.mobilePush
       .notifyUsers({
         recipientUserIds,
         salonId: appointment.salonId,
@@ -141,7 +148,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
         payload: { url: "/(tabs)/appointments", appointmentId: appointment.id, event },
       })
       .catch((error) => this.logger.warn(`Mobile push failed: ${error instanceof Error ? error.message : "unknown error"}`));
-    void Promise.all(
+    const web = Promise.all(
       recipientUserIds.map((recipientUserId) =>
         this.webPush.send(
           recipientUserId,
@@ -151,6 +158,8 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
         ),
       ),
     ).catch((error) => this.logger.warn(`Web push failed: ${error instanceof Error ? error.message : "unknown error"}`));
+    this.track(mobile);
+    this.track(web);
     return records;
   }
 

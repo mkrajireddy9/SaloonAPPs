@@ -67,7 +67,9 @@ export function PriceListScreen({
     raw: string,
   ) => {
     setNumericDraft((current) => ({ ...current, [`${field}-${index}`]: raw }));
-    update(index, { [field]: raw === "" ? 0 : Number(raw) });
+    const other = field==="discountPercent"?"discountPrice":field==="discountPrice"?"discountPercent":null;
+    if(other) setNumericDraft(current=>({...current,[other+"-"+index]:""}));
+    update(index, { ...(other?{[other]:0}:{}),[field]: raw === "" ? 0 : Number(raw) });
   };
   const finishNumeric = (index: number, field: string) =>
     setNumericDraft((current) => {

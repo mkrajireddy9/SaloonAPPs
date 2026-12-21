@@ -215,6 +215,7 @@ export function LoginScreen({
             <div className="google-login" aria-label="Continue with Google" />
           )}
           {error && <p className="login-error">{error}</p>}
+          {role==="admin"&&!registering&&<a href="/team">Staff sign in</a>}
           {(role === "admin" || error?.toLowerCase().includes("verify your email")) && email.trim() && (
             <button
               className="text-button verification-resend"

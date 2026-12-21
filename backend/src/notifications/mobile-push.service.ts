@@ -88,6 +88,7 @@ export class MobilePushService {
     for (let index = 0; index < activeTokens.length; index += 100) {
       const batch = activeTokens.slice(index, index + 100);
       const response = await fetch("https://exp.host/--/api/v2/push/send", {
+        signal:AbortSignal.timeout(12000),
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(
@@ -159,6 +160,7 @@ export class MobilePushService {
   private async processReceipts(ticketIds: string[]) {
     try {
       const response = await fetch("https://exp.host/--/api/v2/push/getReceipts", {
+        signal:AbortSignal.timeout(12000),
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ids: ticketIds }),

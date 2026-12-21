@@ -1,3 +1,4 @@
+import {Reminders} from "../business/reminders.service";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { User } from "../auth/user.entity";
@@ -27,7 +28,7 @@ import { MobilePushService } from "./mobile-push.service";
     AuthModule,
   ],
   controllers: [NotificationController, WhatsAppWebhookController],
-  providers: [NotificationService, PushService, WhatsAppService, MobilePushService],
+  providers: [Reminders, NotificationService, PushService, WhatsAppService, MobilePushService],
   exports: [NotificationService, PushService, MobilePushService],
 })
 export class NotificationModule {}

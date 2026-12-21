@@ -77,6 +77,7 @@ export function ToolsScreen({
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [preferences, setPreferences] = useState({
+    whatsapp:false,rebooking:false,
     email: true,
     appointmentReminders: true,
   });
@@ -196,6 +197,38 @@ export function ToolsScreen({
       );
     }
   };
+  const [collecting, setCollecting] = useState(false);
+  async function collect(invoice: Payment) {
+    if (
+      collecting ||
+      !window.confirm(
+        "Confirm receipt of ₹" +
+          invoice.total +
+          " at the salon for " +
+          invoice.invoiceNumber +
+          "?",
+      )
+    )
+      return;
+    setCollecting(true);
+    try {
+      const paid = await request<Payment>(
+        "/payments/" + invoice.id + "/collect",
+        { method: "POST" },
+      );
+      setPayments((current) =>
+        current.map((item) => (item.id === paid.id ? paid : item)),
+      );
+      showToast("Payment received.");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Unable to record payment.",
+        "error",
+      );
+    } finally {
+      setCollecting(false);
+    }
+  }
   const createPayment = async (appointment: Appointment) => {
     try {
       const result = await request<
@@ -231,7 +264,11 @@ export function ToolsScreen({
         } else openRazorpay(checkoutResult);
       } else {
         refreshPayments();
-        showToast("Payment recorded and invoice created.");
+        showToast(
+          result.status === "Paid"
+            ? "Payment recorded."
+            : "Invoice created. Payment is due at the salon.",
+        );
       }
     } catch (error) {
       showToast(
@@ -447,6 +484,10 @@ export function ToolsScreen({
               />
               <span>Appointment reminders</span>
             </label>
+            {role==="user"&&<>
+              <label className="preference-row"><input type="checkbox" checked={!!preferences.whatsapp} onChange={e=>setPreferences({...preferences,whatsapp:e.target.checked,rebooking:false})}/>WhatsApp appointment updates</label>
+              <label className="preference-row"><input type="checkbox" disabled={!preferences.whatsapp} checked={!!preferences.rebooking} onChange={e=>setPreferences({...preferences,rebooking:e.target.checked})}/>Send a WhatsApp rebooking reminder 30 days after my visit (verified mobile accounts)</label>
+            </>}
             <button className="soft wide" onClick={savePreferences}>
               <Save size={15} />
               Save preferences
@@ -499,7 +540,6 @@ export function ToolsScreen({
             </div>
             {appointments
               .filter((appointment) => appointment.status !== "Cancelled")
-              .slice(0, 5)
               .map((appointment) => {
                 const payment = payments.find(
                   (item) => item.appointmentId === appointment.id,
@@ -517,10 +557,26 @@ export function ToolsScreen({
                       <span
                         className={`payment-status ${payment.status.toLowerCase()}`}
                       >
-                        {payment.paymentMethod === "PAY_AT_SALON"
+                        {payment.status === "Pending" &&
+                        payment.paymentMethod === "PAY_AT_SALON"
                           ? "Pay at salon"
                           : payment.status}{" "}
                         · ₹{payment.total.toLocaleString("en-IN")}
+                        {role === "admin" &&
+                          !isPlatformAdmin() &&
+                          payment.status === "Pending" &&
+                          payment.paymentMethod === "PAY_AT_SALON" &&
+                          ["Confirmed", "Completed"].includes(
+                            appointment.status,
+                          ) && (
+                            <button
+                              className="soft"
+                              disabled={collecting}
+                              onClick={() => void collect(payment)}
+                            >
+                              Record payment
+                            </button>
+                          )}
                         <button
                           className="icon-button"
                           title="Download invoice"
@@ -605,7 +661,8 @@ export function ToolsScreen({
                 <p>{item.email}</p>
                 {item.salon && (
                   <small>
-                    {item.salon.name} · tenant {item.salon.tenantCode || "not assigned"}
+                    {item.salon.name} · tenant{" "}
+                    {item.salon.tenantCode || "not assigned"}
                   </small>
                 )}
                 <small>{item.adminApprovalStatus}</small>

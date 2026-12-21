@@ -55,6 +55,7 @@ export class SalonTransferService {
       }
       if (!salon.active || !user.active || !user.emailVerified || user.adminApprovalStatus !== AdminApprovalStatus.APPROVED)
         throw new ConflictException("An active, verified salon owner is required.");
+      await this.checkRenewals(manager,salon.id);
       if (!successor || successor.endsWith(".local") || successor === email ||
           successor === process.env.PLATFORM_ADMIN_EMAIL?.toLowerCase() || await manager.existsBy(User, { email: successor }))
         throw new BadRequestException("Enter a new owner's reachable email that is not already registered.");
@@ -78,6 +79,11 @@ export class SalonTransferService {
     return result;
   }
 
+  private async checkRenewals(manager:EntityManager,salonId:string){
+    const active=await manager.query("SELECT 1 FROM shop_autopay WHERE salon=$1 AND state NOT IN ('completed','expired','failed','cancelled')",[salonId]);
+    if(active.length)throw new ConflictException("Cancel automatic renewal before transferring ownership. Existing coverage is preserved.");
+  }
+
   async accept(dto: AcceptTransfer) {
     const hash = digest(dto.token);
     const [invite] = await this.db.query('SELECT "ownerId" FROM salon_transfers WHERE "tokenHash"=$1 AND "expiresAt">now()', [hash]);
@@ -92,6 +98,7 @@ export class SalonTransferService {
       const [current] = await manager.query('SELECT * FROM salon_transfers WHERE "ownerId"=$1 AND "tokenHash"=$2 AND "expiresAt">now() FOR UPDATE', [owner.id, hash]);
       if (!current || !salon?.active || salon.id !== current.salonId || salon.ownerId !== owner.id)
         throw new ConflictException("This invitation is no longer active.");
+      await this.checkRenewals(manager,salon.id);
       if (await manager.existsBy(User, { email: current.nextEmail }))
         throw new ConflictException("This email already has an account.");
       const next = await manager.save(manager.create(User, {
