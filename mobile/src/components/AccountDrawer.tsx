@@ -192,7 +192,7 @@ export function AccountDrawer({ profile }: Props) {
                 <LaunchPanel/>
                 <Pressable style={s.signOutButton} disabled={signingOut} accessibilityRole="button"
                   onPress={() => { setVisible(false); void logout(); }}>
-                  <Ionicons name="log-out-outline" size={18} color="#B53D32" />
+                  <Ionicons name="log-out-outline" size={18} color={palette.danger} />
                   <Text style={s.footerSignOut}>Sign out</Text>
                 </Pressable>
               </View>
@@ -209,14 +209,14 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     alignItems: "center",
     justifyContent: "center",
   },
   modalRoot: { flex: 1, flexDirection: "row" },
-  scrim: { flex: 1, backgroundColor: "rgba(50,21,41,0.48)" },
+  scrim: { flex: 1, backgroundColor: "rgba(15,22,29,0.48)" },
   drawer: {
     width: "88%",
     height: "100%",
@@ -247,15 +247,15 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  drawerAvatarText: { color: palette.accent, fontSize: 19, fontWeight: "800" },
+  drawerAvatarText: { color: palette.accent, fontSize: 19, fontWeight: "700" },
   identity: { flex: 1 },
-  drawerTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  drawerTitle: { color: palette.text, fontSize: 16, fontWeight: "700" },
   drawerEmail: { color: palette.textMuted, fontSize: 12, marginTop: 3 },
   closeButton: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     alignItems: "center",
@@ -263,9 +263,9 @@ const s = StyleSheet.create({
   },
   eyebrow: {
     color: palette.accentDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.5,
+    letterSpacing: 0.35,
     marginTop: 24,
     marginBottom: 10,
   },
@@ -273,7 +273,7 @@ const s = StyleSheet.create({
     minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 16,
@@ -293,7 +293,7 @@ const s = StyleSheet.create({
   },
   copy: { flex: 1 },
   itemTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
-  itemDescription: { color: palette.textMuted, fontSize: 11, marginTop: 2 },
+  itemDescription: { color: palette.textMuted, fontSize: 12, marginTop: 2 },
   memberCard: {
     backgroundColor: palette.text,
     borderRadius: 20,
@@ -302,8 +302,8 @@ const s = StyleSheet.create({
     marginBottom: 20,
   },
   memberBadgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  memberEyebrow: { color: palette.accent, fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  memberTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", marginTop: 8 },
+  memberEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  memberTitle: { color: palette.surface, fontSize: 20, fontWeight: "700", marginTop: 8 },
   memberDescription: { color: palette.textMutedOnDark, fontSize: 12, marginTop: 4 },
   divider: { height: 1, backgroundColor: palette.border, marginVertical: 18 },
   footer: { marginTop: 20 },
@@ -311,17 +311,17 @@ const s = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  legalLink: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 14, paddingHorizontal: 12 },
+  legalLink: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 14, paddingHorizontal: 12 },
   legalIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: palette.secondary, alignItems: "center", justifyContent: "center", marginRight: 10 },
   legalCopy: { flex: 1 },
   legalTitle: { color: palette.text, fontSize: 13, fontWeight: "700" },
-  legalDescription: { color: palette.textMuted, fontSize: 11, marginTop: 2 },
+  legalDescription: { color: palette.textMuted, fontSize: 12, marginTop: 2 },
   signOutButton: {
     minHeight: 48,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#F3C7C3",
-    backgroundColor: "#FCECEB",
+    borderColor: palette.dangerBorder,
+    backgroundColor: palette.dangerBg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -333,5 +333,5 @@ const s = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
   },
-  footerSignOut: { color: "#B53D32", fontSize: 13, fontWeight: "700" },
+  footerSignOut: { color: palette.danger, fontSize: 13, fontWeight: "700" },
 });

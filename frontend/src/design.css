@@ -1,0 +1,316 @@
+/* Role tokens come from halo-app.ts. Keep tenant overrides scoped to .app. */
+body, .app, .business-page, .login-page {
+  background: var(--cream);
+  color: var(--ink);
+}
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 3px;
+}
+.sidebar :focus-visible { outline-color: var(--halo-accent); }
+.app .sidebar, .login-page .login-art { background: var(--dark); color: white; }
+.sidebar .brand-mark, .login-page .brand-mark {
+  background: transparent;
+  color: var(--halo-accent);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.sidebar .halo-note, .sidebar .brand small { color: var(--halo-on-dark); }
+.sidebar .nav-item.active { background: var(--halo-accent); color: var(--dark); }
+.page-heading h1, .business-page h1 { color: var(--ink); letter-spacing: -.03em; line-height: 1.14; }
+.page-heading label, .login-form .eyebrow {
+  color: var(--rust);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.page-heading p, .login-page .login-copy, .metric-card span { color: var(--muted); }
+.panel, .business-page :is(article, form, details), .salon-directory-card {
+  border-color: var(--line);
+  border-radius: var(--halo-card);
+  box-shadow: none;
+}
+.business-page :is(button, input, select), .primary, .login-form > input {
+  border-radius: var(--halo-control);
+  border-color: var(--line);
+}
+.business-page button, .login-page .login-submit, .salon-directory-card .primary {
+  color: white;
+  background: var(--dark);
+  border: 0;
+  min-height: var(--halo-touch);
+}
+.business-page button:hover, .login-page .login-submit:hover { background: var(--halo-alt); }
+.metrics-grid, .invoice-row, .business-grid, .platform-charts-grid, .appointment-row {
+  font-variant-numeric: tabular-nums;
+}
+.metrics-grid .metric-card { padding: var(--halo-gutter); border-top: 3px solid var(--rust); }
+.metrics-grid .metric-card b { font-size: clamp(22px, 2vw, 32px); letter-spacing: -.025em; color: var(--ink); }
+.metrics-grid .metric-card svg, .chart-heading svg { color: var(--rust); }
+.bar-track i, .revenue-bar-track i { background: var(--rust); }
+
+.login-page .login-message { animation: none; }
+.halo-monogram, .salon-directory-art b {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 76px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--halo-accent);
+  font: 36px Georgia, serif;
+}
+.login-page .login-message h1 {
+  color: white;
+  font-size: clamp(40px, 4.4vw, 76px);
+  line-height: 1.06;
+  max-width: 15ch;
+  text-wrap: balance;
+  margin: 28px 0 20px;
+  letter-spacing: -.035em;
+}
+.login-customer .login-message h1, .login-customer .login-form h2, .salon-directory-page h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.login-page .login-message p { max-width: 40ch; color: var(--halo-on-dark); line-height: 1.6; }
+.login-page .login-form h2 { margin: 12px 0 8px; font-size: clamp(30px, 3vw, 40px); }
+.login-page .login-label { color: var(--ink); font-weight: 600; }
+.login-form > input { color: var(--ink); background: white; min-height: var(--halo-touch); font-size: 16px; }
+.login-form > input:focus { border-color: var(--dark); box-shadow: 0 0 0 3px var(--sage); }
+.login-form .login-error { display: block; color: #962d26; }
+.login-secondary:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 24px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.login-secondary :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 0;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dark);
+  text-underline-offset: 4px;
+}
+.login-secondary a[href="/delete-account"] { color: var(--muted); font-weight: 400; }
+.login-secondary :is(a, button):hover { text-decoration: underline; }
+.salon-directory-art {
+  position: relative;
+  isolation: isolate;
+  background: var(--dark);
+  align-items: center;
+  justify-content: center;
+}
+.salon-directory-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.salon-directory-art span {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: var(--dark);
+  opacity: 1;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+@media (max-width: 720px) {
+  .login-page:not(.recovery-page) .login-panel {
+    padding: 24px var(--halo-gutter) 40px;
+    align-content: start;
+  }
+  .login-page:not(.recovery-page) .login-form { margin: 0 auto; }
+  .login-page .mobile-login-brand {
+    padding: 16px var(--halo-gutter);
+    background: var(--dark);
+    color: white;
+    border-radius: var(--halo-card);
+    font-size: 20px;
+    gap: 12px;
+  }
+  .login-page::after { display: none; }
+  .metrics-grid .metric-card { padding: 12px; }
+}
+
+.halo-help::backdrop{background:#14252399}
+.halo-help button{border:0;border-radius:12px;background:var(--dark);color:white;padding:11px 15px;margin:4px;cursor:pointer}
+.halo-help button[aria-pressed=true]{background:var(--rust)}
+.halo-help article{background:white;padding:16px;border-radius:14px;margin:12px 0;overflow-wrap:anywhere}
+.halo-help p{line-height:1.6;margin:10px 0;white-space:pre-line}
+.halo-help input{display:block;color:var(--dark);background:#fff;width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;margin:6px 0}
+
+/* Workspace headings and forms */
+.app .page-title { align-items: center; gap: 16px; }
+.app .page-title > div { min-width: 0; }
+.app .page-title h1, .business-page h1, .legal-page h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+[data-halo="customer"] :is(.page-title, .legal-page) h1 { font-family: Georgia, serif; font-weight: 400; }
+.app .page-title label, .legal-page .legal-eyebrow, .app .section-label small {
+  color: var(--rust);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+.app .page-title p, .business-page > p, .legal-page section p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 72ch;
+}
+.app .panel { min-width: 0; background-color: white; }
+.app .field :is(input:not([type=checkbox],[type=radio]), textarea, select),
+.app .booking-select-trigger, .halo-help input, .business-page :is(input, select) {
+  border-radius: var(--halo-control);
+  border: 1px solid var(--line);
+  background: var(--halo-subtle);
+  color: var(--ink);
+  min-height: 44px;
+}
+.app .field :is(input, textarea, select):focus, .business-page :is(input, select):focus, .halo-help input:focus {
+  border-color: var(--rust);
+  background: white;
+  box-shadow: 0 0 0 3px var(--sage);
+}
+.app .field .has-error, .app .field [aria-invalid="true"] { border-color: #ac3f33; }
+.app .primary, .app .soft, .app .back { min-height: 44px; border-radius: var(--halo-control); }
+.app .soft, .app .back, .app .round-icon.peach, .app .round-icon.sage, .app .guest-pill {
+  background: var(--sage);
+  color: var(--rust);
+}
+.app .nav-item { min-height: 44px; font-size: 14px; }
+.app .sidebar .halo-note { background: var(--halo-alt); }
+.app .sidebar .halo-note b { color: var(--halo-accent); }
+.app .sidebar .halo-note p, .app .sidebar nav > p { color: var(--halo-on-dark); }
+.app .sidebar .nav-item.active :is(span, svg) { color: inherit; }
+.app .sidebar .nav-item.active { color: var(--ink); }
+.app :is(.no-results, .catalog-empty, .empty-state, .empty-passport, .notification-empty, .empty-appointments, .empty-platform-salons) {
+  padding: 24px 16px;
+  color: var(--muted);
+  background: var(--halo-subtle);
+  border-radius: var(--halo-control);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+.app .salon-directory-grid .empty-state { grid-column: 1 / -1; }
+
+/* Visit selection, history and invoices */
+.app .calendar-day { min-width: 0; min-height: 44px; font-variant-numeric: tabular-nums; }
+.app .calendar-day.selected, .app .tags button.selected, .app .booking-select-option.is-selected {
+  background: var(--dark);
+  color: white;
+  border-color: var(--dark);
+}
+.app .calendar-day.selected small { color: var(--halo-accent); }
+.app .booking-select-option { min-height: 44px; }
+.app .booking-select-option.is-highlighted:not(.is-selected) { color: var(--ink); background: var(--sage); }
+.app .appointment-card, .app .request-row { font-variant-numeric: tabular-nums; }
+.app .invoice-row { align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
+.app .invoice-row > div { flex: 1 1 160px; overflow-wrap: anywhere; }
+.app .invoice-row b { font-size: 15px; color: var(--ink); }
+.app .invoice-row small { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.app .invoice-row .payment-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  white-space: normal;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--sage);
+}
+.app .payment-status small { color: inherit; margin: 0; }
+.app .payment-status.paid { color: #18553b; background: #e5f5eb; }
+.app .payment-status.pending { color: #744609; background: #fff2d8; }
+.app .payment-status.failed { color: #952e25; background: #fceceb; }
+.app .customer-account-grid { align-items: start; }
+.customers [aria-label="Delete account"] { margin-top: 24px; padding: 20px; }
+.customers [aria-label="Delete account"] p { line-height: 1.6; color: var(--muted); max-width: 72ch; }
+.customers [aria-label="Delete account"] .button { color: #942c24; min-height: 44px; padding: 8px 12px; border: 1px solid currentColor; border-radius: var(--halo-control); }
+.customers [aria-label="Delete account"] form button[type=button] { color: var(--ink); margin: 8px; }
+
+/* Staff, plans, stock, register and reports */
+.business-page { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; }
+.business-page :is(article, form, details) { min-width: 0; padding: var(--halo-gutter); }
+.business-page :is(article, details) > p { line-height: 1.55; }
+.business-page :is(a, summary) { color: var(--rust); text-underline-offset: 4px; }
+.business-page label { flex: 1 1 180px; font-size: 14px; }
+.business-page input:not([type=checkbox],[type=radio]), .business-page select { width: 100%; }
+.business-page button { font-weight: 600; padding: 10px 16px; }
+.business-page [role=status]:empty { display: none; }
+.business-page [role=status]:not(:empty) { padding: 12px 16px; border-radius: var(--halo-control); background: var(--sage); color: var(--ink); }
+.business-page .register-buttons button[aria-pressed], .halo-help button[aria-pressed] {
+  color: var(--ink); background: white; border: 1px solid var(--line);
+}
+.business-page .register-buttons button[aria-pressed=true], .halo-help button[aria-pressed=true] {
+  color: var(--rust); background: var(--sage); border-color: var(--rust);
+}
+.business-page .register-total { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.business-page .register-total :is(b,strong) { color: var(--ink); font-size: 18px; }
+.app :is(.data-stat, .staff-report-row, .analytics-row, .catalog-row, .subscription-metrics, .platform-salon-card) { font-variant-numeric: tabular-nums; }
+.app .data-stat strong, .subscription-metrics h2 { color: var(--ink); font-size: clamp(21px, 2vw, 30px); }
+.app .data-stat, .subscription-metrics article { border-top: 3px solid var(--rust); overflow-wrap: anywhere; }
+.app .data-stat span, .subscription-metrics small, .app .analytics-row small { color: var(--muted); font-size: 13px; }
+.app .analytics-row strong { color: var(--rust); }
+.app .salon-setup-tabs, .app .catalog-filters { flex-wrap: wrap; gap: 8px; }
+
+/* Dialogs and navigation */
+.app :is(.booking-modal, .quick-guide-panel, .theme-panel, .notification-panel), .halo-help {
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--halo-card);
+  max-height: 86dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.halo-help button, .toast button { min-height: 44px; min-width: 44px; }
+.app .notification-item { line-height: 1.5; overflow-wrap: anywhere; }
+.app .notification-dot { background: var(--rust); }
+.legal-page, .legal-page h2 { color: var(--ink); }
+.legal-page > a, .legal-page a { color: var(--rust); }
+.legal-page .closure fieldset { border-color: var(--line); }
+@media (max-width: 720px) {
+  .app .page-title { align-items: flex-start; flex-wrap: wrap; }
+  .app .page-title > div { flex: 1 0 100%; }
+  .app .page-title h1 { font-size: 28px; }
+  .app .mobile-bottom-nav button { color: var(--muted); font-size: 11px; }
+  .app .mobile-bottom-nav button.active { color: var(--rust); }
+  .app::after { display: none; }
+  .business-page { gap: 16px; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .business-page :is(article, form, details) { padding: 16px; }
+  .business-page .subscription-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .business-page .subscription-metrics article { padding: 12px; }
+  .register-page > .register-buttons { flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+  .register-page > .register-buttons button { flex: none; }
+  .app :is(.booking-modal, .quick-guide-panel, .notification-panel, .theme-panel) { max-width: calc(100vw - 24px); }
+  .app .invoice-row > div { flex-basis: 100%; }
+  .app .invoice-row .payment-status { flex: 1 1 100%; }
+  .app .field :is(input,textarea,select), .business-page :is(input,select), .halo-help input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *, .login-page *, .toast { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+[data-halo="salon"] .sidebar nav > p:not(:first-child) {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--halo-alt);
+}
+[data-halo="salon"] .sidebar.open { overflow-y: auto; }

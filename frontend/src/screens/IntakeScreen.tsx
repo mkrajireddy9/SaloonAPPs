@@ -52,8 +52,8 @@ export function IntakeScreen({
   return (
     <section className="page intake">
       <ShellTitle
-        eyebrow="01 · BEGIN WITH THE PERSON"
-        title="A little context goes a long way."
+        eyebrow="Step 1 of 3"
+        title="New consultation"
         copy="Start with what you hear. Halo uses this context to make the scan feel more like a second opinion than a verdict."
         back="Back to today"
         onBack={onBack}

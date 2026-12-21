@@ -18,7 +18,7 @@ function statusColors(status: string) {
     case "paid": return { color: colors.success, backgroundColor: colors.successBg };
     case "failed": return { color: colors.danger, backgroundColor: colors.dangerBg };
     case "refunded": return { color: colors.info, backgroundColor: colors.infoBg };
-    case "pending": return { color: "#774709", backgroundColor: colors.warningBg };
+    case "pending": return { color: colors.warning, backgroundColor: colors.warningBg };
     default: return { color: colors.text, backgroundColor: colors.secondary };
   }
 }
@@ -82,7 +82,7 @@ const s = StyleSheet.create({
   },
   line: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   title: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 21, flexShrink: 1, minWidth: "45%" },
-  amount: { marginLeft: "auto", color: colors.text, fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  detail: { color: colors.textSecondary, fontSize: 14, fontWeight: "500", lineHeight: 20, flexShrink: 1 },
+  amount: { marginLeft: "auto", color: colors.text, fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  detail: { color: colors.text, fontSize: 14, fontWeight: "500", lineHeight: 20, flexShrink: 1 },
   badge: { marginLeft: "auto", fontSize: 13, fontWeight: "700", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, overflow: "hidden" },
 });

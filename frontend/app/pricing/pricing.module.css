@@ -1,6 +1,6 @@
 .page {
-  background: #f4f1e9;
-  color: #222d29;
+  background: var(--cream);
+  color: var(--ink);
   min-height: 100dvh;
   font: 16px/1.55 system-ui;
   padding: 0 5vw 50px;
@@ -22,7 +22,7 @@
 }
 .page header,
 .page form {
-  background: #212623;
+  background: var(--dark);
   color: #fffaf1;
   border-radius: 24px;
   padding: clamp(24px, 6vw, 76px);
@@ -30,7 +30,7 @@
 .page h1,
 .page h2,
 .page h3 {
-  font: normal clamp(48px, 8vw, 104px) / 1 Georgia;
+  font: normal clamp(40px, 6vw, 80px) / 1 Georgia;
   margin: 16px 0;
   letter-spacing: -0.04em;
   color: inherit;
@@ -45,16 +45,16 @@
   display: inline-block;
   border: 0;
   border-radius: 12px;
-  background: #eac889;
+  background: var(--halo-accent);
   padding: 12px 20px;
-  color: #212623;
+  color: var(--dark);
   text-decoration: none;
   margin: 4px 6px 4px 0;
   cursor: pointer;
 }
 .page button[aria-pressed="true"] {
   color: white;
-  background: #202b26;
+  background: var(--dark);
 }
 .page h2 {
   font-size: 38px;
@@ -95,4 +95,23 @@
   padding: 14px;
   border-radius: 8px;
   margin: 5px 0 20px;
+}
+
+/* The global workspace header is a single-row toolbar. */
+.page header {
+  font-size: inherit;
+  position: static;
+  display: block;
+  height: auto;
+  min-height: 0;
+  white-space: normal;
+  border: 0;
+}
+.page header h1 {
+  max-width: 17ch;
+  text-wrap: balance;
+}
+.page header p {
+  font: inherit;
+  color: var(--halo-on-dark);
 }

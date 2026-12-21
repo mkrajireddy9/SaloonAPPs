@@ -401,7 +401,7 @@ function MoreHeader({
               width: 42,
               height: 42,
               borderRadius: 14,
-              backgroundColor: "#FFFFFF",
+              backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: palette.border,
               alignItems: "center",
@@ -819,7 +819,7 @@ function AdminSalonView({ salon }: { salon: any }) {
             </View>
           ) : (
             <View style={styles.branchMapEmpty}>
-              <Ionicons name="location-outline" size={18} color="#4c947d" />
+              <Ionicons name="location-outline" size={18} color={palette.accentDark} />
               <Text style={styles.branchMapEmptyText}>Add latitude and longitude to place this branch on the map.</Text>
             </View>
           )}
@@ -875,7 +875,7 @@ function AdminPriceView({ initial }: { initial: Price[] }) {
                 <Text style={styles.catalogItemMeta}>₹{Number(item.price) || 0} · {item.durationMinutes || 60} minutes</Text>
               </View>
               <Pressable style={styles.editButton} onPress={() => setEditing(editing === index ? null : index)}>
-                <Ionicons name={editing === index ? "checkmark-outline" : "create-outline"} size={16} color="#26735a" />
+                <Ionicons name={editing === index ? "checkmark-outline" : "create-outline"} size={16} color={palette.accentDark} />
                 <Text style={styles.editButtonText}>{editing === index ? "Done" : "Edit"}</Text>
               </Pressable>
             </View>
@@ -902,7 +902,7 @@ function AdminPriceView({ initial }: { initial: Price[] }) {
             ) : null}
           </View>
         )) : <Text style={styles.muted}>No services added yet. Add your first service below.</Text>}
-        <Pressable style={styles.addItemButton} onPress={addItem}><Ionicons name="add-outline" size={18} color="#26735a" /><Text style={styles.actionText}>Add service</Text></Pressable>
+        <Pressable style={styles.addItemButton} onPress={addItem}><Ionicons name="add-outline" size={18} color={palette.accentDark} /><Text style={styles.actionText}>Add service</Text></Pressable>
       </View>
       <Pressable style={styles.primary} onPress={() => void save()}>
         <Text style={styles.primaryText}>Save prices</Text>
@@ -988,13 +988,13 @@ function AdminProductView({ initial }: { initial: Product[] }) {
           <View style={styles.catalogItem} key={`product-${item.id || index}`}>
             <View style={styles.catalogItemHeader}>
               <View style={styles.catalogItemCopy}><Text style={styles.catalogItemTitle}>{item.name || "New product"}</Text><Text style={styles.catalogItemMeta}>{item.description || "No description added"}</Text></View>
-              <Pressable style={styles.editButton} onPress={() => setEditing(editing === index ? null : index)}><Ionicons name={editing === index ? "checkmark-outline" : "create-outline"} size={16} color="#26735a" /><Text style={styles.editButtonText}>{editing === index ? "Done" : "Edit"}</Text></Pressable>
+              <Pressable style={styles.editButton} onPress={() => setEditing(editing === index ? null : index)}><Ionicons name={editing === index ? "checkmark-outline" : "create-outline"} size={16} color={palette.accentDark} /><Text style={styles.editButtonText}>{editing === index ? "Done" : "Edit"}</Text></Pressable>
             </View>
             {editing === index ? (
               <View style={styles.catalogEditor}>
-                {item.imageUrl ? <Image source={{ uri: item.previewUri || (String(item.imageUrl).startsWith("http") ? item.imageUrl : `${API_URL}${item.imageUrl}`) }} style={styles.productImagePreview} /> : <View style={styles.productImageEmpty}><Ionicons name="image-outline" size={22} color="#26735a" /><Text style={styles.muted}>No product image added</Text></View>}
+                {item.imageUrl ? <Image source={{ uri: item.previewUri || (String(item.imageUrl).startsWith("http") ? item.imageUrl : `${API_URL}${item.imageUrl}`) }} style={styles.productImagePreview} /> : <View style={styles.productImageEmpty}><Ionicons name="image-outline" size={22} color={palette.accentDark} /><Text style={styles.muted}>No product image added</Text></View>}
                 <Pressable style={[styles.secondary, uploadingIndex === index && styles.disabled]} disabled={uploadingIndex === index} onPress={() => void chooseProductImage(index)}>
-                  <Ionicons name="cloud-upload-outline" size={17} color="#26735a" />
+                  <Ionicons name="cloud-upload-outline" size={17} color={palette.accentDark} />
                   <Text style={styles.actionText}>{uploadingIndex === index ? "Uploading..." : item.imageUrl ? "Change product image" : "Upload product image"}</Text>
                 </Pressable>
                 <Pressable style={styles.preference} onPress={() => setImageConsent((value) => !value)}>
@@ -1010,7 +1010,7 @@ function AdminProductView({ initial }: { initial: Product[] }) {
             ) : null}
           </View>
         )) : <Text style={styles.muted}>No products added yet. Add your first product below.</Text>}
-        <Pressable style={styles.addItemButton} onPress={addItem}><Ionicons name="add-outline" size={18} color="#26735a" /><Text style={styles.actionText}>Add product</Text></Pressable>
+        <Pressable style={styles.addItemButton} onPress={addItem}><Ionicons name="add-outline" size={18} color={palette.accentDark} /><Text style={styles.actionText}>Add product</Text></Pressable>
       </View>
       <Pressable style={styles.primary} onPress={() => void save()}>
         <Text style={styles.primaryText}>Save products</Text>
@@ -1023,10 +1023,10 @@ function AdminThemeView({ initial }: { initial: any }) {
     brandName: initial.brandName || "halo",
     logoMark: initial.logoMark || "h",
     logoUrl: initial.logoUrl || "",
-    primary: initial.primary || "#b9533a",
-    sidebar: initial.sidebar || "#20352d",
-    surface: initial.surface || "#f7f5f0",
-    ink: initial.ink || "#25372f",
+    primary: initial.primary || palette.accentDark,
+    sidebar: initial.sidebar || palette.primary,
+    surface: initial.surface || palette.background,
+    ink: initial.ink || palette.text,
   });
   const [message, setMessage] = useState("");
   const update = (key: string, value: string) =>
@@ -1255,7 +1255,7 @@ function AdminMediaView({ salon }: { salon: any }) {
           <Text style={styles.cardTextDark}>Salon gallery</Text>
         </Pressable>
       </ScrollView>
-      {kind === "salon" ? <View style={styles.galleryAdminCard}><Text style={styles.cardTextDark}>Salon gallery</Text><Text style={styles.muted}>Add multiple photos of the interior, exterior, chairs, and experience.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryAdminRow}>{galleryImages.map((imageUrl, index) => <View style={styles.galleryAdminItem} key={`${imageUrl}-${index}`}><Image source={{ uri: galleryPreviews[imageUrl] || imageUrl, ...(accessToken && !galleryPreviews[imageUrl] ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) }} style={styles.galleryAdminImage} /><Pressable style={styles.galleryRemoveButton} onPress={() => void removeGalleryImage(imageUrl)}><Ionicons name="close" size={14} color="#fff" /></Pressable></View>)}</ScrollView></View> : <><TextInput value={name} onChangeText={setName} placeholder={kind === "service" ? "Enter service name" : "Enter stylist name"} style={styles.input} placeholderTextColor={palette.textSubtle} /><Text style={styles.muted}>Available: {names.join(", ") || "None configured"}</Text></>}
+      {kind === "salon" ? <View style={styles.galleryAdminCard}><Text style={styles.cardTextDark}>Salon gallery</Text><Text style={styles.muted}>Add multiple photos of the interior, exterior, chairs, and experience.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryAdminRow}>{galleryImages.map((imageUrl, index) => <View style={styles.galleryAdminItem} key={`${imageUrl}-${index}`}><Image source={{ uri: galleryPreviews[imageUrl] || imageUrl, ...(accessToken && !galleryPreviews[imageUrl] ? { headers: { authorization: `Bearer ${accessToken}` } } : {}) }} style={styles.galleryAdminImage} /><Pressable style={styles.galleryRemoveButton} onPress={() => void removeGalleryImage(imageUrl)}><Ionicons name="close" size={14} color={palette.surface} /></Pressable></View>)}</ScrollView></View> : <><TextInput value={name} onChangeText={setName} placeholder={kind === "service" ? "Enter service name" : "Enter stylist name"} style={styles.input} placeholderTextColor={palette.textSubtle} /><Text style={styles.muted}>Available: {names.join(", ") || "None configured"}</Text></>}
       <Pressable style={[styles.secondary, busy && styles.disabled]} disabled={busy} onPress={() => void chooseAndUpload()}>
         <Text style={styles.actionText}>{busy ? "Working..." : kind === "salon" ? "Add salon image" : "Choose and upload image"}</Text>
       </Pressable>
@@ -1342,13 +1342,13 @@ function AdminBannerView({ initial }: { initial: any[] }) {
     <View>
       <SectionBanner icon="megaphone-outline" eyebrow="GUEST COMMUNICATION" title="Offers and banners" description="Create polished promotions that help guests choose their next visit." />
       <View style={styles.bannerEditorCard}>
-        <View style={styles.bannerEditorHeader}><View><Text style={styles.formSectionLabel}>CREATE PROMOTION</Text><Text style={styles.bannerEditorTitle}>Build a salon banner</Text></View><View style={styles.bannerEditorIcon}><Ionicons name="megaphone-outline" size={20} color="#dfca73" /></View></View>
+        <View style={styles.bannerEditorHeader}><View><Text style={styles.formSectionLabel}>Create promotion</Text><Text style={styles.bannerEditorTitle}>Build a salon banner</Text></View><View style={styles.bannerEditorIcon}><Ionicons name="megaphone-outline" size={20} color={palette.accent} /></View></View>
         <Text style={styles.bannerFieldLabel}>TITLE</Text>
         <TextInput value={title} onChangeText={setTitle} placeholder="e.g. New customer offer" style={styles.input} placeholderTextColor={palette.textSubtle} />
         <Text style={styles.bannerFieldLabel}>BANNER IMAGE</Text>
         <View style={styles.bannerImageCard}>
-          {imageUrl ? <Image source={{ uri: imageUrl }} style={styles.bannerImagePreview} resizeMode="cover" /> : <View style={styles.bannerImageEmpty}><Ionicons name="image-outline" size={25} color="#4c947d" /><Text style={styles.bannerEmptyTitle}>Add a landscape image</Text><Text style={styles.muted}>Recommended: 1200 × 600</Text></View>}
-          <Pressable style={styles.imageUploadButton} onPress={() => void chooseBannerImage()}><Ionicons name="cloud-upload-outline" size={17} color="#fffdfa" /><Text style={styles.imageUploadText}>{imageUrl ? "Change image" : "Upload image"}</Text></Pressable>
+          {imageUrl ? <Image source={{ uri: imageUrl }} style={styles.bannerImagePreview} resizeMode="cover" /> : <View style={styles.bannerImageEmpty}><Ionicons name="image-outline" size={25} color={palette.accentDark} /><Text style={styles.bannerEmptyTitle}>Add a landscape image</Text><Text style={styles.muted}>Recommended: 1200 × 600</Text></View>}
+          <Pressable style={styles.imageUploadButton} onPress={() => void chooseBannerImage()}><Ionicons name="cloud-upload-outline" size={17} color={palette.surface} /><Text style={styles.imageUploadText}>{imageUrl ? "Change image" : "Upload image"}</Text></Pressable>
         </View>
         <Text style={styles.bannerFieldLabel}>MESSAGE</Text>
         <TextInput value={message} onChangeText={setMessage} placeholder="e.g. Enjoy 15% off your first visit" style={[styles.input, styles.bannerMessageInput]} placeholderTextColor={palette.textSubtle} multiline />
@@ -1409,13 +1409,13 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
               </View>
             </View>
             <View style={styles.appointmentDetails}>
-              <View style={styles.detailItem}><Ionicons name="calendar-clear-outline" size={15} color="#77817c" /><Text style={styles.detailText}>{item.date || "Date pending"}</Text></View>
-              <View style={styles.detailItem}><Ionicons name="time-outline" size={15} color="#77817c" /><Text style={styles.detailText}>{item.time || "Time pending"}</Text></View>
+              <View style={styles.detailItem}><Ionicons name="calendar-clear-outline" size={15} color={palette.textMuted} /><Text style={styles.detailText}>{item.date || "Date pending"}</Text></View>
+              <View style={styles.detailItem}><Ionicons name="time-outline" size={15} color={palette.textMuted} /><Text style={styles.detailText}>{item.time || "Time pending"}</Text></View>
             </View>
             <View style={styles.appointmentActions}>
               {item.status === "Requested" ? (
                 <Pressable style={styles.actionButton} onPress={() => void updateStatus(item.id, "Confirmed")}>
-                  <Ionicons name="checkmark-circle-outline" size={16} color="#26735a" />
+                  <Ionicons name="checkmark-circle-outline" size={16} color={palette.accentDark} />
                   <Text style={styles.actionText}>Confirm</Text>
                 </Pressable>
               ) : null}
@@ -1423,7 +1423,7 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
                 <View style={styles.completionActions}>
                   <TextInput value={sessionsByAppointment[item.id] || "1"} onChangeText={(value) => setSessionsByAppointment((current) => ({ ...current, [item.id]: value.replace(/[^0-9]/g, "") }))} placeholder="Sessions" keyboardType="numeric" style={[styles.input, styles.sessionInput]} />
                   <Pressable style={styles.actionButton} onPress={() => void updateStatus(item.id, "Completed")}>
-                    <Ionicons name="checkmark-done-outline" size={16} color="#26735a" />
+                    <Ionicons name="checkmark-done-outline" size={16} color={palette.accentDark} />
                     <Text style={styles.actionText}>Complete</Text>
                   </Pressable>
                 </View>
@@ -1516,7 +1516,7 @@ function AdminCustomersView({ initial }: { initial: any[] }) {
       <Text style={styles.eyebrow}>STUDIO WORKSPACE</Text>
       <Text style={styles.title}>Customers</Text>
       <View style={styles.customerSummary}>
-        <View style={styles.customerSummaryIcon}><Ionicons name="people-outline" size={23} color="#dfca73" /></View>
+        <View style={styles.customerSummaryIcon}><Ionicons name="people-outline" size={23} color={palette.accent} /></View>
         <View style={styles.customerSummaryCopy}><Text style={styles.customerSummaryTitle}>{items.length} salon guests</Text><Text style={styles.customerSummaryText}>Keep every visit personal and easy to follow.</Text></View>
       </View>
       <TextInput
@@ -1540,11 +1540,11 @@ function AdminCustomersView({ initial }: { initial: any[] }) {
             </View>
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => void toggle(item)}>
-                <Ionicons name={item.active === false ? "checkmark-circle-outline" : "pause-circle-outline"} size={16} color="#26735a" />
+                <Ionicons name={item.active === false ? "checkmark-circle-outline" : "pause-circle-outline"} size={16} color={palette.accentDark} />
                 <Text style={styles.actionText}>{item.active === false ? "Activate" : "Deactivate"}</Text>
               </Pressable>
               <Pressable style={styles.actionButtonMuted} disabled={historyBusy === item.id} onPress={() => void showHistory(item)}>
-                <Ionicons name="time-outline" size={16} color="#b34d38" />
+                <Ionicons name="time-outline" size={16} color={palette.danger} />
                 <Text style={styles.actionText}>{historyBusy === item.id ? "Loading..." : history[item.id] ? "Hide history" : "History"}</Text>
               </Pressable>
             </View>
@@ -1552,7 +1552,7 @@ function AdminCustomersView({ initial }: { initial: any[] }) {
               <View style={styles.historyBox}>
                 <Text style={styles.historyTitle}>Recent visits</Text>
                 {history[item.id].map((visit: any) => (
-                  <View key={visit.id} style={styles.historyRow}><Ionicons name="checkmark-circle-outline" size={15} color="#4c947d" /><Text style={styles.historyText}>{visit.date || "Undated"} · {visit.service || "Appointment"} · {visit.status || "Requested"}</Text></View>
+                  <View key={visit.id} style={styles.historyRow}><Ionicons name="checkmark-circle-outline" size={15} color={palette.accentDark} /><Text style={styles.historyText}>{visit.date || "Undated"} · {visit.service || "Appointment"} · {visit.status || "Requested"}</Text></View>
                 ))}
               </View>
             ) : history[item.id] ? (
@@ -1719,18 +1719,18 @@ function AdminConsultationsView({ initial }: { initial: any[] }) {
           <View style={[styles.actionRow, styles.consultationChipRow]}>
             {(["front", "left", "right"] as const).map((view) => (
               <Pressable key={view} style={[styles.choice, capturedViews.includes(view) && styles.choiceActive]} onPress={() => void captureView(view)}>
-                <Ionicons name={capturedViews.includes(view) ? "checkmark-circle" : "ellipse-outline"} size={15} color={capturedViews.includes(view) ? "#26735a" : "#77817c"} /><Text style={styles.choiceLabel}>{view}</Text>
+                <Ionicons name={capturedViews.includes(view) ? "checkmark-circle" : "ellipse-outline"} size={15} color={capturedViews.includes(view) ? palette.accentDark : palette.textMuted} /><Text style={styles.choiceLabel}>{view}</Text>
               </Pressable>
             ))}
           </View>
           <Text style={styles.formSectionLabel}>PHOTO SOURCE</Text>
           <View style={styles.actionRow}>
             <Pressable style={styles.actionButton} onPress={() => void choosePhoto(true)}>
-              <Ionicons name="camera-outline" size={16} color="#26735a" />
+              <Ionicons name="camera-outline" size={16} color={palette.accentDark} />
               <Text style={styles.actionText}>Take photo</Text>
             </Pressable>
             <Pressable style={styles.actionButtonMuted} onPress={() => void choosePhoto(false)}>
-              <Ionicons name="images-outline" size={16} color="#b34d38" />
+              <Ionicons name="images-outline" size={16} color={palette.danger} />
               <Text style={styles.actionText}>Choose photo</Text>
             </Pressable>
           </View>
@@ -1769,7 +1769,7 @@ function AdminConsultationsView({ initial }: { initial: any[] }) {
                 <View style={styles.consultationCardCopy}><Text style={styles.consultationCardTitle}>{item.guestName || "Guest"}</Text><Text style={styles.muted}>{item.goal || "Style consultation"}</Text></View>
                 <View style={styles.progressPill}><Text style={styles.progressPillText}>{item.status || "Started"}</Text></View>
               </View>
-              <View style={styles.consultationHistoryFooter}><Ionicons name="time-outline" size={14} color="#77817c" /><Text style={styles.historyText}>Consultation record</Text></View>
+              <View style={styles.consultationHistoryFooter}><Ionicons name="time-outline" size={14} color={palette.textMuted} /><Text style={styles.historyText}>Consultation record</Text></View>
             </View>
           ))}
         </View>
@@ -1790,7 +1790,7 @@ function AdminReportsView({ initial }: { initial: any }) {
     <View>
       <SectionBanner icon="bar-chart-outline" eyebrow="MANAGEMENT AREA" title="Reports and analytics" description="Track bookings, revenue, and salon performance in one place." />
       <View style={styles.reportHero}>
-        <View style={styles.reportHeroTop}><Text style={styles.reportHeroEyebrow}>SALON PERFORMANCE</Text><Ionicons name="trending-up-outline" size={22} color="#dfca73" /></View>
+        <View style={styles.reportHeroTop}><Text style={styles.reportHeroEyebrow}>Salon performance</Text><Ionicons name="trending-up-outline" size={22} color={palette.accent} /></View>
         <Text style={styles.reportHeroValue}>₹{Number(analytics.revenue || 0).toLocaleString("en-IN")}</Text>
         <Text style={styles.reportHeroLabel}>Confirmed revenue</Text>
         <View style={styles.reportHeroFooter}><Text style={styles.reportHeroMeta}>{totalBookings} total booking{totalBookings === 1 ? "" : "s"}</Text><Text style={styles.reportHeroMeta}>{analytics.cancellationRate || 0}% cancelled</Text></View>
@@ -1861,9 +1861,9 @@ function AdminApprovalView({ initial }: { initial: any[] }) {
             alignItems: "center",
             gap: 14,
             padding: 12,
-            backgroundColor: "#fffdfa",
+            backgroundColor: palette.surface,
             borderWidth: 1,
-            borderColor: "#d9d6ce",
+            borderColor: palette.border,
             borderRadius: 8,
             marginTop: 8,
           }}
@@ -1874,14 +1874,14 @@ function AdminApprovalView({ initial }: { initial: any[] }) {
             <>
               <Pressable onPress={() => void approve(item.id, true)}>
                 <Text
-                  style={{ color: "#c55239", fontWeight: "700", fontSize: 12 }}
+                  style={{ color: palette.danger, fontWeight: "700", fontSize: 12 }}
                 >
                   Approve
                 </Text>
               </Pressable>
               <Pressable onPress={() => void approve(item.id, false)}>
                 <Text
-                  style={{ color: "#c55239", fontWeight: "700", fontSize: 12 }}
+                  style={{ color: palette.danger, fontWeight: "700", fontSize: 12 }}
                 >
                   Reject
                 </Text>
@@ -1892,7 +1892,7 @@ function AdminApprovalView({ initial }: { initial: any[] }) {
               onPress={() => void toggleUser(item.id, item.active === false)}
             >
               <Text
-                style={{ color: "#c55239", fontWeight: "700", fontSize: 12 }}
+                style={{ color: palette.danger, fontWeight: "700", fontSize: 12 }}
               >
                 {item.active === false ? "Activate" : "Deactivate"}
               </Text>
@@ -2244,7 +2244,7 @@ function BookingView({ salons }: { salons: any[] }) {
             disabled={busy}
           >
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={palette.surface} />
             ) : (
               <Text style={styles.primaryText}>Request appointment</Text>
             )}
@@ -2274,7 +2274,7 @@ function AdminReviewsView({ initial }: { initial: any[] }) {
     <View>
       <SectionBanner icon="heart-outline" eyebrow="GUEST FEEDBACK" title="Share feedback" description="Review guest experiences and keep your salon reputation trusted." />
       <View style={styles.feedbackSummary}>
-        <View style={styles.feedbackSummaryIcon}><Ionicons name="star" size={22} color="#dfca73" /></View>
+        <View style={styles.feedbackSummaryIcon}><Ionicons name="star" size={22} color={palette.accent} /></View>
         <View style={styles.feedbackSummaryCopy}><Text style={styles.feedbackSummaryTitle}>{items.length} guest {items.length === 1 ? "review" : "reviews"}</Text><Text style={styles.feedbackSummaryText}>Approve thoughtful feedback before it appears publicly.</Text></View>
         <View style={styles.feedbackCount}><Text style={styles.feedbackCountValue}>{items.filter((item) => item.status === "Pending").length}</Text><Text style={styles.feedbackCountLabel}>pending</Text></View>
       </View>
@@ -2289,8 +2289,8 @@ function AdminReviewsView({ initial }: { initial: any[] }) {
           <Text style={styles.feedbackComment}>{item.comment || "No written comment provided."}</Text>
           {item.status === "Pending" ? (
             <View style={styles.feedbackActions}>
-              <Pressable style={styles.feedbackPublishButton} onPress={() => void update(item.id, "Published")}><Ionicons name="checkmark-circle-outline" size={17} color="#26735a" /><Text style={styles.feedbackPublishText}>Publish review</Text></Pressable>
-              <Pressable style={styles.feedbackRejectButton} onPress={() => void update(item.id, "Rejected")}><Ionicons name="close-circle-outline" size={17} color="#b34d38" /><Text style={styles.feedbackRejectText}>Reject</Text></Pressable>
+              <Pressable style={styles.feedbackPublishButton} onPress={() => void update(item.id, "Published")}><Ionicons name="checkmark-circle-outline" size={17} color={palette.accentDark} /><Text style={styles.feedbackPublishText}>Publish review</Text></Pressable>
+              <Pressable style={styles.feedbackRejectButton} onPress={() => void update(item.id, "Rejected")}><Ionicons name="close-circle-outline" size={17} color={palette.danger} /><Text style={styles.feedbackRejectText}>Reject</Text></Pressable>
             </View>
           ) : null}
         </View>
@@ -2347,7 +2347,7 @@ function ReviewView() {
         ))}
       </View>
       <View style={styles.reviewDivider} />
-      <View style={styles.reviewVisitHeader}><View><Text style={styles.reviewSectionLabel}>CHOOSE A VISIT</Text><Text style={styles.reviewPrompt}>Which visit would you like to review?</Text></View><Ionicons name="calendar-outline" size={20} color="#4c947d" /></View>
+      <View style={styles.reviewVisitHeader}><View><Text style={styles.reviewSectionLabel}>CHOOSE A VISIT</Text><Text style={styles.reviewPrompt}>Which visit would you like to review?</Text></View><Ionicons name="calendar-outline" size={20} color={palette.accentDark} /></View>
       {completedAppointments.length ? (
         <View style={styles.reviewChoiceList}>
           {completedAppointments.map((item) => (
@@ -2356,14 +2356,14 @@ function ReviewView() {
               style={[styles.reviewChoice, appointmentId === item.id && styles.reviewChoiceActive]}
               onPress={() => setAppointmentId(item.id)}
             >
-              <View style={styles.reviewChoiceIcon}><Ionicons name="checkmark-circle-outline" size={19} color={appointmentId === item.id ? "#26735a" : "#4c947d"} /></View>
+              <View style={styles.reviewChoiceIcon}><Ionicons name="checkmark-circle-outline" size={19} color={appointmentId === item.id ? palette.accentDark : palette.accentDark} /></View>
               <View style={styles.reviewChoiceCopy}><Text style={styles.cardTextDark}>{item.service || "Salon visit"}</Text><Text style={styles.muted}>{item.date} · Visit completed</Text></View>
-              {appointmentId === item.id ? <Ionicons name="checkmark-circle" size={20} color="#26735a" /> : <Ionicons name="chevron-forward" size={17} color="#a7afa9" />}
+              {appointmentId === item.id ? <Ionicons name="checkmark-circle" size={20} color={palette.accentDark} /> : <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />}
             </Pressable>
           ))}
         </View>
       ) : (
-        <View style={styles.reviewEmpty}><Ionicons name="sparkles-outline" size={20} color="#4c947d" /><Text style={styles.reviewEmptyText}>Complete a salon visit before sharing a rating.</Text></View>
+        <View style={styles.reviewEmpty}><Ionicons name="sparkles-outline" size={20} color={palette.accentDark} /><Text style={styles.reviewEmptyText}>Complete a salon visit before sharing a rating.</Text></View>
       )}
       <Text style={styles.reviewSectionLabel}>YOUR FEEDBACK</Text>
       <TextInput value={comment} onChangeText={setComment} placeholder="Tell us about your visit" style={[styles.input, styles.reviewComment]} multiline placeholderTextColor={palette.textSubtle} />
@@ -2488,18 +2488,18 @@ function MembershipAdminView({ initial }: { initial: any[] }) {
     <View>
       <SectionBanner icon="ribbon-outline" eyebrow="STUDIO MEMBERSHIPS" title="Memberships" description="Create plans, assign members, and keep session balances current." />
       <Text style={styles.subheading}>Create a plan</Text>
-      <TextInput value={planName} onChangeText={setPlanName} placeholder="Enter membership plan name" placeholderTextColor="#77817c" style={styles.input} />
+      <TextInput value={planName} onChangeText={setPlanName} placeholder="Enter membership plan name" placeholderTextColor={palette.textMuted} style={styles.input} />
       <View style={styles.twoInputs}>
-        <TextInput value={price} onChangeText={setPrice} placeholder="Enter price" placeholderTextColor="#77817c" keyboardType="numeric" style={[styles.input, styles.halfInput]} />
-        <TextInput value={sessions} onChangeText={setSessions} placeholder="Enter session count" placeholderTextColor="#77817c" keyboardType="numeric" style={[styles.input, styles.halfInput]} />
+        <TextInput value={price} onChangeText={setPrice} placeholder="Enter price" placeholderTextColor={palette.textMuted} keyboardType="numeric" style={[styles.input, styles.halfInput]} />
+        <TextInput value={sessions} onChangeText={setSessions} placeholder="Enter session count" placeholderTextColor={palette.textMuted} keyboardType="numeric" style={[styles.input, styles.halfInput]} />
       </View>
-      <TextInput value={eligibleServices} onChangeText={setEligibleServices} placeholder="Eligible services, comma separated (optional)" placeholderTextColor="#77817c" style={styles.input} />
+      <TextInput value={eligibleServices} onChangeText={setEligibleServices} placeholder="Eligible services, comma separated (optional)" placeholderTextColor={palette.textMuted} style={styles.input} />
       <Pressable style={styles.primary} onPress={() => void createPlan()}><Text style={styles.primaryText}>Create membership plan</Text></Pressable>
       <MessageToast message={message} />
       <Text style={styles.subheading}>Add membership after payment</Text>
       <Text style={styles.muted}>Use the email from the user account. The membership will appear in that user’s More screen.</Text>
-      <TextInput value={memberEmail} onChangeText={setMemberEmail} placeholder="Enter member email address" placeholderTextColor="#77817c" keyboardType="email-address" autoCapitalize="none" style={styles.input} />
-      <TextInput value={amountPaid} onChangeText={setAmountPaid} placeholder="Amount paid (₹)" placeholderTextColor="#77817c" keyboardType="numeric" style={styles.input} />
+      <TextInput value={memberEmail} onChangeText={setMemberEmail} placeholder="Enter member email address" placeholderTextColor={palette.textMuted} keyboardType="email-address" autoCapitalize="none" style={styles.input} />
+      <TextInput value={amountPaid} onChangeText={setAmountPaid} placeholder="Amount paid (₹)" placeholderTextColor={palette.textMuted} keyboardType="numeric" style={styles.input} />
       <View style={styles.choiceRow}>
         {plans.map((plan) => (
           <Pressable key={plan.id} style={[styles.choice, selectedPlan === plan.id && styles.choiceActive]} onPress={() => setSelectedPlan(plan.id)}>
@@ -2526,8 +2526,8 @@ function MembershipAdminView({ initial }: { initial: any[] }) {
             </Pressable> : null}
           </View>
           {editingId === item.id ? <View style={styles.twoInputs}>
-            <TextInput value={editAmount} onChangeText={setEditAmount} placeholder="Amount paid" placeholderTextColor="#77817c" keyboardType="numeric" style={[styles.input, styles.halfInput]} />
-            <TextInput value={editSessions} onChangeText={setEditSessions} placeholder="Sessions left" placeholderTextColor="#77817c" keyboardType="numeric" style={[styles.input, styles.halfInput]} />
+            <TextInput value={editAmount} onChangeText={setEditAmount} placeholder="Amount paid" placeholderTextColor={palette.textMuted} keyboardType="numeric" style={[styles.input, styles.halfInput]} />
+            <TextInput value={editSessions} onChangeText={setEditSessions} placeholder="Sessions left" placeholderTextColor={palette.textMuted} keyboardType="numeric" style={[styles.input, styles.halfInput]} />
             <Pressable style={styles.primary} onPress={() => void saveMembership(item.id, {})}><Text style={styles.primaryText}>Save changes</Text></Pressable>
           </View> : null}
         </View>
@@ -2648,9 +2648,9 @@ const styles = StyleSheet.create({
   },
   topEyebrow: {
     color: palette.accentDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.6,
+    letterSpacing: 0.35,
   },
   topTitle: { color: palette.text, fontSize: 29, ...displayFace, marginTop: 2 },
   hero: {
@@ -2665,7 +2665,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: "rgba(255,180,204,0.16)",
+    backgroundColor: palette.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 14,
@@ -2673,9 +2673,9 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1 },
   heroEyebrow: {
     color: palette.accent,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.6,
+    letterSpacing: 0.35,
   },
   heroTitle: { color: palette.textOnDark, fontSize: 28, ...displayFace, marginTop: 2 },
   heroSubtitle: { color: palette.textMutedOnDark, fontSize: 13, marginTop: 2 },
@@ -2700,9 +2700,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  avatarText: { color: palette.text, fontSize: 17, fontWeight: "800" },
+  avatarText: { color: palette.text, fontSize: 17, fontWeight: "700" },
   identityCopy: { flex: 1 },
-  identityTitle: { color: palette.textOnDark, fontWeight: "800", fontSize: 14 },
+  identityTitle: { color: palette.textOnDark, fontWeight: "700", fontSize: 14 },
   identityEmail: { color: palette.textMutedOnDark, fontSize: 12, marginTop: 2 },
   focusHeader: {
     flexDirection: "row",
@@ -2716,16 +2716,16 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "rgba(255,180,204,0.16)",
+    backgroundColor: palette.primarySoft,
     borderWidth: 1,
-    borderColor: "rgba(255,180,204,0.38)",
+    borderColor: palette.borderDark,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   focusCopy: { flex: 1, minWidth: 0 },
-  focusEyebrow: { color: palette.accent, fontSize: 9, fontWeight: "700", letterSpacing: 1.4 },
-  focusTitle: { color: palette.textOnDark, fontSize: 20, fontWeight: "800", marginTop: 3 },
+  focusEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  focusTitle: { color: palette.textOnDark, fontSize: 20, fontWeight: "700", marginTop: 3 },
   focusDescription: { color: palette.textMutedOnDark, fontSize: 12, marginTop: 3 },
   quickNav: { paddingBottom: 8, paddingRight: 16 },
   quickNavChip: {
@@ -2733,7 +2733,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: palette.border,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -2744,15 +2744,15 @@ const styles = StyleSheet.create({
   quickNavTextActive: { color: palette.textOnDark },
   groupTitle: {
     color: palette.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
+    letterSpacing: 0.35,
+
     marginBottom: 9,
     marginLeft: 3,
   },
   settingsGroup: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 20,
@@ -2783,7 +2783,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 13,
   },
-  settingIconActive: { backgroundColor: "rgba(255,180,204,0.18)", borderColor: "rgba(255,180,204,0.4)" },
+  settingIconActive: { backgroundColor: palette.primarySoft, borderColor: palette.borderDark },
   settingCopy: { flex: 1, paddingRight: 8 },
   settingTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
   settingTitleActive: { color: palette.textOnDark },
@@ -2793,14 +2793,14 @@ const styles = StyleSheet.create({
   subheading: {
     color: palette.text,
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 22,
     marginBottom: 10,
   },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 16,
@@ -2808,12 +2808,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   infoRowCopy: { flex: 1 },
-  priceText: { color: palette.text, fontSize: 15, fontWeight: "800" },
+  priceText: { fontVariant: ["tabular-nums"], color: palette.text, fontSize: 15, fontWeight: "700" },
   membershipCard: { backgroundColor: palette.text, borderRadius: 20, padding: 18, marginTop: 12 },
   membershipTopline: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  membershipTitle: { color: palette.textOnDark, fontSize: 18, fontWeight: "800" },
-  membershipStatus: { color: palette.accent, fontWeight: "800", textTransform: "capitalize" },
-  membershipBalance: { color: palette.textOnDark, fontSize: 22, fontWeight: "800", marginTop: 14, marginBottom: 8 },
+  membershipTitle: { color: palette.textOnDark, fontSize: 18, fontWeight: "700" },
+  membershipStatus: { color: palette.accent, fontWeight: "700", textTransform: "capitalize" },
+  membershipBalance: { color: palette.textOnDark, fontSize: 22, fontWeight: "700", marginTop: 14, marginBottom: 8 },
   actionRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 12 },
   appointmentActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 8 },
   completionActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
@@ -2822,68 +2822,68 @@ const styles = StyleSheet.create({
   cancelPressed: { backgroundColor: palette.dangerBg },
   cancelText: { color: palette.danger, fontSize: 12, fontWeight: "600" },
   mediaChipRow: { flexDirection: "row", alignItems: "center", marginTop: 12, paddingRight: 8 },
-  actionButton: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF6F0", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },
-  actionButtonMuted: { flexDirection: "row", alignItems: "center", backgroundColor: "#FCECEB", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },
-  appointmentCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 12, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  actionButton: { flexDirection: "row", alignItems: "center", backgroundColor: palette.successBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },
+  actionButtonMuted: { flexDirection: "row", alignItems: "center", backgroundColor: palette.dangerBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8 },
+  appointmentCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 12, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   appointmentHeader: { flexDirection: "row", alignItems: "center" },
   appointmentIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginRight: 11 },
   appointmentIdentity: { flex: 1, minWidth: 0 },
-  appointmentTitle: { color: palette.text, fontSize: 15, fontWeight: "800" },
-  statusBadge: { backgroundColor: "#FEF5E7", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
-  statusConfirmed: { backgroundColor: "#EAF6F0" },
-  statusCancelled: { backgroundColor: "#FCECEB" },
-  statusText: { color: "#9A6316", fontSize: 10, fontWeight: "800" },
-  statusTextConfirmed: { color: "#1F6E50" },
-  statusTextCancelled: { color: "#B53D32" },
+  appointmentTitle: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  statusBadge: { backgroundColor: palette.warningBg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
+  statusConfirmed: { backgroundColor: palette.successBg },
+  statusCancelled: { backgroundColor: palette.dangerBg },
+  statusText: { color: palette.warning, fontSize: 12, fontWeight: "700" },
+  statusTextConfirmed: { color: palette.success },
+  statusTextCancelled: { color: palette.danger },
   appointmentDetails: { flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: palette.borderLight, marginTop: 14, paddingTop: 12 },
   detailItem: { flexDirection: "row", alignItems: "center", marginRight: 16, marginBottom: 2 },
   detailText: { color: palette.textSecondary, fontSize: 12, fontWeight: "600", marginLeft: 5 },
   metricsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginTop: 8 },
   metricCard: {
     width: "48.5%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
   },
-  reportHero: { backgroundColor: palette.text, borderRadius: 22, padding: 20, marginTop: 14, shadowColor: palette.text, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  reportHero: { backgroundColor: palette.primary, borderRadius: 16, padding: 20, marginTop: 14, shadowColor: palette.text, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   reportHeroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  reportHeroEyebrow: { color: palette.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.4 },
-  reportHeroValue: { color: palette.textOnDark, fontSize: 30, fontWeight: "800", marginTop: 14 },
+  reportHeroEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  reportHeroValue: { fontVariant: ["tabular-nums"], color: palette.textOnDark, fontSize: 30, fontWeight: "700", marginTop: 14 },
   reportHeroLabel: { color: palette.textMutedOnDark, fontSize: 12, marginTop: 2 },
-  reportHeroFooter: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.14)", marginTop: 16, paddingTop: 12 },
-  reportHeroMeta: { color: palette.accent, fontSize: 11, fontWeight: "700" },
-  reportMetricGrid: { flexDirection: "row", justifyContent: "space-between", marginTop: 14 },
-  reportStatusRow: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 14, marginBottom: 10 },
+  reportHeroFooter: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.14)", marginTop: 16, paddingTop: 12 },
+  reportHeroMeta: { color: palette.accent, fontSize: 12, fontWeight: "700" },
+  reportMetricGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginTop: 14 },
+  reportStatusRow: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 14, marginBottom: 10 },
   reportStatusHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   reportStatusName: { flexDirection: "row", alignItems: "center", flex: 1 },
   reportStatusDot: { width: 9, height: 9, borderRadius: 5, marginRight: 9 },
-  reportStatusDotGold: { backgroundColor: palette.accent },
-  reportStatusDotGreen: { backgroundColor: "#1F6E50" },
-  reportStatusDotRed: { backgroundColor: "#B53D32" },
+  reportStatusDotGold: { backgroundColor: palette.accentDark },
+  reportStatusDotGreen: { backgroundColor: palette.success },
+  reportStatusDotRed: { backgroundColor: palette.danger },
   reportTrack: { height: 8, backgroundColor: palette.secondary, borderRadius: 4, overflow: "hidden", marginTop: 10 },
   reportProgress: { height: 8, borderRadius: 4 },
-  reportProgressGold: { backgroundColor: palette.accent },
-  reportProgressGreen: { backgroundColor: "#1F6E50" },
-  reportProgressRed: { backgroundColor: "#B53D32" },
-  metricLabel: { color: palette.textMuted, fontSize: 10, fontWeight: "700", marginTop: 5, textTransform: "uppercase" },
-  statusCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 13, marginBottom: 10 },
+  reportProgressGold: { backgroundColor: palette.accentDark },
+  reportProgressGreen: { backgroundColor: palette.success },
+  reportProgressRed: { backgroundColor: palette.danger },
+  metricLabel: { color: palette.textMuted, fontSize: 12, fontWeight: "700", marginTop: 5 },
+  statusCard: { flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 13, marginBottom: 10 },
   statusCardIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center", marginRight: 10 },
   statusCardLabel: { color: palette.text, fontSize: 13, fontWeight: "700", flex: 1, textTransform: "capitalize" },
   statusCount: { minWidth: 34, height: 30, borderRadius: 10, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center" },
-  statusCountText: { color: palette.text, fontWeight: "800" },
-  metricValue: { color: palette.text, fontSize: 22, fontWeight: "800" },
+  statusCountText: { color: palette.text, fontWeight: "700" },
+  metricValue: { fontVariant: ["tabular-nums"], color: palette.text, fontSize: 22, fontWeight: "700" },
   center: { alignItems: "center", padding: 35, gap: 8 },
   muted: { color: palette.textMuted, marginTop: 6, fontSize: 12 },
-  error: { color: "#B53D32", padding: 22 },
-  message: { color: "#1F6E50", marginTop: 12 },
+  error: { color: palette.danger, padding: 22 },
+  message: { color: palette.success, marginTop: 12 },
   eyebrow: {
     color: palette.accentDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.6,
+    letterSpacing: 0.35,
   },
   title: {
     color: palette.text,
@@ -2900,13 +2900,13 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   fieldLabel: { color: palette.text, fontWeight: "700", fontSize: 12, marginBottom: 6 },
-  reviewFormCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 4 },
+  reviewFormCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 4 },
   reviewRatingHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   reviewVisitHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 11 },
-  reviewSectionLabel: { color: palette.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.2, marginBottom: 7 },
-  reviewPrompt: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  reviewSectionLabel: { color: palette.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginBottom: 7 },
+  reviewPrompt: { color: palette.text, fontSize: 16, fontWeight: "700" },
   ratingPill: { backgroundColor: palette.accentSoft, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
-  ratingPillText: { color: palette.accentDark, fontSize: 12, fontWeight: "800" },
+  ratingPillText: { color: palette.accentDark, fontSize: 12, fontWeight: "700" },
   starPicker: { flexDirection: "row", justifyContent: "center", gap: 9, marginTop: 15, marginBottom: 2 },
   starButton: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.background, alignItems: "center", justifyContent: "center" },
   starButtonSelected: { backgroundColor: palette.accentSoft },
@@ -2917,44 +2917,44 @@ const styles = StyleSheet.create({
   reviewSubmit: { marginTop: 14 },
   primaryDisabled: { opacity: 0.45 },
   reviewChoiceList: { gap: 9, marginBottom: 4 },
-  reviewChoice: { minHeight: 64, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  reviewChoice: { minHeight: 64, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
   reviewChoiceActive: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
   reviewChoiceIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: palette.secondary, alignItems: "center", justifyContent: "center", marginRight: 10 },
   reviewChoiceCopy: { flex: 1, minWidth: 0 },
   reviewEmpty: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: palette.background, borderRadius: 14, padding: 12, marginBottom: 4 },
   reviewEmptyText: { flex: 1, color: palette.textSecondary, fontSize: 12, lineHeight: 17 },
-  reviewPendingBadge: { alignSelf: "flex-start", backgroundColor: "#FEF5E7", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginTop: 7 },
-  reviewPendingText: { color: "#9A6316", fontSize: 10, fontWeight: "800" },
+  reviewPendingBadge: { alignSelf: "flex-start", backgroundColor: palette.warningBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginTop: 7 },
+  reviewPendingText: { color: palette.warning, fontSize: 12, fontWeight: "700" },
   feedbackSummary: { flexDirection: "row", alignItems: "center", backgroundColor: palette.text, borderRadius: 20, padding: 16, marginBottom: 14 },
-  feedbackSummaryIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,180,204,0.16)", borderWidth: 1, borderColor: "rgba(255,180,204,0.35)", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  feedbackSummaryIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.primarySoft, borderWidth: 1, borderColor: palette.borderDark, alignItems: "center", justifyContent: "center", marginRight: 11 },
   feedbackSummaryCopy: { flex: 1, minWidth: 0 },
-  feedbackSummaryTitle: { color: palette.textOnDark, fontSize: 16, fontWeight: "800" },
-  feedbackSummaryText: { color: palette.textMutedOnDark, fontSize: 11, lineHeight: 16, marginTop: 3 },
+  feedbackSummaryTitle: { color: palette.textOnDark, fontSize: 16, fontWeight: "700" },
+  feedbackSummaryText: { color: palette.textMutedOnDark, fontSize: 12, lineHeight: 16, marginTop: 3 },
   feedbackCount: { alignItems: "center", minWidth: 46, borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.16)", paddingLeft: 10 },
-  feedbackCountValue: { color: palette.accent, fontSize: 20, fontWeight: "800" },
-  feedbackCountLabel: { color: palette.textMutedOnDark, fontSize: 9, fontWeight: "700", textTransform: "uppercase", marginTop: 2 },
-  feedbackCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 11, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  feedbackCountValue: { color: palette.accent, fontSize: 20, fontWeight: "700" },
+  feedbackCountLabel: { color: palette.textMutedOnDark, fontSize: 12, fontWeight: "700",  marginTop: 2 },
+  feedbackCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 11, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   feedbackHeader: { flexDirection: "row", alignItems: "center" },
   feedbackAvatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center", marginRight: 10 },
-  feedbackAvatarText: { color: palette.text, fontSize: 17, fontWeight: "800" },
+  feedbackAvatarText: { color: palette.text, fontSize: 17, fontWeight: "700" },
   feedbackIdentity: { flex: 1, minWidth: 0 },
-  feedbackName: { color: palette.text, fontSize: 14, fontWeight: "800" },
-  feedbackMeta: { color: palette.textMuted, fontSize: 11, marginTop: 3 },
-  feedbackStatus: { backgroundColor: "#FEF5E7", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 7 },
-  feedbackStatusPublished: { backgroundColor: "#EAF6F0" },
-  feedbackStatusRejected: { backgroundColor: "#FCECEB" },
-  feedbackStatusText: { color: "#9A6316", fontSize: 10, fontWeight: "800" },
-  feedbackStatusTextPublished: { color: "#1F6E50" },
-  feedbackStatusTextRejected: { color: "#B53D32" },
+  feedbackName: { color: palette.text, fontSize: 14, fontWeight: "700" },
+  feedbackMeta: { color: palette.textMuted, fontSize: 12, marginTop: 3 },
+  feedbackStatus: { backgroundColor: palette.warningBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 7 },
+  feedbackStatusPublished: { backgroundColor: palette.successBg },
+  feedbackStatusRejected: { backgroundColor: palette.dangerBg },
+  feedbackStatusText: { color: palette.warning, fontSize: 12, fontWeight: "700" },
+  feedbackStatusTextPublished: { color: palette.success },
+  feedbackStatusTextRejected: { color: palette.danger },
   feedbackRating: { flexDirection: "row", alignItems: "center", marginTop: 14 },
-  feedbackStars: { color: palette.accent, fontSize: 16, letterSpacing: 1 },
-  feedbackRatingText: { color: palette.textMuted, fontSize: 11, fontWeight: "700", marginLeft: 8 },
+  feedbackStars: { color: palette.accent, fontSize: 16, letterSpacing: 0.35 },
+  feedbackRatingText: { color: palette.textMuted, fontSize: 12, fontWeight: "700", marginLeft: 8 },
   feedbackComment: { color: palette.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 10 },
   feedbackActions: { flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: palette.borderLight, marginTop: 14, paddingTop: 12, gap: 8 },
-  feedbackPublishButton: { flex: 1, minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#EAF6F0", borderWidth: 1, borderColor: "#C5E4D4" },
-  feedbackPublishText: { color: "#1F6E50", fontSize: 12, fontWeight: "700", marginLeft: 5 },
-  feedbackRejectButton: { minHeight: 42, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FCECEB", borderWidth: 1, borderColor: "#F3C7C3" },
-  feedbackRejectText: { color: "#B53D32", fontSize: 12, fontWeight: "700", marginLeft: 5 },
+  feedbackPublishButton: { flex: 1, minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: palette.successBg, borderWidth: 1, borderColor: palette.successBorder },
+  feedbackPublishText: { color: palette.success, fontSize: 12, fontWeight: "700", marginLeft: 5 },
+  feedbackRejectButton: { minHeight: 42, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: palette.dangerBg, borderWidth: 1, borderColor: palette.dangerBorder },
+  feedbackRejectText: { color: palette.danger, fontSize: 12, fontWeight: "700", marginLeft: 5 },
   input: {
     height: 48,
     borderWidth: 1,
@@ -2976,23 +2976,23 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     marginTop: 12,
   },
-  notificationPreferencesCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 16 },
-  notificationCardEyebrow: { color: palette.accent, fontSize: 9, fontWeight: "700", letterSpacing: 1.2, marginBottom: 5 },
-  notificationCardTitle: { color: palette.text, fontSize: 17, fontWeight: "800" },
-  notificationCardTitleDark: { color: palette.textOnDark, fontSize: 17, fontWeight: "800" },
+  notificationPreferencesCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 16 },
+  notificationCardEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginBottom: 5 },
+  notificationCardTitle: { color: palette.text, fontSize: 17, fontWeight: "700" },
+  notificationCardTitleDark: { color: palette.textOnDark, fontSize: 17, fontWeight: "700" },
   notificationActivityHeader: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 22, marginBottom: 10 },
-  notificationActivityTitle: { color: palette.text, fontSize: 19, fontWeight: "800", marginTop: 3 },
-  notificationActivityHint: { color: palette.accentDark, fontSize: 11, fontWeight: "700", paddingBottom: 2 },
-  notificationHistoryTitle: { flex: 1, color: palette.text, fontSize: 13, fontWeight: "800" },
+  notificationActivityTitle: { color: palette.text, fontSize: 19, fontWeight: "700", marginTop: 3 },
+  notificationActivityHint: { color: palette.accentDark, fontSize: 12, fontWeight: "700", paddingBottom: 2 },
+  notificationHistoryTitle: { flex: 1, color: palette.text, fontSize: 13, fontWeight: "700" },
   notificationHistoryMessage: { flex: 1, color: palette.textMuted, fontSize: 12, lineHeight: 16, marginTop: 4 },
-  notificationHistoryCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 14, marginBottom: 9 },
+  notificationHistoryCard: { flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 14, marginBottom: 9 },
   notificationUnreadCard: { borderColor: palette.accentBorder, backgroundColor: palette.accentSoft },
   notificationStatusDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: palette.accent, marginLeft: 10 },
   notificationReadDot: { backgroundColor: palette.textMutedOnDark },
   twoInputs: { flexDirection: "row", gap: 10 },
   halfInput: { flex: 1 },
   branchCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 16,
@@ -3007,9 +3007,9 @@ const styles = StyleSheet.create({
   },
   branchTitleWrap: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
   branchIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center", marginRight: 9 },
-  branchTitle: { color: palette.text, fontSize: 14, fontWeight: "800" },
-  branchHint: { color: palette.textMuted, fontSize: 11, marginTop: 2 },
-  activeText: { color: "#1F6E50", fontWeight: "700" },
+  branchTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
+  branchHint: { color: palette.textMuted, fontSize: 12, marginTop: 2 },
+  activeText: { color: palette.success, fontWeight: "700" },
   secondary: {
     minHeight: 46,
     borderRadius: 12,
@@ -3021,160 +3021,160 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   multiline: { height: 90, paddingTop: 13, textAlignVertical: "top" },
-  editorCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 4, marginBottom: 4 },
+  editorCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 4, marginBottom: 4 },
   editorHeader: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
   editorHeaderCopy: { flex: 1, minWidth: 0 },
   editorIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center", marginRight: 10 },
-  editorTitle: { color: palette.text, fontSize: 14, fontWeight: "800" },
-  editorHint: { color: palette.textMuted, fontSize: 11, marginTop: 3 },
+  editorTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
+  editorHint: { color: palette.textMuted, fontSize: 12, marginTop: 3 },
   catalogItem: { backgroundColor: palette.background, borderWidth: 1, borderColor: palette.border, borderRadius: 14, padding: 12, marginTop: 10 },
   catalogItemHeader: { flexDirection: "row", alignItems: "center" },
   catalogItemCopy: { flex: 1, minWidth: 0, paddingRight: 8 },
-  catalogItemTitle: { color: palette.text, fontSize: 14, fontWeight: "800" },
+  catalogItemTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
   catalogItemMeta: { color: palette.textMuted, fontSize: 12, marginTop: 4 },
   productImagePreview: { width: "100%", height: 150, borderRadius: 14, backgroundColor: palette.secondary, marginBottom: 9 },
   productImageEmpty: { height: 86, borderRadius: 14, backgroundColor: palette.secondary, alignItems: "center", justifyContent: "center", marginBottom: 9 },
-  galleryAdminCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 10 },
+  galleryAdminCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 10 },
   galleryAdminRow: { gap: 9, paddingTop: 11, paddingRight: 2 },
   galleryAdminItem: { width: 112, height: 92, borderRadius: 13, overflow: "hidden", backgroundColor: palette.secondary, position: "relative" },
   galleryAdminImage: { width: "100%", height: "100%" },
-  galleryRemoveButton: { position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(50,21,41,0.8)", alignItems: "center", justifyContent: "center" },
+  galleryRemoveButton: { position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(15,22,29,0.8)", alignItems: "center", justifyContent: "center" },
   editButton: { flexDirection: "row", alignItems: "center", backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
   editButtonText: { color: palette.accentDark, fontSize: 12, fontWeight: "700", marginLeft: 4 },
   catalogEditor: { borderTopWidth: 1, borderTopColor: palette.border, marginTop: 12, paddingTop: 4 },
   flexInput: { flex: 1, minWidth: 0 },
   addItemButton: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12 },
-  deleteText: { color: "#B53D32", fontSize: 12, fontWeight: "700", marginTop: 4 },
+  deleteText: { color: palette.danger, fontSize: 12, fontWeight: "700", marginTop: 4 },
   sectionBanner: { flexDirection: "row", alignItems: "center", backgroundColor: palette.text, borderRadius: 20, padding: 16, marginTop: 4, marginBottom: 14 },
-  sectionBannerIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,180,204,0.16)", borderWidth: 1, borderColor: "rgba(255,180,204,0.35)", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  sectionBannerIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.primarySoft, borderWidth: 1, borderColor: palette.borderDark, alignItems: "center", justifyContent: "center", marginRight: 11 },
   sectionBannerCopy: { flex: 1, minWidth: 0 },
-  sectionBannerEyebrow: { color: palette.accent, fontSize: 9, fontWeight: "700", letterSpacing: 1.4 },
-  sectionBannerTitle: { color: palette.textOnDark, fontSize: 17, fontWeight: "800", marginTop: 3 },
+  sectionBannerEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  sectionBannerTitle: { color: palette.textOnDark, fontSize: 17, fontWeight: "700", marginTop: 3 },
   sectionBannerDescription: { color: palette.textMutedOnDark, fontSize: 12, lineHeight: 16, marginTop: 3 },
-  setupSummary: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 18 },
+  setupSummary: { flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 18 },
   setupSummaryIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, alignItems: "center", justifyContent: "center", marginRight: 10 },
   setupSummaryCopy: { flex: 1, minWidth: 0 },
-  setupSummaryTitle: { color: palette.text, fontSize: 15, fontWeight: "800" },
-  setupSummaryText: { color: palette.textMuted, fontSize: 11, marginTop: 3 },
-  activePill: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF6F0", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 7 },
-  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#1F6E50", marginRight: 5 },
-  activePillText: { color: "#1F6E50", fontSize: 10, fontWeight: "700" },
+  setupSummaryTitle: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  setupSummaryText: { color: palette.textMuted, fontSize: 12, marginTop: 3 },
+  activePill: { flexDirection: "row", alignItems: "center", backgroundColor: palette.successBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 7 },
+  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.success, marginRight: 5 },
+  activePillText: { color: palette.success, fontSize: 12, fontWeight: "700" },
   stylistSectionHeader: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 10, marginBottom: 10 },
-  stylistSectionTitle: { color: palette.text, fontSize: 19, fontWeight: "800", marginTop: 3 },
-  stylistSectionCount: { color: palette.accentDark, fontSize: 11, fontWeight: "700", paddingBottom: 2 },
-  stylistProfileCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 15, marginBottom: 12 },
+  stylistSectionTitle: { color: palette.text, fontSize: 19, fontWeight: "700", marginTop: 3 },
+  stylistSectionCount: { color: palette.accentDark, fontSize: 12, fontWeight: "700", paddingBottom: 2 },
+  stylistProfileCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 15, marginBottom: 12 },
   stylistProfileHeader: { flexDirection: "row", alignItems: "center", paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: palette.borderLight },
   stylistAvatar: { width: 44, height: 44, borderRadius: 15, backgroundColor: palette.text, alignItems: "center", justifyContent: "center", marginRight: 10 },
-  stylistAvatarText: { color: palette.accent, fontSize: 18, fontWeight: "800" },
+  stylistAvatarText: { color: palette.accent, fontSize: 18, fontWeight: "700" },
   stylistProfileCopy: { flex: 1, minWidth: 0 },
-  stylistName: { color: palette.text, fontSize: 15, fontWeight: "800" },
-  stylistMeta: { color: palette.textMuted, fontSize: 11, marginTop: 3 },
+  stylistName: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  stylistMeta: { color: palette.textMuted, fontSize: 12, marginTop: 3 },
   stylistStatusPill: { flexDirection: "row", alignItems: "center", backgroundColor: palette.accentSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 6 },
-  stylistStatusText: { color: palette.accentDark, fontSize: 10, fontWeight: "800" },
-  stylistFieldLabel: { color: palette.accentDark, fontSize: 9, fontWeight: "700", letterSpacing: 1.2, marginTop: 13, marginBottom: 6 },
+  stylistStatusText: { color: palette.accentDark, fontSize: 12, fontWeight: "700" },
+  stylistFieldLabel: { color: palette.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginTop: 13, marginBottom: 6 },
   stylistInput: { height: 46, borderWidth: 1, borderColor: palette.border, borderRadius: 12, backgroundColor: palette.background, paddingHorizontal: 12, color: palette.text, marginBottom: 9 },
   scheduleDivider: { height: 1, backgroundColor: palette.borderLight, marginTop: 3 },
   scheduleHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  scheduleHint: { color: palette.textMuted, fontSize: 10, marginTop: 13, marginBottom: 6 },
-  formSectionTitle: { color: palette.text, fontSize: 17, fontWeight: "800", marginBottom: 8 },
-  formSectionLabel: { color: palette.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.3, marginTop: 6, marginBottom: 7 },
-  formCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 4 },
-  formCardTitle: { color: palette.text, fontSize: 15, fontWeight: "800", marginBottom: 3 },
+  scheduleHint: { color: palette.textMuted, fontSize: 12, marginTop: 13, marginBottom: 6 },
+  formSectionTitle: { color: palette.text, fontSize: 17, fontWeight: "700", marginBottom: 8 },
+  formSectionLabel: { color: palette.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginTop: 6, marginBottom: 7 },
+  formCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 4 },
+  formCardTitle: { color: palette.text, fontSize: 15, fontWeight: "700", marginBottom: 3 },
   consultationSummary: { flexDirection: "row", alignItems: "center", backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder, borderRadius: 18, padding: 14, marginBottom: 12 },
-  consultationSummaryIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginRight: 10 },
+  consultationSummaryIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.surface, alignItems: "center", justifyContent: "center", marginRight: 10 },
   consultationSummaryCopy: { flex: 1 },
-  consultationSummaryTitle: { color: palette.text, fontSize: 14, fontWeight: "800" },
+  consultationSummaryTitle: { color: palette.text, fontSize: 14, fontWeight: "700" },
   consultationSummaryText: { color: palette.textSecondary, fontSize: 12, marginTop: 2 },
-  consultationCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 16, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  consultationCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 16, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   consultationCardHeader: { flexDirection: "row", alignItems: "center" },
   consultationAvatar: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.text, alignItems: "center", justifyContent: "center", marginRight: 10 },
-  consultationAvatarText: { color: palette.accent, fontSize: 18, fontWeight: "800" },
+  consultationAvatarText: { color: palette.accent, fontSize: 18, fontWeight: "700" },
   consultationCardCopy: { flex: 1 },
-  consultationCardTitle: { color: palette.text, fontSize: 15, fontWeight: "800" },
+  consultationCardTitle: { color: palette.text, fontSize: 15, fontWeight: "700" },
   progressPill: { backgroundColor: palette.accentSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  progressPillText: { color: palette.accentDark, fontSize: 10, fontWeight: "800" },
+  progressPillText: { color: palette.accentDark, fontSize: 12, fontWeight: "700" },
   choiceLabel: { color: palette.text, fontSize: 12, fontWeight: "700", marginLeft: 5 },
   recommendationCard: { backgroundColor: palette.background, borderWidth: 1, borderColor: palette.border, borderRadius: 14, padding: 12, marginBottom: 8 },
   recommendationTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  scorePill: { color: "#1F6E50", backgroundColor: "#EAF6F0", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, fontSize: 10, fontWeight: "800" },
-  consultationHistoryCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 10 },
+  scorePill: { color: palette.success, backgroundColor: palette.successBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, fontWeight: "700" },
+  consultationHistoryCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 18, padding: 14, marginBottom: 10 },
   consultationHistoryHeader: { flexDirection: "row", alignItems: "center" },
   consultationHistoryFooter: { flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: palette.borderLight, marginTop: 11, paddingTop: 9 },
   consultationStartButton: { marginBottom: 8 },
   consultationChipRow: { marginTop: 10 },
   rewardCard: { backgroundColor: palette.text, borderRadius: 22, padding: 18, marginTop: 14, marginBottom: 14 },
   rewardCardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  rewardEyebrow: { color: palette.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
-  rewardTitle: { color: palette.textOnDark, fontSize: 19, fontWeight: "800", marginTop: 5 },
+  rewardEyebrow: { color: palette.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  rewardTitle: { color: palette.textOnDark, fontSize: 19, fontWeight: "700", marginTop: 5 },
   rewardHint: { color: palette.textMutedOnDark, fontSize: 12, lineHeight: 17, marginTop: 5, maxWidth: 250 },
-  rewardCurrency: { color: palette.accent, fontSize: 28, fontWeight: "800" },
+  rewardCurrency: { color: palette.accent, fontSize: 28, fontWeight: "700" },
   rewardInputRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 },
-  rewardInputWrap: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 12 },
-  rewardInputPrefix: { color: palette.accentDark, fontSize: 16, fontWeight: "800", marginRight: 5 },
-  rewardInput: { flex: 1, color: palette.text, fontSize: 15, fontWeight: "800", paddingVertical: 0 },
+  rewardInputWrap: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, borderRadius: 12, paddingHorizontal: 12 },
+  rewardInputPrefix: { color: palette.accentDark, fontSize: 16, fontWeight: "700", marginRight: 5 },
+  rewardInput: { flex: 1, color: palette.text, fontSize: 15, fontWeight: "700", paddingVertical: 0 },
   rewardSaveButton: { minHeight: 46, justifyContent: "center", backgroundColor: palette.accent, borderRadius: 12, paddingHorizontal: 14 },
-  rewardSaveText: { color: palette.text, fontSize: 12, fontWeight: "800" },
-  couponEditorCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 18 },
+  rewardSaveText: { color: palette.text, fontSize: 12, fontWeight: "700" },
+  couponEditorCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginBottom: 18 },
   couponEditorHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 5 },
-  couponEditorTitle: { color: palette.text, fontSize: 18, fontWeight: "800", marginTop: 4 },
-  couponHint: { color: palette.accentDark, backgroundColor: palette.accentSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, fontSize: 10, fontWeight: "800" },
-  couponFieldLabel: { color: palette.textMuted, fontSize: 10, fontWeight: "700", letterSpacing: 1, marginTop: 13, marginBottom: 5 },
+  couponEditorTitle: { color: palette.text, fontSize: 18, fontWeight: "700", marginTop: 4 },
+  couponHint: { color: palette.accentDark, backgroundColor: palette.accentSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, fontSize: 12, fontWeight: "700" },
+  couponFieldLabel: { color: palette.textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginTop: 13, marginBottom: 5 },
   couponDiscountInput: { flex: 1 },
   couponTypeButton: { justifyContent: "center" },
-  bannerEditorCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 14, marginBottom: 16 },
+  bannerEditorCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 14, marginBottom: 16 },
   bannerEditorHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  bannerEditorTitle: { color: palette.text, fontSize: 18, fontWeight: "800", marginTop: 4 },
+  bannerEditorTitle: { color: palette.text, fontSize: 18, fontWeight: "700", marginTop: 4 },
   bannerEditorIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: palette.text, alignItems: "center", justifyContent: "center" },
-  bannerFieldLabel: { color: palette.textMuted, fontSize: 10, fontWeight: "700", letterSpacing: 1, marginTop: 14, marginBottom: 6 },
+  bannerFieldLabel: { color: palette.textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.35, marginTop: 14, marginBottom: 6 },
   bannerMessageInput: { minHeight: 72, textAlignVertical: "top", paddingTop: 13 },
   bannerImageCard: { backgroundColor: palette.background, borderWidth: 1, borderColor: palette.border, borderRadius: 16, padding: 10, marginBottom: 2 },
   bannerImagePreview: { width: "100%", height: 150, borderRadius: 12, backgroundColor: palette.secondary },
   bannerImageEmpty: { height: 150, borderRadius: 12, backgroundColor: palette.secondary, alignItems: "center", justifyContent: "center" },
-  bannerEmptyTitle: { color: palette.text, fontSize: 12, fontWeight: "800", marginTop: 8 },
+  bannerEmptyTitle: { color: palette.text, fontSize: 12, fontWeight: "700", marginTop: 8 },
   imageUploadButton: { alignItems: "center", justifyContent: "center", backgroundColor: palette.text, borderRadius: 12, minHeight: 44, marginTop: 10 },
   imageUploadText: { color: palette.textOnDark, fontSize: 12, fontWeight: "700" },
-  bannerListCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 12, marginBottom: 12 },
+  bannerListCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 12, marginBottom: 12 },
   bannerListPlaceholder: { width: "100%", height: 130, borderRadius: 12, backgroundColor: palette.secondary, alignItems: "center", justifyContent: "center" },
-  bannerListPlaceholderText: { color: palette.textMuted, fontSize: 11, fontWeight: "700" },
+  bannerListPlaceholderText: { color: palette.textMuted, fontSize: 12, fontWeight: "700" },
   bannerListImage: { width: "100%", height: 130, borderRadius: 12, backgroundColor: palette.secondary },
   bannerListBody: { paddingHorizontal: 3, paddingTop: 12 },
   bannerListTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  bannerListTitle: { flex: 1, color: palette.text, fontSize: 14, fontWeight: "800" },
-  bannerStatus: { backgroundColor: "#EAF6F0", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  bannerStatusPaused: { backgroundColor: "#FCECEB" },
-  bannerStatusText: { color: "#1F6E50", fontSize: 10, fontWeight: "800" },
+  bannerListTitle: { flex: 1, color: palette.text, fontSize: 14, fontWeight: "700" },
+  bannerStatus: { backgroundColor: palette.successBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  bannerStatusPaused: { backgroundColor: palette.dangerBg },
+  bannerStatusText: { color: palette.success, fontSize: 12, fontWeight: "700" },
   bannerListMessage: { color: palette.textMuted, fontSize: 12, lineHeight: 16, marginTop: 6 },
   bannerActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
   bannerActionButton: { backgroundColor: palette.secondary, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 8 },
-  bannerActionText: { color: palette.text, fontSize: 11, fontWeight: "700" },
-  bannerDeleteButton: { backgroundColor: "#FCECEB", borderRadius: 10, paddingHorizontal: 13, paddingVertical: 8 },
-  bannerDeleteText: { color: "#B53D32", fontSize: 11, fontWeight: "700" },
+  bannerActionText: { color: palette.text, fontSize: 12, fontWeight: "700" },
+  bannerDeleteButton: { backgroundColor: palette.dangerBg, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 8 },
+  bannerDeleteText: { color: palette.danger, fontSize: 12, fontWeight: "700" },
   customerSummary: { flexDirection: "row", alignItems: "center", backgroundColor: palette.text, borderRadius: 20, padding: 16, marginTop: 4, marginBottom: 14 },
-  customerSummaryIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,180,204,0.16)", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  customerSummaryIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.primarySoft, alignItems: "center", justifyContent: "center", marginRight: 11 },
   customerSummaryCopy: { flex: 1 },
-  customerSummaryTitle: { color: palette.textOnDark, fontSize: 16, fontWeight: "800" },
+  customerSummaryTitle: { color: palette.textOnDark, fontSize: 16, fontWeight: "700" },
   customerSummaryText: { color: palette.textMutedOnDark, fontSize: 12, marginTop: 2 },
-  customerCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 12, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  customerCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 16, marginTop: 12, shadowColor: palette.text, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   customerHeader: { flexDirection: "row", alignItems: "center" },
   customerAvatar: { width: 46, height: 46, borderRadius: 15, backgroundColor: palette.text, alignItems: "center", justifyContent: "center", marginRight: 11 },
-  customerAvatarText: { color: palette.accent, fontSize: 19, fontWeight: "800" },
+  customerAvatarText: { color: palette.accent, fontSize: 19, fontWeight: "700" },
   customerIdentity: { flex: 1, minWidth: 0 },
-  customerName: { color: palette.text, fontSize: 15, fontWeight: "800" },
+  customerName: { color: palette.text, fontSize: 15, fontWeight: "700" },
   customerEmail: { color: palette.textMuted, fontSize: 12, marginTop: 2 },
-  customerStatus: { backgroundColor: "#EAF6F0", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 8 },
-  customerStatusInactive: { backgroundColor: "#FCECEB" },
-  customerStatusText: { color: "#1F6E50", fontSize: 10, fontWeight: "800" },
-  customerStatusTextInactive: { color: "#B53D32" },
+  customerStatus: { backgroundColor: palette.successBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 8 },
+  customerStatusInactive: { backgroundColor: palette.dangerBg },
+  customerStatusText: { color: palette.success, fontSize: 12, fontWeight: "700" },
+  customerStatusTextInactive: { color: palette.danger },
   customerStats: { flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.borderLight, marginTop: 14, paddingVertical: 11 },
   customerStat: { minWidth: 105, marginRight: 18 },
-  customerStatValue: { color: palette.text, fontSize: 13, fontWeight: "800" },
-  customerStatLabel: { color: palette.textMuted, fontSize: 10, marginTop: 3, textTransform: "uppercase", fontWeight: "700" },
-  historyTitle: { color: palette.text, fontSize: 12, fontWeight: "800", marginBottom: 7 },
+  customerStatValue: { color: palette.text, fontSize: 13, fontWeight: "700" },
+  customerStatLabel: { color: palette.textMuted, fontSize: 12, marginTop: 3,  fontWeight: "700" },
+  historyTitle: { color: palette.text, fontSize: 12, fontWeight: "700", marginBottom: 7 },
   historyRow: { flexDirection: "row", alignItems: "center", marginBottom: 5 },
   historyText: { color: palette.textSecondary, fontSize: 12, marginLeft: 6, flexShrink: 1 },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   dropdown: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: palette.background, borderColor: palette.border, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13 },
-  dropdownMenu: { backgroundColor: "#FFFFFF", borderColor: palette.border, borderWidth: 1, borderRadius: 13, marginTop: 6, overflow: "hidden" },
+  dropdownMenu: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 13, marginTop: 6, overflow: "hidden" },
   dropdownOption: { paddingHorizontal: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: palette.borderLight },
   choice: {
     flexDirection: "row",
@@ -3182,7 +3182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     marginRight: 8,
@@ -3223,7 +3223,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   cardLight: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 16,
@@ -3241,12 +3241,12 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: palette.textOnDark,
     fontSize: 18,
-    fontWeight: "800",
+    fontWeight: "700",
     marginBottom: 8,
   },
   cardText: { color: palette.textMutedOnDark, lineHeight: 22 },
   row: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 18,
@@ -3254,7 +3254,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   actionText: { color: palette.text, fontSize: 12, fontWeight: "700", marginLeft: 5 },
-  emptyCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: palette.border, borderRadius: 20, alignItems: "center", padding: 24, marginTop: 14 },
+  emptyCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, alignItems: "center", padding: 24, marginTop: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: palette.accentSoft, alignItems: "center", justifyContent: "center", marginBottom: 10 },
   historyBox: {
     marginTop: 10,
@@ -3278,8 +3278,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  branchMapTitle: { color: palette.text, fontSize: 12, fontWeight: "800" },
-  branchMapHint: { color: palette.textMuted, fontSize: 11, marginTop: 2 },
+  branchMapTitle: { color: palette.text, fontSize: 12, fontWeight: "700" },
+  branchMapHint: { color: palette.textMuted, fontSize: 12, marginTop: 2 },
   branchMap: { width: "100%", height: 150 },
   branchMapEmpty: {
     flexDirection: "row",

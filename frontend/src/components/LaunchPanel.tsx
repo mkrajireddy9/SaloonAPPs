@@ -53,13 +53,13 @@ export function LaunchPanel() {
             padding: 20,
             border: 0,
             borderRadius: 20,
-            background: "#f5f5ef",
-            color: "#20352d",
+            background: "var(--cream)",
+            color: "var(--ink)",
             margin: "auto",
           }}
           className="halo-help"
         >
-          <style>{`.halo-help::backdrop{background:#14252399}.halo-help button{border:0;border-radius:12px;background:#183c31;color:white;padding:11px 15px;margin:4px;cursor:pointer}.halo-help button[aria-pressed=true]{background:#906222}.halo-help article{background:white;padding:16px;border-radius:14px;margin:12px 0;overflow-wrap:anywhere}.halo-help p{line-height:1.6;margin:10px 0;white-space:pre-line}.halo-help input{display:block;color:#183c31;background:#fff;width:100%;border:1px solid #b3c2be;border-radius:8px;padding:12px;margin:6px 0}`}</style>
+
           <button
             style={{ float: "right" }}
             onClick={() => dialog.current?.close()}

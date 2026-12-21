@@ -154,6 +154,14 @@ function AppContent() {
   const routeForView = (next: View) => (next === "today" ? "/" : `/${next}`);
   const viewForPath = (path: string): View => {
     const candidate = path.replace(/^\//, "") as View;
+    if (target.role === "admin") {
+      if (candidate === "appointments") return "today";
+      if (candidate === "tools") return "studio";
+      if (["account", "salons", "ai-hairstyle", "platform-salons"].includes(candidate)) return "today";
+    }
+    if (target.role === "user" && !["account", "appointments", "salons", "price-list", "products", "ai-hairstyle"].includes(candidate)) {
+      return "salons";
+    }
     return [
       "today",
       "new",
@@ -725,7 +733,7 @@ function AppContent() {
           />
         )}{" "}
         {role === "admin" && platformAdmin && view === "platform-salons" && (
-          <PlatformSalonsScreen onBack={() => navigate("today")} />
+          <PlatformSalonsScreen onBack={() => navigate("studio")} />
         )}{" "}
         {role === "admin" && !platformAdmin && view === "salon" && (
           <SalonSetupScreen
@@ -790,14 +798,14 @@ function AppContent() {
           />
         )}{" "}
         {role === "user" && view === "salons" && (
-          <SalonDirectoryScreen
+          <SalonDirectoryScreen aiEnabled={aiEnabled}
             salons={salons}
             selectedSalonId={selectedSalonId}
             onSelect={selectSalon}
           />
         )}{" "}
         {role === "user" && view === "ai-hairstyle" && !aiEnabled && (
-          <p>
+          <p className="empty-state">
             Hairstyle previews are unavailable.{" "}
             <button onClick={() => navigate("salons")}>Find a salon</button>
           </p>
@@ -825,7 +833,7 @@ function AppContent() {
           view !== "ai-hairstyle" &&
           view !== "account" &&
           !selectedSalonId && (
-            <SalonDirectoryScreen
+            <SalonDirectoryScreen aiEnabled={aiEnabled}
               salons={salons}
               selectedSalonId={selectedSalonId}
               onSelect={selectSalon}

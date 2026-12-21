@@ -443,7 +443,7 @@ export default function Directory() {
         {/* Top Editorial Header */}
         <View style={s.header}>
           <View style={s.headerLeft}>
-            <Pressable style={s.locationPill} onPress={() => void recenterOnUser()} accessibilityRole="button">
+            <Pressable style={s.locationPill} hitSlop={6} onPress={() => void recenterOnUser()} accessibilityRole="button">
               <Ionicons name="location" size={14} color={colors.accentDark} />
               <Text style={s.locationText}>
                 {expandedArea ? "All locations" : currentLocation ? "Near you · 25 km" : "Set location"}
@@ -1335,7 +1335,7 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     marginBottom: 8,
   },
-  locationText: { color: colors.text, fontSize: 11, fontWeight: "700" },
+  locationText: { color: colors.accentDark, fontSize: 13, fontWeight: "700" },
   welcomeTitle: {
     color: colors.text,
     fontSize: 27,
@@ -1353,7 +1353,7 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   hairstyleBannerText: { color: colors.textMutedOnDark, fontSize: 12, flex: 1 },
-  hairstyleBannerStrong: { color: colors.accent, fontWeight: "800" },
+  hairstyleBannerStrong: { color: colors.accent, fontWeight: "700" },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   searchBox: {
     flex: 1,
@@ -1393,7 +1393,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 4,
   },
-  filterBadgeText: { color: colors.primary, fontSize: 10, fontWeight: "800" },
+  filterBadgeText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
   controlsBar: { marginTop: 12 },
   quickChipRow: { gap: 8, paddingRight: 16 },
   quickChip: {
@@ -1436,7 +1436,7 @@ const s = StyleSheet.create({
     paddingVertical: 6,
   },
   viewToggleButtonActive: { backgroundColor: colors.primary },
-  viewToggleText: { color: colors.textSecondary, fontSize: 11, fontWeight: "700" },
+  viewToggleText: { color: colors.textSecondary, fontSize: 12, fontWeight: "700" },
   viewToggleTextActive: { color: colors.textOnDark },
   serviceCarousel: { flexDirection: "row", gap: 8, paddingVertical: 12, paddingRight: 16 },
   serviceCard: { alignItems: "center", gap: 7, minWidth: 64, maxWidth: 110, paddingHorizontal: 3 },
@@ -1444,7 +1444,7 @@ const s = StyleSheet.create({
     alignItems: "center", justifyContent: "center" },
   serviceIconActive: { backgroundColor: colors.primary },
   serviceLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
-  serviceLabelActive: { color: colors.accentDark, fontWeight: "800" },
+  serviceLabelActive: { color: colors.accentDark, fontWeight: "700" },
   activeBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -1465,7 +1465,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  resetPillText: { color: colors.textOnDark, fontSize: 11, fontWeight: "700" },
+  resetPillText: { color: colors.textOnDark, fontSize: 12, fontWeight: "700" },
   bannerCarousel: { gap: 12, paddingVertical: 8 },
   promoBanner: {
     minHeight: 190, justifyContent: "center",
@@ -1482,10 +1482,10 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(50,21,41,0.58)",
+    backgroundColor: "rgba(15,22,29,0.58)",
   },
   promoContent: { padding: 18 },
-  promoEyebrow: { color: colors.accent, fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
+  promoEyebrow: { color: colors.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
   promoTitle: { color: colors.textOnDark, fontSize: 21, lineHeight: 26, ...displayFace, marginTop: 4 },
   campaignTitle: { ...displayFace, fontSize: 28, lineHeight: 32 },
   promoMessage: { color: colors.textMutedOnDark, fontSize: 12, lineHeight: 17, marginTop: 5 },
@@ -1500,7 +1500,7 @@ const s = StyleSheet.create({
     paddingVertical: 7,
     marginTop: 12,
   },
-  promoCtaText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  promoCtaText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
   bannerDots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 10 },
   bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   bannerDotActive: { backgroundColor: colors.primary, width: 18 },
@@ -1523,7 +1523,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
   },
-  backHomeText: { color: colors.primary, fontSize: 11, fontWeight: "700" },
+  backHomeText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
   viewAllButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1533,7 +1533,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 6,
   },
-  viewAllText: { color: colors.primary, fontSize: 11, fontWeight: "700" },
+  viewAllText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
   resultCount: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   cardRow: { gap: 12, paddingRight: 16 },
   verticalFeed: { gap: 14 },
@@ -1557,17 +1557,16 @@ const s = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   placeholderMark: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,180,204,0.18)",
+    width: 42,
+    height: 54,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,180,204,0.4)",
+    borderColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  placeholderMarkText: { color: colors.accent, fontSize: 20, fontWeight: "800" },
-  placeholderText: { color: colors.textMutedOnDark, fontSize: 11, fontWeight: "700", marginTop: 6, letterSpacing: 1 },
+  placeholderMarkText: { color: colors.accent, fontSize: 26, ...displayFace },
+  placeholderText: { color: colors.textMutedOnDark, fontSize: 12, fontWeight: "700", marginTop: 6, letterSpacing: 0.35 },
   imageTopBar: {
     position: "absolute",
     top: 10,
@@ -1588,7 +1587,7 @@ const s = StyleSheet.create({
   openBadgeOn: { backgroundColor: "rgba(255,255,255,0.94)" },
   openBadgeOff: { backgroundColor: "rgba(255,255,255,0.94)" },
   openDot: { width: 6, height: 6, borderRadius: 3 },
-  openBadgeText: { fontSize: 10, fontWeight: "800" },
+  openBadgeText: { fontSize: 12, fontWeight: "700" },
   favoriteOverlayBtn: {
     width: 34,
     height: 34,
@@ -1603,12 +1602,12 @@ const s = StyleSheet.create({
     left: 10,
     backgroundColor: colors.primary,
     borderWidth: 1,
-    borderColor: "rgba(255,180,204,0.5)",
+    borderColor: colors.accent,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  offerText: { color: colors.accent, fontSize: 10, fontWeight: "800" },
+  offerText: { color: colors.accent, fontSize: 12, fontWeight: "700" },
   cardBody: { padding: 14 },
   cardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   salonName: { flex: 1, color: colors.text, fontSize: 20, ...displayFace },
@@ -1621,8 +1620,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  ratingValue: { color: colors.text, fontSize: 12, fontWeight: "800" },
-  reviewCount: { color: colors.textMuted, fontSize: 11 },
+  ratingValue: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  reviewCount: { color: colors.textMuted, fontSize: 12 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
   metaText: { flex: 1, color: colors.textMuted, fontSize: 12 },
   serviceTagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
@@ -1633,7 +1632,7 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: 130,
   },
-  serviceTagText: { color: colors.textSecondary, fontSize: 11, fontWeight: "600" },
+  serviceTagText: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
   services: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   bottomRow: {
     flexDirection: "row",
@@ -1644,8 +1643,8 @@ const s = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
   },
-  priceLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
-  price: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 2 },
+  priceLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700",  letterSpacing: 0.4 },
+  price: { fontVariant: ["tabular-nums"], color: colors.text, fontSize: 15, fontWeight: "700", marginTop: 2 },
   priceMuted: { color: colors.textMuted, fontSize: 12, fontWeight: "600", marginTop: 2 },
   bookButton: {
     flexDirection: "row",
@@ -1687,7 +1686,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  mapCountText: { color: colors.textOnDark, fontSize: 11, fontWeight: "700" },
+  mapCountText: { color: colors.textOnDark, fontSize: 12, fontWeight: "700" },
   mapLocationButton: {
     width: 40,
     height: 40,
@@ -1710,14 +1709,14 @@ const s = StyleSheet.create({
   },
   mapPreviewCopy: { flex: 1, minWidth: 0 },
   mapPreviewTopRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  mapPreviewTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "800" },
-  openPill: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3, fontSize: 10, fontWeight: "800" },
+  mapPreviewTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+  openPill: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: "700" },
   open: { color: colors.success, backgroundColor: colors.successBg },
   closed: { color: colors.danger, backgroundColor: colors.dangerBg },
   mapPreviewAddress: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   mapPreviewMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  mapPreviewRating: { color: colors.text, fontSize: 12, fontWeight: "800" },
-  mapPreviewDistance: { color: colors.textMuted, fontSize: 11 },
+  mapPreviewRating: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  mapPreviewDistance: { color: colors.textMuted, fontSize: 12 },
   mapPreviewActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   mapPreviewButton: {
     backgroundColor: colors.primary,
@@ -1745,11 +1744,11 @@ const s = StyleSheet.create({
     padding: 28,
     marginTop: 12,
   },
-  mapEmptyTitle: { color: colors.text, fontSize: 16, fontWeight: "800", marginTop: 4 },
+  mapEmptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700", marginTop: 4 },
   mapEmptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 6 },
   // Filter modal
   modalRoot: { flex: 1, justifyContent: "flex-end" },
-  modalScrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(50,21,41,0.48)" },
+  modalScrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(15,22,29,0.48)" },
   filterSheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 28,
@@ -1768,7 +1767,7 @@ const s = StyleSheet.create({
   },
   filterPanel: {},
   filterHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  filterTitle: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  filterTitle: { color: colors.text, fontSize: 20, fontWeight: "700" },
   filterActions: { flexDirection: "row", alignItems: "center", gap: 14 },
   filterReset: { color: colors.accentDark, fontSize: 13, fontWeight: "700" },
   filterClose: {
@@ -1813,7 +1812,7 @@ const s = StyleSheet.create({
     minHeight: 52,
     marginTop: 22,
   },
-  applyButtonText: { color: colors.textOnDark, fontSize: 14, fontWeight: "800" },
+  applyButtonText: { color: colors.textOnDark, fontSize: 14, fontWeight: "700" },
   // Empty / skeleton / error
   skeletonStack: { gap: 14, marginTop: 16 },
   skeletonCard: {
@@ -1846,7 +1845,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
+  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: "700" },
   emptyText: { color: colors.textMuted, fontSize: 13, marginTop: 6, textAlign: "center" },
   clearButton: {
     backgroundColor: colors.primary,

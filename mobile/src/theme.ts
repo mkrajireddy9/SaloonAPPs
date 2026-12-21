@@ -1,4 +1,8 @@
+import { design, geometry } from "../../halo-app";
+import { target } from "./target";
 import { Platform, StyleSheet } from "react-native";
+
+const palette = design[target.role];
 
 export const displayFace = {
   fontFamily: Platform.OS === "android" ? "serif" : "Georgia",
@@ -7,31 +11,12 @@ export const displayFace = {
 };
 
 export const colors = {
-  // Brand & Surfaces
-  primary: "#321529",
-  primarySoft: "#51243F",
-  accent: "#FFB4CC",
-  accentDark: "#932957",
-  accentSoft: "#FCE7EE",
-  accentBorder: "#EFBFD1",
-
-  background: "#FFF9F8",
-  surface: "#FFFFFF", // Pure white cards
-  surfaceSubtle: "#F9F0F2",
-  secondary: "#F5E8EE",
-
-  // Typography
-  text: "#321529",
-  textSecondary: "#614958",
-  textMuted: "#775E6D",
-  textSubtle: "#866B79",
-  textOnDark: "#FAFAFA",
-  textMutedOnDark: "#ECD4E0",
-
-  // Borders & Dividers
-  border: "#ECDCE3",
-  borderLight: "#F6EBEF",
-  borderDark: "rgba(255,255,255,0.14)",
+  ...palette,
+  surface: "#FFFFFF",
+  textSubtle: palette.textMuted,
+  textOnDark: "#FFFFFF",
+  borderLight: palette.secondary,
+  borderDark: "rgba(255,255,255,0.18)",
 
   // Semantic States
   success: "#1F6E50",
@@ -55,27 +40,27 @@ export const spacing = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 20,
+  xl: geometry.gutter,
   xxl: 24,
   xxxl: 32,
 } as const;
 
 export const radius = {
   xs: 8,
-  sm: 10,
-  md: 14,
-  lg: 18,
-  xl: 22,
-  xxl: 28,
+  sm: geometry.control,
+  md: geometry.control,
+  lg: geometry.card,
+  xl: geometry.gutter,
+  xxl: 24,
   pill: 999,
 } as const;
 
 export const typography = {
   eyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700" as const,
-    letterSpacing: 1.6,
-    textTransform: "uppercase" as const,
+    letterSpacing: 0.3,
+
     color: colors.accentDark,
   },
   display: {
@@ -128,7 +113,7 @@ export const typography = {
 export const shadows = {
   card: Platform.select({
     ios: {
-      shadowColor: colors.primary,
+      shadowColor: "#101820",
       shadowOpacity: 0.05,
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 4 },
@@ -137,7 +122,7 @@ export const shadows = {
       elevation: 2,
     },
     default: {
-      shadowColor: colors.primary,
+      shadowColor: "#101820",
       shadowOpacity: 0.05,
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 4 },
@@ -145,8 +130,8 @@ export const shadows = {
   }),
   elevated: Platform.select({
     ios: {
-      shadowColor: colors.primary,
-      shadowOpacity: 0.12,
+      shadowColor: "#101820",
+      shadowOpacity: 0.06,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 8 },
     },
@@ -154,16 +139,16 @@ export const shadows = {
       elevation: 6,
     },
     default: {
-      shadowColor: colors.primary,
-      shadowOpacity: 0.12,
+      shadowColor: "#101820",
+      shadowOpacity: 0.06,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 8 },
     },
   }),
   floating: Platform.select({
     ios: {
-      shadowColor: colors.primary,
-      shadowOpacity: 0.2,
+      shadowColor: "#101820",
+      shadowOpacity: 0.08,
       shadowRadius: 20,
       shadowOffset: { width: 0, height: 10 },
     },
@@ -171,8 +156,8 @@ export const shadows = {
       elevation: 10,
     },
     default: {
-      shadowColor: colors.primary,
-      shadowOpacity: 0.2,
+      shadowColor: "#101820",
+      shadowOpacity: 0.08,
       shadowRadius: 20,
       shadowOffset: { width: 0, height: 10 },
     },
@@ -207,7 +192,7 @@ export const sharedStyles = StyleSheet.create({
     ...shadows.elevated,
   },
   input: {
-    minHeight: 48,
+    minHeight: geometry.touch,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -249,10 +234,10 @@ export const sharedStyles = StyleSheet.create({
   accentButtonText: {
     color: colors.primary,
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   secondaryButton: {
-    minHeight: 48,
+    minHeight: geometry.touch,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,

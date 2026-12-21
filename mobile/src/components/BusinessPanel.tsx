@@ -60,7 +60,7 @@ export function Panel({
         <View style={b.row}>
           <Action label="‹ Back" run={back} />
         </View>
-        <Text style={b.heading}>{title}</Text>
+        <Text accessibilityRole="header" style={b.heading}>{title}</Text>
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -182,7 +182,7 @@ export function BusinessPanel({
       back={back}
     >
       {!!message && (
-        <Text accessibilityLiveRegion="polite" style={b.text}>
+        <Text accessibilityLiveRegion="polite" style={b.notice}>
           {message}
         </Text>
       )}

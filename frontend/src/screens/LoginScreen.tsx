@@ -103,12 +103,13 @@ export function LoginScreen({
           {logo}
           <div>
             <strong>{target.name}</strong>
-            <small>{page.label.toUpperCase()}</small>
+
           </div>
         </div>
         <div className="login-message">
+          <span className="halo-monogram" aria-hidden="true">H</span>
           <h1>{page.headline}</h1>
-          <p>{role === "user" ? "Explore salons, book appointments and revisit your favourite styles."
+          <p>{role === "user" ? "Choose a stylist, compare services and keep track of your next appointment."
             : role === "admin" ? "Plan appointments, manage services and keep track of payments."
             : "Review access requests and manage salon accounts across Halo."}</p>
         </div>
@@ -119,7 +120,7 @@ export function LoginScreen({
             {logo}
             <b>{target.name}</b>
           </div>
-          <label className="eyebrow">{page.label.toUpperCase()}</label>
+          <label className="eyebrow">{page.label}</label>
           <h2>
             {registering
               ? `Register with ${target.name}`
@@ -131,7 +132,7 @@ export function LoginScreen({
                 ? "Admin registrations require approval."
                 : "Create your guest account."
               : role === "admin" ? "Use your salon code and administrator email."
-              : role === "user" ? "Sign in to manage your bookings." : "For authorized platform administrators only."}
+              : role === "user" ? "Sign in to book a visit or manage an existing one." : "For authorized platform administrators only."}
           </p>
           {!registering && role === "admin" && (
             <>
@@ -217,6 +218,7 @@ export function LoginScreen({
             <div className="google-login" aria-label="Continue with Google" />
           )}
           {error && <p className="login-error">{error}</p>}
+          <div className="login-secondary">
           {role==="admin"&&!registering&&<a href="/pricing">Explore plans or request a demo</a>}
           {role==="admin"&&!registering&&<a href="/team">Staff sign in</a>}
           {(role === "admin" || error?.toLowerCase().includes("verify your email")) && email.trim() && (
@@ -241,6 +243,7 @@ export function LoginScreen({
           {role !== "platform_admin" && <a className="text-button" href="/delete-account">
             {role === "admin" ? "Transfer salon or delete account" : "Delete account"}
           </a>}
+          </div>
         </form>
       </section>
     </main>

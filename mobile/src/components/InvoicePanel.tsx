@@ -347,13 +347,15 @@ const s = StyleSheet.create({
   title: { color: colors.text, fontSize: 24, fontWeight: "700" },
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
     justifyContent: "space-between",
     alignItems: "center",
   },
   visit: {
     color: colors.text,
     backgroundColor: colors.surface,
-    padding: 14,
+    padding: 16,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -363,8 +365,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     borderColor: colors.accentDark,
   },
-  body: { color: colors.text, lineHeight: 21 },
-  link: { color: colors.accentDark, fontWeight: "700", paddingVertical: 6 },
+  body: { color: colors.text, fontVariant: ["tabular-nums"], lineHeight: 22 },
+  link: { color: colors.accentDark, fontWeight: "700", paddingVertical: 12 },
   button: { backgroundColor: colors.primary, padding: 15, borderRadius: 14 },
   buttonText: {
     color: colors.textOnDark,

@@ -91,7 +91,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
       {!platform&&<Renew plans={plans}/>}
       {platform && (
         <>
-          <div className="business-grid">
+          <div className="business-grid subscription-metrics">
             {[
               ["Active plans", active.length],
               ["Trials", salons.filter((s) => s.status === "Trial").length],

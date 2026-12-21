@@ -71,8 +71,8 @@ export function ScanScreen({
   return (
     <section className="page scan">
       <ShellTitle
-        eyebrow="02 · A QUIET GUIDED SCAN"
-        title="Let’s see the full picture."
+        eyebrow="Step 2 of 3"
+        title="Capture hair photos"
         copy={
           <span>
             Scanning <b>{consultation.guestName}</b> · keep the camera at eye

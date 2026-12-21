@@ -364,7 +364,7 @@ const s = StyleSheet.create({
     alignSelf: "flex-start",
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.3,
   },
@@ -384,10 +384,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  metricValue: {
+  metricValue: { fontVariant: ["tabular-nums"],
     color: colors.text,
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
     letterSpacing: -0.4,
   },
   metricLabel: {
@@ -398,7 +398,7 @@ const s = StyleSheet.create({
   },
   metricHint: {
     color: colors.accentDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 4,
   },
@@ -457,7 +457,7 @@ const s = StyleSheet.create({
   },
   btnTextAccent: {
     color: colors.primary,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   btnTextSecondary: {
     color: colors.text,

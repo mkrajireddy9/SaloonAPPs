@@ -1,3 +1,4 @@
+import { colors } from "../theme";
 import { useReducer, useState } from "react";
 import {
   Modal,
@@ -13,7 +14,9 @@ import { api, signOut } from "../api";
 import { target } from "../target";
 import { Action, b } from "./BusinessControls";
 import { download } from "../documents";
-export function LaunchPanel() {
+export function LaunchPanel({ renderTrigger }: {
+  renderTrigger?: (open: () => void) => React.ReactNode;
+}) {
   const [visible, show] = useState(false);
   const [, render] = useReducer((n) => n + 1, 0);
   const [model] = useState(
@@ -31,20 +34,23 @@ export function LaunchPanel() {
         render,
       ),
   );
+  const open = () => {
+    show(true);
+    void model.open("Help");
+  };
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          show(true);
-          void model.open("Help");
-        }}
-        style={{ padding: 12 }}
-      >
-        <Text style={{ color: "#95641d", fontWeight: "700" }}>
-          Help & devices
-        </Text>
-      </Pressable>
+      {renderTrigger ? renderTrigger(open) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={open}
+          style={{ padding: 12, minHeight: 48, justifyContent: "center" }}
+        >
+          <Text style={{ color: colors.accentDark, fontWeight: "700" }}>
+            Help & devices
+          </Text>
+        </Pressable>
+      )}
       <Modal
         visible={visible}
         onRequestClose={() => show(false)}
@@ -53,10 +59,10 @@ export function LaunchPanel() {
         <SafeAreaView style={b.page}>
           <View style={{ padding: 16, gap: 12 }}>
             <View style={{ ...b.row, justifyContent: "space-between" }}>
-              <Text style={b.heading}>Account & support</Text>
+              <Text accessibilityRole="header" style={b.heading}>Account & support</Text>
               <Action label="Close" run={() => show(false)} />
             </View>
-            <View style={b.row}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {model.tabs.map((t) => (
                 <Action
                   key={t}
@@ -66,9 +72,9 @@ export function LaunchPanel() {
                   run={() => void model.open(t)}
                 />
               ))}
-            </View>
+            </ScrollView>
             {(model.busy || !!model.message) && (
-              <Text style={b.text}>
+              <Text style={b.notice} accessibilityLiveRegion="polite">
                 {model.busy ? "Working…" : model.message}
               </Text>
             )}

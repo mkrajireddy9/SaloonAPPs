@@ -113,6 +113,7 @@ export type SalonBranch = {
   stylists?: string[];
 };
 export type PublicSalon = {
+  galleryImages?: string[];
   id: string;
   name: string;
   location: string;

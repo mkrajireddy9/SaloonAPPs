@@ -174,8 +174,8 @@ export function AdminStudioScreen({
   return (
     <section className="page studio-data">
       <ShellTitle
-        eyebrow="THE STUDIO AT A GLANCE"
-        title="A clearer view of the work."
+        eyebrow="Salon Admin"
+        title="Business reports"
         copy="Track revenue, bookings, cancellations, service demand, and staff performance from your salon workspace."
         back="Back to today"
         onBack={onBack}

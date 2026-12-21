@@ -1,3 +1,4 @@
+import { colors, displayFace, radius, spacing } from "../../src/theme";
 import {Linking as BrowserLink} from "react-native"
 import { publicPost } from "../../src/publicPost";
 import { home, target } from "../../src/target";
@@ -157,26 +158,26 @@ export default function Login() {
         >
           <Animated.View style={[s.hero, { opacity: heroOpacity, transform: [{ translateY: heroOffset }] }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Ionicons name={role === "user" ? "calendar-outline" : role === "admin" ? "storefront-outline" : "shield-checkmark-outline"} size={27} color="#dfca73" />
+              <Text accessible={false} style={s.mark}>H</Text>
               <Text style={s.brand}>{target.name}</Text>
             </View>
             <Text style={s.heroTitle}>{page.headline}</Text>
           </Animated.View>
           <Animated.View style={[s.formSurface, { opacity: formOpacity, transform: [{ translateY: formOffset }] }]}>
-          <Text style={s.eyebrow}>{page.label.toUpperCase()}</Text>
+          <Text style={s.eyebrow}>{page.label}</Text>
           <Text style={s.title}>{page.title}</Text>
           <Text style={s.copy}>
             {role === "user"
-              ? "Choose a salon, request a visit, and keep your hair story close."
+              ? "Enter your mobile number to get a sign-in code."
               : role === "platform_admin" ? "Manage salons, platform access, and workspace approvals." : "Manage your salon, appointments, and customer relationships."}
           </Text>
           {role === "admin" && (
             <>
-              <Text style={s.label}>Salon tenant code</Text>
+              <Text style={s.label}>Salon code</Text>
               <TextInput
                 value={tenantCode}
                 onChangeText={setTenantCode}
-                placeholder="Enter your salon tenant code"
+                placeholder="Enter your salon code"
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={[s.input, submitted && !tenantCode.trim() && s.inputError]}
@@ -307,80 +308,83 @@ export default function Login() {
   );
 }
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f7f5f0" },
-  screen: { flex: 1, backgroundColor: "#f7f5f0" },
-  content: { padding: 18, paddingBottom: 34 },
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg, paddingBottom: 32 },
   hero: {
     backgroundColor: signIn[target.role].color,
-    borderRadius: 26,
-    padding: 22,
-    minHeight: 155,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    gap: 16,
     justifyContent: "space-between",
     marginBottom: 16,
   },
   mark: {
-    color: "#dfca73",
+    color: colors.accent,
     borderWidth: 1,
-    borderColor: "#dfca73",
+    borderColor: colors.accent,
     borderRadius: 20,
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 44,
+    ...displayFace,
     textAlign: "center",
     paddingTop: 5,
     fontSize: 26,
   },
-  brand: { color: "#f7f5f0", fontSize: 22 },
-  heroTitle: { color: "#f7f5f0", fontSize: 30, lineHeight: 36 },
+  brand: { color: colors.textOnDark, fontSize: 18, fontWeight: "600" },
+  heroTitle: { ...(target.role === "user" ? displayFace : { fontWeight: "600" as const }), color: colors.textOnDark, fontSize: 26, lineHeight: 32 },
   eyebrow: {
-    color: "#716132",
+    color: colors.accentDark,
     fontSize: 11,
     fontWeight: "700",
-    letterSpacing: 1.5,
+    letterSpacing: 0.4,
   },
-  formSurface: { backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#e5e1d8", borderRadius: 24, padding: 20, shadowColor: "#20352d", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
-  title: { color: "#20352d", fontSize: 28, fontWeight: "800", marginTop: 8 },
-  copy: { color: "#53615b", lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  formSurface: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.xl },
+  title: { color: colors.text, fontSize: 24, fontWeight: "700", marginTop: 8 },
+  copy: { color: colors.textSecondary, lineHeight: 20, marginTop: 8, marginBottom: 18 },
   label: {
-    color: "#20352d",
+    color: colors.text,
     fontWeight: "700",
     fontSize: 12,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 13,
+    borderRadius: radius.md,
+    minHeight: 48,
     padding: 14,
-    color: "#20352d",
+    color: colors.text,
   },
   phoneRow: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fffdfa",
-    borderColor: "#d9d6ce",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 15,
+    borderRadius: radius.md,
   },
   countryCode: {
-    color: "#20352d",
+    color: colors.text,
     fontWeight: "700",
     paddingLeft: 14,
   },
   phoneInput: {
     flex: 1,
     padding: 14,
-    color: "#20352d",
+    color: colors.text,
   },
-  inputError: { borderColor: signIn[target.role].color, backgroundColor: "#fff4ef" },
+  inputError: { borderColor: colors.danger, backgroundColor: colors.dangerBg },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 62 },
-  passwordToggle: { position: "absolute", right: 12, padding: 6 },
+  passwordToggle: { position: "absolute", right: 4, padding: 13 },
   passwordToggleText: { color: signIn[target.role].color, fontWeight: "700", fontSize: 12 },
   primary: {
     backgroundColor: signIn[target.role].color,
-    borderRadius: 15,
+    borderRadius: radius.md,
     minHeight: 54,
     flexDirection: "row",
     gap: 8,
@@ -393,23 +397,23 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#f7f5f0",
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: "#d9d6ce",
+    borderColor: colors.border,
     borderRadius: 14,
     padding: 12,
     marginTop: 14,
   },
   demoCopy: { flex: 1, minWidth: 0 },
-  demoEyebrow: { color: "#4c947d", fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
-  demoText: { color: "#20352d", fontSize: 11, fontWeight: "600", marginTop: 3 },
+  demoEyebrow: { color: colors.accentDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },
+  demoText: { color: colors.text, fontSize: 11, fontWeight: "600", marginTop: 3 },
   demoFillButton: {
-    backgroundColor: "#20352d",
+    backgroundColor: colors.text,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  demoFillText: { color: "#dfca73", fontSize: 11, fontWeight: "800" },
+  demoFillText: { color: colors.accent, fontSize: 11, fontWeight: "800" },
   error: { color: signIn[target.role].color, textAlign: "center", marginTop: 12 },
   link: {
     color: signIn[target.role].color,
@@ -417,6 +421,6 @@ const s = StyleSheet.create({
     marginTop: 18,
     fontWeight: "700",
   },
-  helperText: { color: "#53615b", textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
+  helperText: { color: colors.textSecondary, textAlign: "center", marginTop: 17, fontSize: 12, lineHeight: 18 },
 
 });

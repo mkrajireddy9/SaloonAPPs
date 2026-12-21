@@ -504,8 +504,8 @@ export function AppointmentsScreen({
   return (
     <section className="page appointments">
       <ShellTitle
-        eyebrow="YOUR HAIR, YOUR TIME"
-        title="Make space for your next visit."
+        eyebrow="Appointments"
+        title="Book an appointment"
         copy={`Choose a time at ${salon.name}. Your stylist will confirm the details shortly.`}
         action={<span className="guest-pill">GUEST VIEW</span>}
       />
@@ -517,7 +517,7 @@ export function AppointmentsScreen({
               <CalendarDays size={16} />
             </span>
             <div>
-              <b>Book an appointment</b>
+              <b>Visit details</b>
               <small>{salon.location}</small>
             </div>
           </div>
@@ -529,7 +529,7 @@ export function AppointmentsScreen({
               const item = branches.find(
                 (branchItem) => branchItem.id === value,
               );
-              return item ? `${item.name} · ${item.location}` : value;
+              return item ? [item.name, item.location].filter(Boolean).join(" · ") : value;
             }}
             onChange={setBranchId}
           />

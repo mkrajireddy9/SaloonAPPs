@@ -135,5 +135,5 @@ const s = StyleSheet.create({
   icon: { width: 46, height: 32, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   selected: { backgroundColor: colors.accentSoft },
   studio: { backgroundColor: colors.primary },
-  tabLabel: { fontSize: 11, fontWeight: "600", marginTop: 3 },
+  tabLabel: { fontSize: 12, fontWeight: "600", marginTop: 3 },
 });

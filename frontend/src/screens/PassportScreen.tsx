@@ -118,7 +118,7 @@ export function PassportScreen({
   return (
     <section className="page passport">
       <ShellTitle
-        eyebrow="THE LONG VIEW OF STYLE"
+        eyebrow="Client history"
         title="Hair Passport"
         copy="A living record of what makes a guest feel most like themselves. Bring it into every future conversation."
         back="Back to today"

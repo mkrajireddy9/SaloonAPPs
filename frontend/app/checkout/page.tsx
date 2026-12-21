@@ -37,8 +37,9 @@ export default function Checkout() {
       style={{
         padding: 32,
         maxWidth: 500,
-        margin: "12vh auto",
-        background: "#202622",
+        margin: "clamp(24px, 10vh, 120px) auto",
+        width: "calc(100% - 32px)",
+        background: "var(--dark)",
         color: "white",
         borderRadius: 22,
       }}
@@ -48,8 +49,8 @@ export default function Checkout() {
       {order && (
         <button
           style={{
-            background: "#eac889",
-            color: "#222",
+            background: "var(--halo-accent)",
+            color: "var(--dark)",
             borderRadius: 12,
             padding: 16,
           }}

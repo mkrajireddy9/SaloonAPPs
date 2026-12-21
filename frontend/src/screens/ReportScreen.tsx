@@ -198,8 +198,8 @@ export function ReportScreen({
   return (
     <section className="page report">
       <ShellTitle
-        eyebrow="03 · THE CONSULTATION REPORT"
-        title={`${consultation.guestName}’s hair, in focus.`}
+        eyebrow="Step 3 of 3"
+        title={`${consultation.guestName}’s consultation report`}
         copy="A conversation starter based on the scan and your intake notes. Your eye is the final word."
         back="Back to scan"
         onBack={onBack}

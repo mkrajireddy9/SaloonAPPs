@@ -1,7 +1,7 @@
 import {LaunchPanel} from "../src/components/LaunchPanel"
 import {RegisterScreen} from "../src/components/RegisterScreen";
 import {BusinessPanel} from "../src/components/BusinessPanel";
-import { Link } from "expo-router";
+import { SalonDrawer } from "../src/components/SalonDrawer";
 import { target } from "../src/target";
 import { displayFace } from "../src/theme";
 import { HaloRings } from "../src/components/StudioHeader";
@@ -122,13 +122,13 @@ export default function Admin() {
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
         <View style={s.headerIdentity}>
-          <View style={s.headerAvatar}>
-            <Ionicons
-              name={target.role === "platform_admin" ? "shield-checkmark" : "sparkles"}
-              size={20}
-              color={colors.accent}
-            />
-          </View>
+          {target.role === "admin" ? (
+            me.role === "admin" && <SalonDrawer onSelect={setSection} />
+          ) : (
+            <View style={s.headerAvatar}>
+              <Ionicons name="shield-checkmark" size={20} color={colors.accent} />
+            </View>
+          )}
           <View style={s.headerCopy}>
             <Text numberOfLines={1} style={s.eyebrow}>
               {target.role === "platform_admin" ? "PLATFORM OPERATIONS" : "SALON STUDIO"}
@@ -147,28 +147,27 @@ export default function Admin() {
         </Pressable>
       </View>
 
-      {me.role && <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-evenly"}}>
-       <LaunchPanel/>
-       {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("register-sales")} style={{padding:12}}><Text style={s.signOut}>Register</Text></Pressable>}
-       <Pressable accessibilityRole="button" onPress={()=>setSection("subscriptions")} style={{padding:12}}><Text style={s.signOut}>{me.role==="admin"?"My subscription":"Subscriptions"}</Text></Pressable>
-       {me.role==="admin"&&<Pressable accessibilityRole="button" onPress={()=>setSection("team-access")} style={{padding:12}}><Text style={s.signOut}>Team access</Text></Pressable>}
-      </View>}
-      {target.role === "admin" && <Link href="/(auth)/close-salon" style={{ color: colors.accentDark, paddingHorizontal: 20, paddingVertical: 10 }}>
-        Transfer salon or delete account
-      </Link>}
+      {me.role === "platform_admin" && (
+        <View style={s.platformShortcuts}>
+          <LaunchPanel />
+          <Pressable accessibilityRole="button" onPress={() => setSection("subscriptions")} style={s.shortcutButton}>
+            <Text style={s.shortcut}>Subscriptions</Text>
+          </Pressable>
+        </View>
+      )}
       {loading ? (
         <View style={s.center}>
           <ActivityIndicator color={colors.primary} />
           <Text style={s.muted}>Loading workspace...</Text>
         </View>
       ) : error ? (
-        <View style={s.content}>
+        <ScrollView contentContainerStyle={s.content}>
           <View style={s.errorCard}>
             <Text style={s.sectionTitle}>Workspace unavailable</Text>
             <Text style={s.muted}>We could not load the latest admin data.</Text>
             <Action label="Try again" onPress={() => void load()} />
           </View>
-        </View>
+        </ScrollView>
       ) : me.role === "platform_admin" ? (
         <View style={{ flex: 1 }}>
           <PlatformWorkspace
@@ -208,21 +207,16 @@ function StudioWorkspace({
     >
       <View style={s.dashboardGreeting}>
         <View style={{ flex: 1 }}>
-          <Text style={s.greetingEyebrow}>EXECUTIVE OVERVIEW</Text>
+          <Text style={s.greetingEyebrow}>Salon Admin</Text>
           <Text style={s.greetingTitle}>Today at your salon</Text>
-          <Text style={s.copy}>Monitor bookings, revenue, and guest relationships in real time.</Text>
+          <Text style={s.copy}>Review bookings and confirmed revenue.</Text>
         </View>
       </View>
 
-      {/* Luxury Dark KPI Hero */}
       <View style={s.welcomeCard}>
         <HaloRings />
         <View style={s.balanceHeader}>
-          <Text style={s.balanceLabel}>CONFIRMED REVENUE</Text>
-          <View style={s.pulseBadge}>
-            <View style={s.pulseDot} />
-            <Text style={s.pulseBadgeText}>Live</Text>
-          </View>
+          <Text style={s.balanceLabel}>Confirmed revenue</Text>
         </View>
         <Text style={s.balanceValue}>
           ₹{Number(analytics?.revenue || 0).toLocaleString("en-IN")}
@@ -261,39 +255,6 @@ function StudioWorkspace({
 
       <StudioAnalytics analytics={analytics} />
 
-      <Text style={s.sectionTitle}>Studio tools</Text>
-      <Text style={s.muted}>Select an area to configure or manage your salon.</Text>
-
-      <ToolGroup
-        title="Guest operations"
-        items={[
-          ["Consultations", "consultations"],
-          ["Review moderation", "reviews"],
-        ]}
-        onSelect={onSelect}
-      />
-      <ToolGroup
-        title="Catalog & branding"
-        items={[
-          ["Salon setup", "salon"],
-          ["Prices & services", "prices"],
-          ["Products", "products"],
-          ["Offers & banners", "banners"],
-          ["Branding", "theme"],
-          ["Private media", "media"],
-        ]}
-        onSelect={onSelect}
-      />
-      <ToolGroup
-        title="Growth & settings"
-        items={[
-          ["Memberships", "memberships"],
-          ["Coupons & rewards", "rewards"],
-          ["Hair passport", "passport"],
-          ["Notifications", "notifications"],
-        ]}
-        onSelect={onSelect}
-      />
     </ScrollView>
   );
 }
@@ -348,30 +309,6 @@ function StudioAnalytics({ analytics }: { analytics?: Analytics }) {
           </View>
         </View>
       ))}
-    </View>
-  );
-}
-
-function ToolGroup({
-  title,
-  items,
-  onSelect,
-}: {
-  title: string;
-  items: string[][];
-  onSelect: (section: string) => void;
-}) {
-  return (
-    <View style={s.toolSection}>
-      <View style={s.groupHeading}>
-        <Text style={s.groupTitle}>{title}</Text>
-        <View style={s.groupRule} />
-      </View>
-      <View style={s.toolGrid}>
-        {items.map(([label, section]) => (
-          <Action key={section} label={label} compact onPress={() => onSelect(section)} />
-        ))}
-      </View>
     </View>
   );
 }
@@ -827,8 +764,10 @@ function Action({
   compact?: boolean;
 }) {
   const icon = actionIcon(label);
+  const salonTile = compact && target.role === "admin";
   return (
     <Pressable
+      accessibilityRole="button"
       disabled={disabled}
       style={[s.action, compact && s.actionCompact, disabled && s.disabled]}
       onPress={onPress}
@@ -837,13 +776,15 @@ function Action({
         <View style={s.actionIcon}>
           <Ionicons name={icon} size={16} color={colors.accentDark} />
         </View>
-        <Text numberOfLines={2} style={s.actionText}>
+        <Text numberOfLines={salonTile ? undefined : 2} style={s.actionText}>
           {label}
         </Text>
       </View>
-      <View style={s.actionChevron}>
-        <Ionicons name="arrow-forward" size={13} color={colors.primary} />
-      </View>
+      {!salonTile && (
+        <View style={s.actionChevron}>
+          <Ionicons name="arrow-forward" size={13} color={colors.primary} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -894,15 +835,15 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "rgba(255,180,204,0.16)",
+    backgroundColor: colors.primarySoft,
     borderWidth: 1,
-    borderColor: "rgba(255,180,204,0.4)",
+    borderColor: colors.borderDark,
     alignItems: "center",
     justifyContent: "center",
   },
   headerCopy: { flex: 1, minWidth: 0, marginLeft: 12 },
-  headerEmail: { color: colors.textMutedOnDark, fontSize: 11, marginTop: 2 },
-  eyebrow: { color: colors.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.5 },
+  headerEmail: { color: colors.textMutedOnDark, fontSize: 12, marginTop: 2 },
+  eyebrow: { color: colors.accent, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
   title: { color: colors.textOnDark, fontSize: 22, ...displayFace, marginTop: 2 },
   signOutButton: {
     flexDirection: "row",
@@ -914,11 +855,14 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     flexShrink: 0,
   },
+  platformShortcuts: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-evenly" },
+  shortcutButton: { padding: 12, minHeight: 48, justifyContent: "center" },
+  shortcut: { color: colors.accentDark, fontSize: 14, fontWeight: "600" },
   signOut: { color: colors.accent, fontWeight: "700", fontSize: 12 },
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 42 },
   copy: { color: colors.textMuted, lineHeight: 19, fontSize: 13 },
   dashboardGreeting: { marginBottom: 14 },
-  greetingEyebrow: { color: colors.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.5, marginBottom: 4 },
+  greetingEyebrow: { color: colors.accentDark, fontSize: 13, fontWeight: "600", letterSpacing: 0.2, marginBottom: 4 },
   greetingTitle: { color: colors.text, fontSize: 24, ...displayFace, letterSpacing: -0.4, marginBottom: 4 },
   welcomeCard: {
     backgroundColor: colors.primary,
@@ -928,19 +872,8 @@ const s = StyleSheet.create({
     ...shadows.elevated,
   },
   balanceHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  balanceLabel: { color: colors.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.4 },
-  pulseBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: radius.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  pulseDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  pulseBadgeText: { color: colors.textOnDark, fontSize: 10, fontWeight: "700" },
-  balanceValue: { color: colors.textOnDark, fontSize: 32, fontWeight: "800", marginTop: 10, letterSpacing: -0.6 },
+  balanceLabel: { color: colors.accent, fontSize: 14, fontWeight: "600", letterSpacing: 0.2 },
+  balanceValue: { fontVariant: ["tabular-nums"], color: colors.textOnDark, fontSize: 32, fontWeight: "700", marginTop: 10, letterSpacing: -0.6 },
   heroMetricsRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -950,8 +883,8 @@ const s = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.12)",
   },
   heroMetricItem: { flex: 1 },
-  heroMetricValue: { color: colors.textOnDark, fontSize: 17, fontWeight: "800" },
-  heroMetricLabel: { color: colors.textMutedOnDark, fontSize: 11, marginTop: 2 },
+  heroMetricValue: { fontVariant: ["tabular-nums"], color: colors.textOnDark, fontSize: 17, fontWeight: "700" },
+  heroMetricLabel: { color: colors.textMutedOnDark, fontSize: 12, marginTop: 2 },
   heroMetricDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.14)", marginHorizontal: 10 },
   sectionTitle: { color: colors.text, fontSize: 18, ...displayFace, marginTop: 22, marginBottom: 8 },
   muted: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
@@ -966,8 +899,8 @@ const s = StyleSheet.create({
     ...shadows.card,
   },
   analyticsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  analyticsEyebrow: { color: colors.accentDark, fontSize: 10, fontWeight: "700", letterSpacing: 1.3 },
-  analyticsTitle: { color: colors.text, fontSize: 17, fontWeight: "800", marginTop: 3 },
+  analyticsEyebrow: { color: colors.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  analyticsTitle: { color: colors.text, fontSize: 17, fontWeight: "700", marginTop: 3 },
   analyticsIconWrap: {
     width: 36,
     height: 36,
@@ -985,28 +918,15 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
-  analyticsStatValue: { color: colors.text, fontSize: 19, fontWeight: "800" },
-  analyticsStatLabel: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+  analyticsStatValue: { color: colors.text, fontSize: 19, fontWeight: "700" },
+  analyticsStatLabel: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   analyticsDivider: { height: 1, backgroundColor: colors.borderLight, marginVertical: 14 },
   analyticsRow: { marginTop: 9 },
   analyticsRowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   analyticsLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: "700" },
-  analyticsCount: { color: colors.text, fontSize: 12, fontWeight: "800" },
+  analyticsCount: { color: colors.text, fontSize: 12, fontWeight: "700" },
   analyticsTrack: { height: 8, backgroundColor: colors.secondary, borderRadius: 4, overflow: "hidden", marginTop: 6 },
   analyticsBar: { height: 8, borderRadius: 4 },
-  toolSection: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: 14,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
-  groupHeading: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
-  groupTitle: { color: colors.textMuted, fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" },
-  groupRule: { height: 1, backgroundColor: colors.borderLight, flex: 1, marginLeft: 10 },
-  toolGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   // Platform Console styles
   platformHero: {
     backgroundColor: colors.surface,
@@ -1028,8 +948,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  platformHeroEyebrow: { color: colors.accentDark, fontSize: 9, fontWeight: "700", letterSpacing: 1.3 },
-  platformHeroTitle: { color: colors.text, fontWeight: "800", fontSize: 17, marginTop: 2 },
+  platformHeroEyebrow: { color: colors.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  platformHeroTitle: { color: colors.text, fontWeight: "700", fontSize: 17, marginTop: 2 },
   platformHeroText: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   refreshButton: {
     width: 38,
@@ -1071,7 +991,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 5,
   },
-  requestBadgeText: { color: colors.primary, fontSize: 10, fontWeight: "800" },
+  requestBadgeText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
   metrics: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   metric: {
     width: "48.5%",
@@ -1095,7 +1015,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 9,
   },
-  metricValue: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  metricValue: { fontVariant: ["tabular-nums"], color: colors.text, fontSize: 22, fontWeight: "700" },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 20,
@@ -1113,10 +1033,10 @@ const s = StyleSheet.create({
     borderColor: colors.border,
   },
   cardHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
-  cardSectionTitle: { color: colors.text, fontSize: 17, fontWeight: "800", marginTop: 2 },
+  cardSectionTitle: { color: colors.text, fontSize: 17, fontWeight: "700", marginTop: 2 },
   chartRow: { marginTop: 12 },
   chartLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
-  chartValue: { color: colors.text, fontSize: 13, fontWeight: "800" },
+  chartValue: { color: colors.text, fontSize: 13, fontWeight: "700" },
   chartTrack: { height: 8, borderRadius: 4, backgroundColor: colors.secondary, overflow: "hidden", marginTop: 6 },
   chartBar: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   revenueBar: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
@@ -1142,7 +1062,7 @@ const s = StyleSheet.create({
   filterChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: "700" },
   filterChipTextActive: { color: colors.textOnDark },
   filterResult: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
   input: {
     backgroundColor: colors.background,
     borderWidth: 1,
@@ -1156,8 +1076,8 @@ const s = StyleSheet.create({
   statusPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   statusActiveBg: { backgroundColor: colors.successBg },
   statusInactiveBg: { backgroundColor: colors.dangerBg },
-  active: { color: colors.success, fontSize: 11, fontWeight: "700" },
-  inactive: { color: colors.danger, fontSize: 11, fontWeight: "700" },
+  active: { color: colors.success, fontSize: 12, fontWeight: "700" },
+  inactive: { color: colors.danger, fontSize: 12, fontWeight: "700" },
   tenantCodeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1170,8 +1090,8 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 12,
   },
-  tenantCodeLabel: { color: colors.accentDark, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  code: { color: colors.text, fontWeight: "800", letterSpacing: 0.8, fontSize: 13 },
+  tenantCodeLabel: { color: colors.accentDark, fontSize: 12, fontWeight: "700", letterSpacing: 0.35 },
+  code: { color: colors.text, fontWeight: "700", letterSpacing: 0.8, fontSize: 13 },
   adminMeta: { color: colors.textMuted, fontSize: 12, marginTop: 10 },
   inline: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: 6 },
   requestIntro: {
@@ -1186,12 +1106,12 @@ const s = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: "rgba(255,180,204,0.16)",
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
-  requestIntroTitle: { color: colors.textOnDark, fontSize: 16, fontWeight: "800" },
+  requestIntroTitle: { color: colors.textOnDark, fontSize: 16, fontWeight: "700" },
   requestIntroCopy: { color: colors.textMutedOnDark, fontSize: 12, marginTop: 2 },
   emptyCard: {
     backgroundColor: colors.surface,
@@ -1210,7 +1130,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
   requestCard: {
     backgroundColor: colors.surface,
     borderRadius: 20,
@@ -1228,15 +1148,15 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  requestAvatarText: { color: colors.accent, fontSize: 16, fontWeight: "800" },
+  requestAvatarText: { color: colors.accent, fontSize: 16, fontWeight: "700" },
   pending: {
     color: colors.warning,
     backgroundColor: colors.warningBg,
     borderRadius: radius.pill,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    fontSize: 10,
-    fontWeight: "800",
+    fontSize: 12,
+    fontWeight: "700",
     overflow: "hidden",
   },
   requestSalon: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 12 },

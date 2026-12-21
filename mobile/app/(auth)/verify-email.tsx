@@ -45,7 +45,7 @@ const s = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: palette.background },
   screen: { flex: 1, backgroundColor: palette.background, padding: 18, paddingTop: 28 },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: palette.border,
@@ -53,9 +53,9 @@ const s = StyleSheet.create({
   },
   eyebrow: {
     color: palette.accentDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.6,
+    letterSpacing: 0.35,
   },
   title: { color: palette.text, fontSize: 27, ...displayFace, marginTop: 10 },
   message: { color: palette.textMuted, lineHeight: 22, marginTop: 14 },

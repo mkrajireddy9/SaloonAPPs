@@ -1,3 +1,6 @@
+import {design} from "../../halo-app";
+import {target} from "./target";
+const palette=design[target.role];
 export type ThemeConfig = {
   brandName: string;
   logoMark: string;
@@ -8,11 +11,11 @@ export type ThemeConfig = {
   ink: string;
 };
 export const defaultTheme: ThemeConfig = {
-  brandName: "halo",
-  logoMark: "h",
+  brandName: "Halo",
+  logoMark: "H",
   logoUrl: "",
-  primary: "#b9533a",
-  sidebar: "#20352d",
-  surface: "#f7f5f0",
-  ink: "#25372f",
+  primary: palette.accentDark,
+  sidebar: palette.primary,
+  surface: palette.background,
+  ink: palette.text,
 };

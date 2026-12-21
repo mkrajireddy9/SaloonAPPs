@@ -164,8 +164,8 @@ export function PriceListScreen({
         eyebrow={role === "admin" ? "STUDIO CATALOG" : "SALON MENU"}
         title={
           role === "admin"
-            ? "Prices and offers, kept current."
-            : "Choose what feels right for you."
+            ? "Services and prices"
+            : "Services and offers"
         }
         copy={
           role === "admin"

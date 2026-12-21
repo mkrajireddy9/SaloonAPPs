@@ -406,8 +406,8 @@ export function ToolsScreen({
         eyebrow={role === "admin" ? "STUDIO MANAGEMENT" : "YOUR ACCOUNT"}
         title={
           role === "admin"
-            ? "Keep the conversation thoughtful."
-            : "Keep your salon relationship close."
+            ? "Reviews, memberships and billing"
+            : "Reviews and payments"
         }
         copy={
           role === "admin"

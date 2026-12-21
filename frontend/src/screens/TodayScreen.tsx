@@ -33,9 +33,9 @@ export function TodayScreen({
   return (
     <section className="page">
       <ShellTitle
-        eyebrow={`${dateLabel.toUpperCase()} · STUDIO`}
-        title="Make room for good hair days."
-        copy="Your consultation room is ready. Take a beat, then make the next guest feel seen."
+        eyebrow={`${dateLabel}`}
+        title="Today’s appointments"
+        copy="Review new requests and prepare for the next guest."
         action={
           <button className="primary" onClick={onNew}>
             <Plus size={17} />

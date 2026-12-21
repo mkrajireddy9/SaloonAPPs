@@ -103,9 +103,9 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
     <section className="page platform-salons-page">
       <ShellTitle
         eyebrow="PLATFORM ADMINISTRATION"
-        title="Manage platform salons."
+        title="Salons and access"
         copy="Review salon access requests, approve admins, and control tenant availability."
-        back="Back to today"
+        back="Back to overview"
         onBack={onBack}
       />
       <section className="platform-admin-requests panel">

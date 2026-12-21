@@ -132,13 +132,12 @@ function CustomerAccount({
     <section className="page customers">
       <ShellTitle
         eyebrow="YOUR ACCOUNT"
-        title="Keep your details current."
+        title="Profile and visit history"
         copy="Edit your contact details and keep a searchable record of every salon visit."
         back="Back to appointments"
         onBack={onBack}
         action={<span className="guest-pill">CUSTOMER PROFILE</span>}
       />
-      <DeleteAccount />
       <div className="customer-account-grid">
         <section className="panel form-panel customer-profile-form">
           <div className="section-label">
@@ -250,6 +249,7 @@ function CustomerAccount({
           />
         </section>
       </div>
+      <DeleteAccount />
     </section>
   );
 }
@@ -325,7 +325,7 @@ function AdminCustomers({
     <section className="page customers">
       <ShellTitle
         eyebrow="CUSTOMER RECORDS"
-        title="Know the people behind the bookings."
+        title="Customers"
         copy="Search, filter, export, and review stable customer records from your salon workspace."
         back="Back to studio data"
         onBack={onBack}

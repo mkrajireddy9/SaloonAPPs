@@ -10,10 +10,10 @@ type ToastContextValue = { showToast: (toast: Omit<Toast, "id">) => void; dismis
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 const colors: Record<ToastType, { background: string; border: string; icon: any; accent: string }> = {
-  success: { background: "#EAF6F0", border: "#C5E4D4", icon: "checkmark-circle", accent: "#1F6E50" },
-  error: { background: "#FCECEB", border: "#F3C7C3", icon: "alert-circle", accent: "#B53D32" },
-  warning: { background: "#FEF5E7", border: "#F5DCAC", icon: "warning", accent: "#9A6316" },
-  info: { background: "#FAF3E8", border: "#EAD8BC", icon: "information-circle", accent: "#18181B" },
+  success: { background: palette.successBg, border: palette.successBorder, icon: "checkmark-circle", accent: palette.success },
+  error: { background: palette.dangerBg, border: palette.dangerBorder, icon: "alert-circle", accent: palette.danger },
+  warning: { background: palette.warningBg, border: palette.warningBorder, icon: "warning", accent: palette.warning },
+  info: { background: palette.accentSoft, border: palette.accentBorder, icon: "information-circle", accent: palette.accentDark },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   host: { position: "absolute", left: 16, right: 16, zIndex: 1000 },
   toast: { minHeight: 52, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, flexDirection: "row", alignItems: "center", shadowColor: palette.text, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   message: { flex: 1, fontSize: 13, fontWeight: "700", lineHeight: 18, marginHorizontal: 10 },
-  action: { fontSize: 12, fontWeight: "800", marginRight: 10 },
+  action: { fontSize: 12, fontWeight: "700", marginRight: 10 },
 });

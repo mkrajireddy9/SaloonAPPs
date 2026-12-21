@@ -29,7 +29,7 @@ export default function Pricing() {
     <main className={styles.page}>
       <div>
         <nav>
-          <strong>H A L O</strong>
+          <strong>Halo</strong>
           <a href={salon}>Salon sign in ↗</a>
         </nav>
         <header>

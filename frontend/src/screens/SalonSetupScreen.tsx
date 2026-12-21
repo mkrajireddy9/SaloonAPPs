@@ -316,7 +316,7 @@ export function SalonSetupScreen({
     <section className="page salon-setup">
       <ShellTitle
         eyebrow="STUDIO SETUP"
-        title="Shape the booking experience."
+        title="Booking settings"
         copy="Manage branches, services, prices, stylist profiles, schedules, leave, and private media."
         back="Back to studio data"
         onBack={onBack}

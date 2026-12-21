@@ -81,8 +81,8 @@ export function ProductsScreen({
         eyebrow={role === "admin" ? "PRODUCT CATALOG" : "SALON PRODUCTS"}
         title={
           role === "admin"
-            ? "Show guests what you use."
-            : "Products used in the salon."
+            ? "Manage products"
+            : "Salon products"
         }
         copy={
           role === "admin"

@@ -41,16 +41,16 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
   return (
     <section className="page platform-overview-page">
       <ShellTitle
-        eyebrow="PLATFORM ADMINISTRATION"
-        title="Platform overview."
-        copy="Monitor tenant health and platform-wide salon activity."
-        back="Manage tenants"
+        eyebrow="Platform Admin"
+        title="Salon performance"
+        copy="Compare bookings and confirmed revenue across salons."
+        back="Manage salons"
         onBack={onManage}
       />
       <section className="platform-overview-filters panel">
         <div className="platform-filter-heading">
           <span className="round-icon sage"><SlidersHorizontal size={16} /></span>
-          <div><b>Filter platform data</b><small>Update the metrics and charts below.</small></div>
+          <div><b>Filter salons</b><small>Update the metrics and charts below.</small></div>
         </div>
         <div className="platform-filter-controls">
           <label className="platform-filter-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search salons" /></label>
@@ -68,9 +68,9 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
       </div>
       <div className="platform-charts-grid">
         <section className="panel platform-chart-card">
-          <div className="chart-heading"><div><b>Salon health</b><small>Active tenant coverage</small></div><BarChart3 size={18} /></div>
+          <div className="chart-heading"><div><b>Salon health</b><small>Active salons in this view</small></div><BarChart3 size={18} /></div>
           <div className="health-chart">
-            <div className="health-donut" style={{ background: `conic-gradient(var(--rust) ${activeShare}%, #dfe8e2 0)` }}>
+            <div className="health-donut" style={{ background: `conic-gradient(var(--rust) ${activeShare}%, var(--line) 0)` }}>
               <div><b>{activeShare}%</b><span>active</span></div>
             </div>
             <div className="health-legend">
@@ -91,7 +91,7 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
         </section>
       </div>
       <section className="panel platform-chart-card revenue-chart-card">
-        <div className="chart-heading"><div><b>Revenue by salon</b><small>Confirmed revenue contribution across tenants</small></div><BarChart3 size={18} /></div>
+        <div className="chart-heading"><div><b>Revenue by salon</b><small>Confirmed revenue by salon</small></div><BarChart3 size={18} /></div>
         {chartItems.length ? <div className="revenue-bars" aria-label="Revenue by salon">
           {chartItems.map((item) => <div className="revenue-bar-item" key={item.salon.id}>
             <div className="revenue-bar-value">₹{item.metrics.revenue.toLocaleString("en-IN")}</div>
@@ -101,7 +101,7 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
         </div> : <p className="chart-empty">No revenue data is available yet.</p>}
       </section>
       <section className="panel form-panel">
-        <div className="section-label"><span className="round-icon sage"><Building2 size={16} /></span><div><b>Tenant activity</b><small>Aggregated platform metrics by salon.</small></div></div>
+        <div className="section-label"><span className="round-icon sage"><Building2 size={16} /></span><div><b>Salon activity</b><small>Aggregated platform metrics by salon.</small></div></div>
         {visibleItems.map((item) => <div className="review-row" key={item.salon.id}><div><b>{item.salon.name}</b><p>{item.salon.active ? "Active" : "Inactive"} · {item.metrics.totalBookings} bookings · {item.consultations} consultations</p></div><strong>₹{item.metrics.revenue.toLocaleString("en-IN")}</strong></div>)}
         {!visibleItems.length && <p>No salons match the selected filters.</p>}
       </section>

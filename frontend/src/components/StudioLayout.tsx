@@ -14,6 +14,8 @@ import {
   Package,
   Palette,
   Plus,
+  Receipt,
+  CreditCard,
   Sparkles,
   Tag,
   UserRound,
@@ -221,7 +223,7 @@ export function StudioLayout({
           )}
           <div>
             <strong>{theme.brandName}</strong>
-            <small>CONSULTATION STUDIO</small>
+            <small>{platformAdmin?"Platform Admin":role==="admin"?"Salon Admin":"Salon bookings"}</small>
           </div>
         </div>
         <nav>
@@ -232,9 +234,9 @@ export function StudioLayout({
                 ? "STUDIO WORKSPACE"
                 : "YOUR SPACE"}
           </p>
-          {role==="admin"&&!platformAdmin&&<Nav active={view==="register-sales"} icon={<BarChart3 size={16}/>} label="Salon register" onClick={()=>go("register-sales")}/>}
-          {role==="admin"&&!platformAdmin&&<Nav active={view==="team-access"} icon={<Users size={16}/>} label="Team access" onClick={()=>go("team-access")}/>}
-          {role==="admin"&&<Nav active={view==="subscriptions"} icon={<BarChart3 size={16}/>} label={platformAdmin?"Subscriptions":"My subscription"} onClick={()=>go("subscriptions")}/>}
+          {platformAdmin && (
+            <Nav active={view === "subscriptions"} icon={<BarChart3 size={16} />} label="Subscriptions" onClick={() => go("subscriptions")} />
+          )}
           {role === "admin" ? (
             platformAdmin ? (
               <>
@@ -247,7 +249,7 @@ export function StudioLayout({
                 <Nav
                   active={view === "platform-salons"}
                   icon={<Building2 size={16} />}
-                  label="Tenant management"
+                  label="Salons"
                   onClick={() => go("platform-salons")}
                 />
               </>
@@ -258,6 +260,12 @@ export function StudioLayout({
                   icon={<Home size={16} />}
                   label="Today"
                   onClick={() => go("today")}
+                />
+                <Nav
+                  active={view === "register-sales"}
+                  icon={<Receipt size={16} />}
+                  label="Salon register"
+                  onClick={() => go("register-sales")}
                 />
                 <Nav
                   active={view === "studio"}
@@ -304,6 +312,19 @@ export function StudioLayout({
                   icon={<BookOpen size={16} />}
                   label="Hair Passports"
                   onClick={() => go("passport")}
+                />
+                <p>Salon management</p>
+                <Nav
+                  active={view === "team-access"}
+                  icon={<Users size={16} />}
+                  label="Team access"
+                  onClick={() => go("team-access")}
+                />
+                <Nav
+                  active={view === "subscriptions"}
+                  icon={<CreditCard size={16} />}
+                  label="My subscription"
+                  onClick={() => go("subscriptions")}
                 />
               </>
             )
@@ -355,12 +376,8 @@ export function StudioLayout({
           )}
         </nav>
         <div className="halo-note">
-          <Sparkles size={15} />
-          <b>{theme.brandName} note</b>
-          <p>
-            The best consultation leaves the guest feeling understood before the
-            scissors come out.
-          </p>
+          <b>{dateLabel}</b>
+          <p>{timeLabel}</p>
         </div>
       </aside>
       <main>
@@ -436,6 +453,7 @@ export function StudioLayout({
         {children}
       </main>
       <MobileBottomNav
+        platformAdmin={platformAdmin}
         role={role}
         view={view}
         guestSalonSelected={guestSalonSelected}
@@ -471,6 +489,7 @@ function Nav({
 }
 
 function MobileBottomNav({
+  platformAdmin,
   role,
   view,
   guestSalonSelected,
@@ -482,9 +501,15 @@ function MobileBottomNav({
   guestSalonSelected: boolean;
   onNavigate: (view: View) => void;
   scrolling: boolean;
+  platformAdmin: boolean;
 }) {
-  const items =
-    role === "admin"
+  const items = platformAdmin
+    ? [
+        { view: "studio" as View, label: "Overview", icon: <BarChart3 size={17} /> },
+        { view: "platform-salons" as View, label: "Salons", icon: <Building2 size={17} /> },
+        { view: "subscriptions" as View, label: "Plans", icon: <Tag size={17} /> },
+      ]
+    : role === "admin"
       ? [
           { view: "today" as View, label: "Today", icon: <Home size={17} /> },
           {
@@ -505,11 +530,12 @@ function MobileBottomNav({
             label: "Find salon",
             icon: <MapPin size={17} />,
           },
+          { view: "account" as View, label: "Account", icon: <Users size={17} /> },
           ...(guestSalonSelected
             ? [
                 {
                   view: "appointments" as View,
-                  label: "Appointments",
+                  label: "Visits",
                   icon: <CalendarDays size={17} />,
                 },
                 {
@@ -530,6 +556,7 @@ function MobileBottomNav({
       className={
         scrolling ? "mobile-bottom-nav scrolling" : "mobile-bottom-nav"
       }
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       aria-label="Primary mobile navigation"
     >
       {items.map((item) => (

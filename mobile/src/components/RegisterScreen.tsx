@@ -45,7 +45,7 @@ export function RegisterScreen({ back,setup }: { back: () => void; setup:(target
       <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
         <View style={b.row}>
           <Action label="‹ Back" disabled={r.busy} run={back} />
-          <Text style={b.heading}>Register</Text>
+          <Text accessibilityRole="header" style={b.heading}>Register</Text>
         </View>
         <ScrollView
           horizontal
@@ -63,7 +63,7 @@ export function RegisterScreen({ back,setup }: { back: () => void; setup:(target
           ))}
         </ScrollView>
         {(r.busy || !!r.message) && (
-          <Text style={b.text} accessibilityLiveRegion="polite">
+          <Text style={b.notice} accessibilityLiveRegion="polite">
             {r.busy ? "Working…" : r.message}
           </Text>
         )}
@@ -90,10 +90,10 @@ export function RegisterScreen({ back,setup }: { back: () => void; setup:(target
                 {block.metrics?.map(([name, value]) => (
                   <View
                     key={name}
-                    style={[b.row, { justifyContent: "space-between" }]}
+                    style={b.metricRow}
                   >
                     <Text style={b.text}>{name}</Text>
-                    <Text style={b.title}>{value}</Text>
+                    <Text style={b.metric}>{value}</Text>
                   </View>
                 ))}
                 {block.fields?.map(([key, label, numeric]) => (
