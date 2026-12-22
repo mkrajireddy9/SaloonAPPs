@@ -15,6 +15,7 @@ import { WhatsAppWebhookController } from "./whatsapp-webhook.controller";
 import { DevicePushToken } from "./device-push-token.entity";
 import { UserNotification } from "./user-notification.entity";
 import { MobilePushService } from "./mobile-push.service";
+import { EmailService } from "./email.service";
 
 @Module({
   imports: [
@@ -29,7 +30,7 @@ import { MobilePushService } from "./mobile-push.service";
     AuthModule,
   ],
   controllers: [IntegrationsController,NotificationController, WhatsAppWebhookController],
-  providers: [Reminders, NotificationService, PushService, WhatsAppService, MobilePushService],
-  exports: [NotificationService, PushService, MobilePushService],
+  providers: [Reminders, NotificationService, PushService, WhatsAppService, MobilePushService,EmailService],
+  exports: [NotificationService, PushService, MobilePushService,EmailService],
 })
 export class NotificationModule {}

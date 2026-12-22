@@ -683,8 +683,7 @@ export class AuthService implements OnModuleInit {
       [key, digest],
     );
     try {
-      await mail(
-        this.users.manager,
+      await this.sendEmail(
         email,
         "Your Halo sign-in code",
         "<p>Your code is " +
@@ -808,10 +807,12 @@ export class AuthService implements OnModuleInit {
           "Verify your Halo Salon email",
           `<p>Verify your email to activate your account.</p><p><a href="${url}">Verify email</a></p>`,
         );
-      } catch {
+      } catch (error) {
         this.logger.warn(
-          `Verification email could not be sent to ${user.email}`,
-        ); /* account creation remains successful; verification can be resent */
+          `Verification email could not be sent to ${user.email}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
       }
     }
   }
@@ -839,8 +840,12 @@ export class AuthService implements OnModuleInit {
             "Reset your Halo Salon password",
             `<p>Reset your password within 30 minutes.</p><p><a href="${url}">Reset password</a></p>`,
           );
-        } catch {
-          /* generic response prevents account enumeration */
+        } catch (error) {
+          this.logger.warn(
+            `Password reset email could not be sent: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
         }
       }
     }

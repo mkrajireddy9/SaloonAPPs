@@ -132,7 +132,12 @@ export class ResendMail implements MailProvider {
       },
       body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html }),
     });
-    if (!response.ok) throw Error("Email provider rejected delivery");
+    if (!response.ok) {
+      const details = await response.text();
+      throw new Error(
+        `Resend API error (${response.status}): ${details.slice(0, 1000)}`,
+      );
+    }
     const body = await response.json();
     if (!body.id) throw Error("Invalid mail response");
     return String(body.id);
