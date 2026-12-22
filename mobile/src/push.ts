@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { api } from "./api";
+import { api,savedPushToken,savePushToken } from "./api";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -29,7 +29,11 @@ export async function registerForPushNotifications() {
   if (status !== "granted") {
     status = (await Notifications.requestPermissionsAsync()).status;
   }
-  if (status !== "granted") return false;
+  if (status !== "granted") {
+    const old=await savedPushToken();
+    if(old)await api("/notifications/mobile/unregister",{method:"POST",body:JSON.stringify({expoPushToken:old})});
+    return false;
+  }
   const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
   if (!projectId) return false;
   const expoPushToken = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
@@ -37,5 +41,8 @@ export async function registerForPushNotifications() {
     method: "POST",
     body: JSON.stringify({ expoPushToken, deviceType: Platform.OS }),
   });
+  const old=await savedPushToken();
+  await savePushToken(expoPushToken);
+  if(old&&old!==expoPushToken)await api("/notifications/mobile/unregister",{method:"POST",body:JSON.stringify({expoPushToken:old})});
   return true;
 }

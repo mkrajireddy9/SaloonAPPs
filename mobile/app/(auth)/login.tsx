@@ -1,3 +1,4 @@
+import {GoogleCustomer} from "../../src/components/GoogleCustomer";
 import { colors, displayFace, radius, spacing } from "../../src/theme";
 import {Linking as BrowserLink} from "react-native"
 import { publicPost } from "../../src/publicPost";
@@ -17,39 +18,32 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { setSession } from "../../src/api";
+import { API_URL,setSession } from "../../src/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useToast } from "../../src/components/ToastProvider";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const DEV_DEMO_CREDENTIALS = {
-  admin: {
-    tenantCode: process.env.EXPO_PUBLIC_DEMO_TENANT || "test",
-    email: "test@example.com",
-    password: "test",
-  },
-  platform_admin: {
-    email: "platform@example.com",
-    password: "test",
-  },
-} as const;
-
 export default function Login() {
   const { showToast } = useToast();
   const role = target.role;
   const page = signIn[role];
-  const demo = __DEV__ && process.env.EXPO_PUBLIC_DEMO_MODE === "true" && role !== "user"
-    ? DEV_DEMO_CREDENTIALS[role] : undefined;
+  const [options,setOptions]=useState({emailOtp:false,smsOtp:false});
+  const [method,choose]=useState<"email"|"sms"|"password">("password");
+  const sms=method==="sms";
+  const useCode=role==="user"&&method!=="password";
+  useEffect(()=>{if(role==="user")void fetch(API_URL+"/auth/customer-options").then(r=>r.json()).then(x=>{
+    setOptions(x);choose(x.emailOtp?"email":x.smsOtp?"sms":"password");
+  }).catch(()=>{})},[]);
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState<string>(demo?.email ?? "");
+  const [email, setEmail] = useState<string>("");
   const [challenge,setChallenge]=useState(false);const [loginCode,setLoginCode]=useState("");
-  const [password, setPassword] = useState<string>(demo?.password ?? "");
+  const [password, setPassword] = useState<string>("");
   const [otp, setOtp] = useState("");
   const [resending, setResending] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [tenantCode, setTenantCode] = useState(demo && role === "admin" ? DEV_DEMO_CREDENTIALS.admin.tenantCode : "");
+  const [tenantCode,setTenantCode]=useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -86,28 +80,16 @@ export default function Login() {
       useNativeDriver: true,
     }).start();
   }, [otpSent, otpTransition]);
-  const fillDemoCredentials = () => {
-    if (role === "admin") {
-      setTenantCode(DEV_DEMO_CREDENTIALS.admin.tenantCode);
-      setEmail(DEV_DEMO_CREDENTIALS.admin.email);
-      setPassword(DEV_DEMO_CREDENTIALS.admin.password);
-      showToast({ type: "info", message: "Filled demo Salon Admin credentials." });
-    } else if (role === "platform_admin") {
-      setEmail(DEV_DEMO_CREDENTIALS.platform_admin.email);
-      setPassword(DEV_DEMO_CREDENTIALS.platform_admin.password);
-      showToast({ type: "info", message: "Filled demo Platform Admin credentials." });
-    }
-  };
   async function sendCode() {
     if (busy || cooldown) return;
     setBusy(true);
     try {
-      await publicPost("/auth/user/request-otp", { phone: "+91" + phone });
-      setCooldown(30);
+      const res=await publicPost<{developmentCode?:string}>(sms?"/auth/user/request-otp":"/auth/user/email-code", sms?{ phone: "+91" + phone }:{email:email.trim()});
+      setCooldown(60);
       setOtp("");
       setSubmitted(false);
       setOtpSent(true);
-      showToast({ type: "success", message: "Login code sent by SMS." });
+      showToast({ type: "success", message: __DEV__&&res.developmentCode?"Development code "+res.developmentCode:sms?"Check your messages.":"Check your email." });
     } catch (e) {
       showToast({ type: "error", message: e instanceof Error ? e.message : "Unable to send login code." });
     } finally { setBusy(false); }
@@ -115,14 +97,14 @@ export default function Login() {
   const submit = async () => {
     setSubmitted(true);
     const indiaPhone = `+91${phone.replace(/\D/g, "")}`;
-    if ((role === "user" ? !/^\d{10}$/.test(phone) : !email.trim()) || (role === "user" ? (otpSent ? !/^\d{4,10}$/.test(otp) : false) : !password)) {
+    if ((sms ? !/^\d{10}$/.test(phone) : !email.trim()) || (useCode ? (otpSent ? !/^\d{4,10}$/.test(otp) : false) : !password)) {
       const message = role === "user"
-        ? otpSent ? "Enter the SMS code." : "Enter your 10-digit mobile number."
+        ? otpSent ? "Enter the login code." : sms?"Enter your mobile number.":"Check your email and sign-in details."
         : role === "platform_admin" ? "Enter the platform admin email and password." : "Enter your admin email and password.";
       showToast({ type: "warning", message });
       return;
     }
-    if (role === "user" && !otpSent) return sendCode();
+    if (useCode && !otpSent) return sendCode();
     if (role === "admin" && !tenantCode.trim()) {
       const message = "Enter the salon tenant code to continue as admin.";
       showToast({ type: "warning", message });
@@ -131,8 +113,8 @@ export default function Login() {
     setBusy(true);
     try {
       const body = await publicPost<{secondStep?:boolean;accessToken: string; refreshToken: string; user: {role: string}}>(
-        role === "user" ? "/auth/user/verify-otp" : "/auth/login",
-        role === "user" ? { phone: indiaPhone, code: otp } : {
+        useCode ? sms?"/auth/user/verify-otp":"/auth/user/email-login" : "/auth/login",
+        useCode ? sms?{phone:indiaPhone,code:otp}:{email:email.trim(),code:otp} : {
           email: email.trim(), password, role,loginCode:loginCode||undefined,
           tenantCode: role === "admin" ? tenantCode.trim() : undefined,
         },
@@ -168,7 +150,7 @@ export default function Login() {
           <Text style={s.title}>{page.title}</Text>
           <Text style={s.copy}>
             {role === "user"
-              ? "Enter your mobile number to get a sign-in code."
+              ? useCode?"Get a one-time code to sign in or create an account.":"Sign in with your email and password."
               : role === "platform_admin" ? "Manage salons, platform access, and workspace approvals." : "Manage your salon, appointments, and customer relationships."}
           </Text>
           {role === "admin" && (
@@ -184,7 +166,14 @@ export default function Login() {
               />
             </>
           )}
-          {role === "user" ? <>
+          {role==="user"&&!otpSent&&<View style={{flexDirection:"row",gap:16,flexWrap:"wrap"}}>
+          {(["email","sms","password"] as const).filter(m=>m!==method&&(m==="password"||(m==="sms"?options.smsOtp:options.emailOtp))).map(m=><Pressable key={m} disabled={busy} onPress={()=>{choose(m);setOtp("");setSubmitted(false)}}><Text style={s.link}>{m==="email"?"Email code":m==="sms"?"SMS code":"Password"}</Text></Pressable>)}
+          </View>}
+          {role==="user"&&!sms&&<>
+          <Text style={s.label}>Email</Text><TextInput autoCapitalize="none" editable={!otpSent&&!busy} keyboardType="email-address" autoComplete="email" style={s.input} value={email} placeholder="Email address" onChangeText={setEmail}/>
+          {!useCode&&<><Text style={s.label}>Password</Text><TextInput secureTextEntry style={s.input} value={password} onChangeText={setPassword}/></>}
+          </>}
+          {role === "user" && sms ? <>
             <Text style={s.label}>Mobile number</Text>
             <View style={[s.phoneRow, submitted && !/^\d{10}$/.test(phone) && s.inputError]}>
               <Text style={s.countryCode}>+91</Text>
@@ -206,7 +195,7 @@ export default function Login() {
               <TextInput
                 value={otp}
                 onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 10))}
-                placeholder="SMS code"
+                placeholder="Login code"
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
@@ -218,7 +207,7 @@ export default function Login() {
                 <Text style={s.link}>{cooldown ? `Resend code in ${cooldown}s` : "Resend code"}</Text>
               </Pressable>
               <Pressable disabled={busy} onPress={() => { setOtpSent(false); setOtp(""); setCooldown(0); setSubmitted(false); }}>
-                <Text style={s.link}>Use a different number</Text>
+                <Text style={s.link}>Change sign-in details</Text>
               </Pressable>
             </Animated.View>
           ) : null}
@@ -229,7 +218,7 @@ export default function Login() {
             onPressOut={() => Animated.spring(buttonScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 5 }).start()}
             onPress={() => void submit()}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{otpSent ? "Verify code" : "Send login code"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
+            {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{!useCode?"Sign in":otpSent ? "Verify code" : "Send login code"}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
           </AnimatedPressable> : (
             <>
                 <Animated.View style={{ opacity: formOpacity }}>
@@ -262,21 +251,6 @@ export default function Login() {
                   <Pressable disabled={busy} style={s.primary} onPress={() => void submit()}>
                     {busy ? <ActivityIndicator color="#fff" /> : <><Text style={s.primaryText}>{page.action}</Text><Ionicons name="arrow-forward" size={18} color="#fff" /></>}
                   </Pressable>
-                  {demo ? (
-                    <View style={s.demoBox}>
-                      <View style={s.demoCopy}>
-                        <Text style={s.demoEyebrow}>DEV DEMO CREDENTIALS</Text>
-                        <Text style={s.demoText}>
-                          {role === "admin"
-                            ? `Code: ${DEV_DEMO_CREDENTIALS.admin.tenantCode} · ${DEV_DEMO_CREDENTIALS.admin.email} · ${DEV_DEMO_CREDENTIALS.admin.password}`
-                            : `${DEV_DEMO_CREDENTIALS.platform_admin.email} · ${DEV_DEMO_CREDENTIALS.platform_admin.password}`}
-                        </Text>
-                      </View>
-                      <Pressable style={s.demoFillButton} onPress={fillDemoCredentials}>
-                        <Text style={s.demoFillText}>Fill</Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
                 </Animated.View>
               <Link style={s.helperText} href="/(auth)/forgot-password">Forgot password?</Link>
               {role === "admin" && <>
@@ -296,7 +270,7 @@ export default function Login() {
               </>}
             </>
           )}
-          {role === "user" && <Text style={s.helperText}>New customers can sign in with their mobile number.</Text>}
+          {role === "user" && <><GoogleCustomer/><Link style={s.link} href="/(auth)/register">Create an account</Link><Link style={s.link} href="/(auth)/forgot-password">Forgot password?</Link></>}
           <View style={{ flexDirection: "row", justifyContent: "center", gap: 22 }}>
             <Link style={s.helperText} href="/privacy-policy">Privacy policy</Link>
             <Link style={s.helperText} href="/terms">Terms of use</Link>

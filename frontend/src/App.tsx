@@ -2,6 +2,7 @@ import { sessionRole, target } from "./target";
 import { useEffect, useState } from "react";
 import {RegisterScreen} from "./screens/RegisterScreen";
 import {Team} from "./screens/Team";
+import {Integrations} from "./screens/Integrations";
 import { Subscriptions } from "./screens/Subscriptions";
 import { StudioLayout, type View } from "./components/StudioLayout";
 import { TodayScreen } from "./screens/TodayScreen";
@@ -53,7 +54,7 @@ function AppContent() {
   const platformAdmin = role === "admin" && target.role === "platform_admin";
   useEffect(() => {
     if (platformAdmin && view === "today") setView("studio");
-    if (platformAdmin && !["studio", "platform-salons","subscriptions"].includes(view))
+    if (platformAdmin && !["studio", "platform-salons","subscriptions","integrations"].includes(view))
       setView("studio");
   }, [platformAdmin, view]);
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -175,7 +176,7 @@ function AppContent() {
       "price-list",
       "products",
       "tools",
-      "platform-salons","subscriptions","team-access","register-sales",
+      "platform-salons","subscriptions","integrations","team-access","register-sales",
       "customers",
       "account",
       "ai-hairstyle",
@@ -328,16 +329,16 @@ function AppContent() {
     }, 60000);
     return () => window.clearInterval(timer);
   }, [role]);
-  const authenticateGoogle = async (credential: string, selectedRole: Role) => {
+  const authenticateGoogle = async (credential: string, selectedRole: Role, email?:string) => {
     setLoginError("");
     try {
       const result = await request<{
         accessToken: string;
         refreshToken: string;
         user: { role: Role };
-      }>("/auth/google", {
+      }>(email?"/auth/user/email-login":"/auth/google", {
         method: "POST",
-        body: JSON.stringify({ credential, role: selectedRole }),
+        body: JSON.stringify(email?{email,code:credential}:{ credential, role: selectedRole }),
       });
       target.checkRole(result.user.role);
       setAuthSession(result.accessToken, result.refreshToken);
@@ -673,7 +674,7 @@ function AppContent() {
     return (
       <LoginScreen
         onLogin={authenticateWithTenant}
-        onGoogleLogin={authenticateGoogle}
+        onGoogleLogin={authenticateGoogle} onCode={(email,code)=>authenticateGoogle(code,"user",email)}
         onRegister={register}
         onResendVerification={resendVerification}
         error={loginError}
@@ -698,6 +699,7 @@ function AppContent() {
       >
         {role==="admin"&&!platformAdmin&&view==="register-sales"&&<RegisterScreen setup={target=>navigate(target==="prices"?"price-list":target)}/>}
         {role==="admin"&&!platformAdmin&&view==="team-access"&&<Team/>}
+        {role==="admin"&&view==="integrations"&&<Integrations/>}
         {role==="admin"&&view==="subscriptions"&&<Subscriptions platform={platformAdmin}/>}
         {role === "admin" && !platformAdmin && view === "today" && (
           <TodayScreen

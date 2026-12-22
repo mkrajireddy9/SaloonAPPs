@@ -23,6 +23,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "csv-parse": "^7.0.3",
+    "google-auth-library": "^11.4.1",
     "pg": "^8.13.1",
     "read-excel-file": "^6.0.3",
     "reflect-metadata": "^0.2.2",

@@ -1,3 +1,4 @@
+import {reserve,settings} from "../common/integrations";
 import {allowed} from "../business/limits";
 import {
   Injectable,
@@ -101,17 +102,16 @@ export class Reminders implements OnModuleInit, OnModuleDestroy {
     const visits = await this.db
       .query(`SELECT s.id AS salon,s.name,u.id,u.phone,max(a.date) AS last
  FROM appointments a JOIN users u ON a."customerId"=u.id JOIN salons s ON s.id=a."salonId"
- WHERE s.active AND u.active AND u."emailVerified" AND u.phone IS NOT NULL AND u.email LIKE 'phone-%@users.halo.local'
+ WHERE s.active AND u.active AND u."waConsent" IS NOT NULL AND u."waPhone"=u.phone AND u."emailVerified" AND u.phone IS NOT NULL AND u.email LIKE 'phone-%@users.halo.local'
  AND u."notificationPreferences"->>'rebooking'='true' AND u."notificationPreferences"->>'whatsapp'='true'
  AND a.status='Completed' AND NOT EXISTS(SELECT 1 FROM appointments n WHERE n."salonId"=s.id AND n."customerId"=u.id AND n.status IN ('Requested','Confirmed') AND n.date>=${day}::text)
  GROUP BY s.id,u.id HAVING max(a.date)=(${day}-30)::text`);
     for (const row of visits)
-      if(await allowed(this.db,row.salon,"whatsapp"))await this.once(row.salon, row.id, "return:" + row.last, () =>
-        this.whatsapp.sendAppointmentTemplate(
+      if((await settings(this.db.manager,row.salon)).whatsapp&&await allowed(this.db,row.salon,"whatsapp"))await this.once(row.salon, row.id, "return:" + row.last, async () => { await reserve(this.db.manager,"whatsapp");return this.whatsapp.sendAppointmentTemplate(
           row.phone,
           [row.name],
           process.env.WHATSAPP_RETURN_TEMPLATE,
-        ),
+        )},
       );
   }
 }

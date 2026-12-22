@@ -1,3 +1,4 @@
+import {authenticatedImageUrl} from "../api";
 import {LaunchPanel} from "./LaunchPanel"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -37,6 +38,7 @@ export type View =
   | "salons"
   | "register-sales"
   | "team-access"
+  | "integrations"
   | "subscriptions"
   | "studio"
   | "salon"
@@ -215,7 +217,7 @@ export function StudioLayout({
           {theme.logoUrl ? (
             <img
               className="brand-image"
-              src={theme.logoUrl}
+              src={authenticatedImageUrl(theme.logoUrl)}
               alt={theme.brandName}
             />
           ) : (
@@ -234,6 +236,7 @@ export function StudioLayout({
                 ? "STUDIO WORKSPACE"
                 : "YOUR SPACE"}
           </p>
+          {role==="admin"&&<Nav active={view==="integrations"} icon={<BarChart3 size={16}/>} label="Notifications and integrations" onClick={()=>go("integrations")}/>}
           {platformAdmin && (
             <Nav active={view === "subscriptions"} icon={<BarChart3 size={16} />} label="Subscriptions" onClick={() => go("subscriptions")} />
           )}
@@ -508,6 +511,7 @@ function MobileBottomNav({
         { view: "studio" as View, label: "Overview", icon: <BarChart3 size={17} /> },
         { view: "platform-salons" as View, label: "Salons", icon: <Building2 size={17} /> },
         { view: "subscriptions" as View, label: "Plans", icon: <Tag size={17} /> },
+        { view: "integrations" as View, label: "Alerts", icon: <BarChart3 size={17} /> },
       ]
     : role === "admin"
       ? [
@@ -523,6 +527,7 @@ function MobileBottomNav({
             icon: <Users size={17} />,
           },
           { view: "new" as View, label: "New", icon: <Plus size={18} /> },
+          { view: "integrations" as View, label: "Alerts", icon: <BarChart3 size={17} /> },
         ]
       : [
           {

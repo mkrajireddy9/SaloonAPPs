@@ -58,6 +58,7 @@ module.exports = {
     ],
   },
   plugins: [
+    ...(id==="customer" && process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ? [["@react-native-google-signin/google-signin",{iosUrlScheme:process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID.split(".").reverse().join(".")}]] : []),
     ...appJson.expo.plugins.filter(plugin => {
       const name = Array.isArray(plugin) ? plugin[0] : plugin;
       return name !== "react-native-maps" && name !== "expo-image-picker" && (id === "customer" || name !== "expo-location");

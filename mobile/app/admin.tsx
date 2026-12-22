@@ -1,3 +1,5 @@
+import {Integrations} from "../src/components/Integrations";
+import {useLocalSearchParams} from "expo-router";
 import {LaunchPanel} from "../src/components/LaunchPanel"
 import {RegisterScreen} from "../src/components/RegisterScreen";
 import {BusinessPanel} from "../src/components/BusinessPanel";
@@ -61,6 +63,8 @@ export default function Admin() {
   const [metrics, setMetrics] = useState<PlatformMetrics[]>([]);
   const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [section, setSection] = useState<string>();
+  const {focusBooking}=useLocalSearchParams<{focusBooking?:string}>();
+  useEffect(()=>{if(focusBooking&&target.role==="admin")setSection("appointments")},[focusBooking]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -102,6 +106,7 @@ export default function Admin() {
 
   const { logout, signingOut } = useSignOut();
 
+  if(section==="integrations")return <Integrations back={()=>setSection(undefined)}/>;
   if(section==="register-sales"&&me.role==="admin")return <RegisterScreen setup={setSection} back={()=>setSection(undefined)}/>;
   if(section==="subscriptions"||(section==="team-access"&&me.role==="admin"))return <BusinessPanel team={section==="team-access"} back={()=>setSection(undefined)}/>;
   if (section && me.role === "admin") {
@@ -150,6 +155,7 @@ export default function Admin() {
       {me.role === "platform_admin" && (
         <View style={s.platformShortcuts}>
           <LaunchPanel />
+          <Pressable onPress={()=>setSection("integrations")} style={s.shortcutButton}><Text style={s.shortcut}>Notifications and integrations</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={() => setSection("subscriptions")} style={s.shortcutButton}>
             <Text style={s.shortcut}>Subscriptions</Text>
           </Pressable>

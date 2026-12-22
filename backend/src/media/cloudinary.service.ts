@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { createHash } from "crypto";
+import {mock} from "../common/integrations";
+import { randomUUID,createHash } from "crypto";
 import { promises as fs } from "fs";
 
 type CloudinaryAsset = {
@@ -14,7 +15,7 @@ type CloudinaryAsset = {
 export class CloudinaryService {
   enabled() {
     return (
-      process.env.MEDIA_STORAGE === "cloudinary" &&
+      !mock() && process.env.MEDIA_STORAGE === "cloudinary" &&
       Boolean(
         process.env.CLOUDINARY_CLOUD_NAME &&
           process.env.CLOUDINARY_API_KEY &&
@@ -40,7 +41,7 @@ export class CloudinaryService {
   ): Promise<CloudinaryAsset> {
     if (!this.enabled()) throw new Error("Cloudinary configuration is missing");
     const timestamp = Math.floor(Date.now() / 1000);
-    const publicId = `halo/${Date.now()}-${originalName.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+    const publicId = `halo/${randomUUID()}`;
     const signature = this.signature(
       `public_id=${publicId}&timestamp=${timestamp}&type=authenticated`,
     );

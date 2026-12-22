@@ -59,7 +59,7 @@ export function ProductsScreen({
   const upload = async (id: string, file: File | undefined) => {
     if (!file) return;
     try {
-      const asset = await uploadFile(file);
+      const asset = await uploadFile(file,false,"product");
       update(id, {
         imageUrl: `${(typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) || "http://localhost:3000"}${asset.url}`,
       });

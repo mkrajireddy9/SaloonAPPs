@@ -7,7 +7,7 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 
-export type NotificationChannel = "email" | "whatsapp";
+export type NotificationChannel = "email" | "whatsapp" | "push";
 export type NotificationStatus =
   | "Queued"
   | "Sent"

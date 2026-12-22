@@ -1,4 +1,5 @@
-import { allowed, requireFeature } from "../business/limits";
+import { settings, ready, mail, mock, reserve } from "../common/integrations";
+import { allowed } from "../business/limits";
 import {
   Injectable,
   Logger,
@@ -13,8 +14,7 @@ import { Appointment } from "../appointments/appointment.entity";
 import { Notification, NotificationChannel } from "./notification.entity";
 import { Salon } from "../salon/salon.entity";
 import { WhatsAppService } from "./whatsapp.service";
-import { SendWhatsAppDto } from "./whatsapp.dto";
-import { BadRequestException } from "@nestjs/common";
+
 import { MobilePushService } from "./mobile-push.service";
 import { PushService } from "./push.service";
 
@@ -40,6 +40,30 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     );
   }
   async retryDue() {
+    await this.mobilePush.processReceipts();
+    await this.repo.query(
+      `UPDATE notifications SET status='Failed',"lastError"='Retry limit reached' WHERE status='Queued' AND attempts>="maxAttempts" AND lease<now()`,
+    );
+    await this.repo.query(
+      "DELETE FROM paid_alerts a WHERE NOT EXISTS(SELECT 1 FROM payments p WHERE p.id=a.payment AND p.status='Paid')",
+    );
+    const paid = await this.repo.query(
+      "SELECT a.* FROM paid_alerts a JOIN payments p ON p.id=a.payment AND p.status='Paid' LIMIT 50",
+    );
+    for (const row of paid) {
+      const a = await this.repo.manager
+        .getRepository(Appointment)
+        .createQueryBuilder("a")
+        .where('a.id::text=:id AND a."salonId"=:salon', {
+          id: row.appointment,
+          salon: row.salon,
+        })
+        .getOne();
+      if (a) await this.queueForAppointment(a, "payment.confirmed");
+      await this.repo.query("DELETE FROM paid_alerts WHERE payment=$1", [
+        row.payment,
+      ]);
+    }
     const due = await this.repo.query(
       `SELECT id FROM notifications WHERE status='Queued' AND attempts<"maxAttempts" AND (lease IS NULL OR lease<now()) AND "updatedAt"<now()-interval '1 minute' * (1+attempts*attempts) AND ("scheduledAt" IS NULL OR "scheduledAt"<=now()) ORDER BY "updatedAt" LIMIT 30`,
     );
@@ -73,328 +97,313 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     while (this.pending.size) await Promise.allSettled([...this.pending]);
   }
 
-  async queueForAppointment(appointment: Appointment, event: string) {
-    const user = appointment.guestEmail
-      ? await this.users.findOne({ where: { email: appointment.guestEmail } })
+  async queueForAppointment(a: Appointment, event: string) {
+    const revision = a.updatedAt?.getTime() || 0;
+    const key =
+      event + "#" + (event === "payment.confirmed" ? "paid" : revision);
+    const local = await settings(this.repo.manager, a.salonId);
+    const config = await settings(this.repo.manager);
+    const user = a.customerId
+      ? await this.users.findOneBy({
+          id: a.customerId,
+          role: UserRole.USER,
+          active: true,
+        })
       : null;
-    const recipientPhone = appointment.guestPhone || user?.phone || null;
-    const salon = await this.salons.findOne({
-      where: { id: appointment.salonId },
-      select: ["id", "name"],
-    });
-    const preferences = user?.notificationPreferences || {
-      email: true,
-      whatsapp: true,
-      appointmentReminders: true,
-    };
+    const prefs = user?.notificationPreferences;
     if (
       event.startsWith("appointment.reminder") &&
-      (preferences as { appointmentReminders?: boolean })
-        .appointmentReminders === false
+      prefs?.appointmentReminders === false
     )
       return [];
-    const wa = await allowed(
-      this.repo.manager,
-      appointment.salonId,
-      "whatsapp",
-    );
-    const channels = (["email", "whatsapp"] as NotificationChannel[]).filter(
-      (channel) =>
-        channel === "email"
-          ? Boolean(appointment.guestEmail && preferences.email)
-          : wa &&
-            recipientPhone &&
-            preferences.whatsapp !== false &&
-            this.whatsapp.isConfigured(),
-    );
-    const records = await Promise.all(
-      channels.map(async (channel) => {
-        const existing = await this.repo.findOne({
-          where: { appointmentId: appointment.id, event, channel },
-        });
-        if (existing) {
-          if (!existing.recipientPhone && recipientPhone) {
-            existing.recipientPhone = recipientPhone;
-            existing.status = "Queued";
-            existing.lastError = null;
-          }
-          return this.repo.save(existing);
-        }
-        return this.repo.save(
-          this.repo.create({
-            salonId: appointment.salonId,
-            appointmentId: appointment.id,
-            recipientEmail: appointment.guestEmail,
-            recipientPhone,
-            channel,
-            event,
-            payload: {
-              service: appointment.service,
-              date: appointment.date,
-              time: appointment.time,
-              stylist: appointment.stylist,
-              status: appointment.status,
-              salonName: salon?.name || "Halo Salon",
-            },
-            status: "Queued",
-            attempts: 0,
-            maxAttempts: 3,
-            providerMessageId: null,
-            lastError: null,
-            scheduledAt: null,
-            sentAt: null,
-          }),
+    const channels: NotificationChannel[] = [];
+    if (config.push && local.push && ready().push) channels.push("push");
+    if (
+      user &&
+      local.email &&
+      prefs?.email !== false &&
+      user.emailVerified &&
+      !user.email.endsWith(".local") &&
+      (mock() || process.env.EMAIL_REMINDERS_ENABLED === "true") &&
+      ready().email
+    )
+      channels.push("email");
+    if (
+      config.whatsapp &&
+      local.whatsapp &&
+      this.selected(event, local) &&
+      prefs?.whatsapp === true &&
+      user?.phone &&
+      this.whatsapp.isConfigured() &&
+      this.template(event) &&
+      (await allowed(this.repo.manager, a.salonId, "whatsapp"))
+    )
+      channels.push("whatsapp");
+    const records: { id: string }[] = [];
+    for (const channel of channels) {
+      const rows = await this.repo.query(
+        `INSERT INTO notifications("salonId","appointmentId","recipientEmail","recipientPhone",channel,event,payload)
+      VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING id`,
+        [
+          a.salonId,
+          a.id,
+          user?.email || "",
+          channel === "whatsapp" ? user?.phone : null,
+          channel,
+          key,
+          {
+            date: a.date,
+            time: a.time,
+            status: a.status,
+            customer: a.customerId,
+          },
+        ],
+      );
+      for (const row of rows) {
+        records.push(row);
+        this.track(
+          this.deliver(row.id).catch(() =>
+            this.logger.warn("Notification queued for recovery"),
+          ),
         );
-      }),
+      }
+    }
+    return records;
+  }
+  private selected(event: string, local: Record<string, boolean>) {
+    return event.startsWith("payment.")
+      ? local.payments
+      : event.includes("reminder")
+        ? local.reminders
+        : event.includes("rescheduled") || event.includes("cancelled")
+          ? local.changes
+          : local.bookings;
+  }
+  private template(event: string) {
+    const key: Record<string, string> = {
+      "appointment.created": "BOOKED",
+      "appointment.confirmed": "CONFIRMED",
+      "appointment.cancelled": "CANCELLED",
+      "appointment.rescheduled": "RESCHEDULED",
+      "appointment.reminder1h": "REMINDER",
+      "appointment.reminder24h": "REMINDER",
+      "payment.confirmed": "PAID",
+    };
+    const name = key[event.split("#")[0]];
+    return name && (mock() ? name : process.env["WHATSAPP_TEMPLATE_" + name]);
+  }
+  private async dispatch(item: Notification) {
+    const db = this.repo.manager;
+    const event = item.event.split("#")[0];
+    const local = await settings(db, item.salonId);
+    const config = await settings(db);
+    const legacy = process.env.NOTIFICATION_EMAIL_WEBHOOK_URL;
+    if (!item.appointmentId && item.channel === "email" && legacy && !mock()) {
+      const result = await fetch(legacy, {
+        method: "POST",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          "content-type": "application/json",
+          "Idempotency-Key": item.id,
+        },
+        body: JSON.stringify({
+          to: item.recipientEmail,
+          event,
+          payload: item.payload,
+        }),
+      });
+      if (!result.ok) throw Error("Delivery rejected");
+      return item.id;
+    }
+    if (!item.appointmentId || !local[item.channel]) throw Error("Suppressed");
+    const [row] = await db.query(
+      `SELECT a.*,s.name,u.email,u.phone,u."emailVerified",u."waPhone",u."waConsent",u."notificationPreferences" AS prefs
+    FROM appointments a JOIN salons s ON s.id=a."salonId" AND s.active LEFT JOIN users u ON u.id=a."customerId" AND u.active AND u.role='user'
+    WHERE a.id=$1 AND a."salonId"=$2`,
+      [item.appointmentId, item.salonId],
     );
-    await Promise.all(records.map((record) => this.deliver(record.id)));
-    const admins = await this.users.find({
-      where: {
-        salonId: appointment.salonId,
-        role: UserRole.ADMIN,
-        active: true,
-      },
-      select: ["id", "notificationPreferences"],
-    });
-    const platformAdmins = await this.users.find({
-      where: { role: UserRole.PLATFORM_ADMIN, active: true },
-      select: ["id", "notificationPreferences"],
-    });
-    const recipientUserIds = [
-      ...(user?.id && user.notificationPreferences?.push !== false
-        ? [user.id]
-        : []),
-      ...(event === "appointment.created" ||
-      event.includes("cancelled") ||
-      event.includes("rescheduled") ||
-      event.includes("reminder") ||
-      event.includes("completed")
-        ? [
-            ...admins.filter(
-              (admin) => admin.notificationPreferences?.push !== false,
-            ),
-            ...platformAdmins.filter(
-              (admin) => admin.notificationPreferences?.push !== false,
-            ),
-          ].map((admin) => admin.id)
-        : []),
-    ];
-    const action = event.replace("appointment.", "");
-    const mobile = this.mobilePush
-      .notifyUsers({
-        recipientUserIds,
-        salonId: appointment.salonId,
-        notificationType: event,
-        title: action.startsWith("reminder")
+    if (
+      !row ||
+      row.date !== item.payload.date ||
+      row.time !== item.payload.time ||
+      row.customerId !== item.payload.customer ||
+      (event !== "payment.confirmed" && row.status !== item.payload.status) ||
+      (event.includes("reminder") && row.prefs?.appointmentReminders === false)
+    )
+      throw Error("Suppressed");
+    const reminder = event.includes("reminder");
+    const title =
+      event === "payment.confirmed"
+        ? "Payment confirmed"
+        : reminder
           ? "Appointment reminder"
-          : "Appointment update",
-        message: `${appointment.service || "Your salon appointment"} is ${appointment.status.toLowerCase()}${appointment.date ? ` on ${appointment.date}` : ""}${appointment.time ? ` at ${appointment.time}` : ""}.`,
-        relatedEntityId: appointment.id,
+          : "Appointment update";
+    const message = "Open Halo to view your booking.";
+    if (item.channel === "push") {
+      if (!config.push || !ready().push) throw Error("Suppressed");
+      const users =
+        event === "appointment.created" ||
+        event.includes("cancelled") ||
+        event.includes("rescheduled") ||
+        event.includes("completed") ||
+        reminder
+          ? await this.users.findBy({
+              salonId: item.salonId,
+              role: UserRole.ADMIN,
+              active: true,
+            })
+          : [];
+      const ids = users
+        .filter((u) => u.notificationPreferences?.push !== false)
+        .map((u) => u.id);
+      if (row.email && row.prefs?.push !== false) ids.push(row.customerId);
+      if (!ids.length) throw Error("Suppressed");
+      const result = await this.mobilePush.notifyUsers({
+        recipientUserIds: ids,
+        salonId: item.salonId,
+        notificationType: item.event,
+        title,
+        message,
+        relatedEntityId: item.appointmentId,
         payload: {
           url: "/(tabs)/appointments",
-          appointmentId: appointment.id,
+          appointmentId: item.appointmentId,
           event,
         },
-      })
-      .catch((error) =>
-        this.logger.warn(
-          `Mobile push failed: ${error instanceof Error ? error.message : "unknown error"}`,
-        ),
+      });
+      if (!mock())
+        await Promise.allSettled(
+          ids.map((id) =>
+            this.webPush.send(id, title, message, "/appointments"),
+          ),
+        );
+      return mock()
+        ? "mock-" + item.id
+        : result.sent
+          ? "expo-" + item.id
+          : "inbox-" + item.id;
+    }
+    if (
+      !row.email ||
+      row.email !== item.recipientEmail ||
+      row.prefs?.[item.channel] === false
+    )
+      throw Error("Suppressed");
+    if (item.channel === "email") {
+      if (
+        !row.emailVerified ||
+        (!mock() && process.env.EMAIL_REMINDERS_ENABLED !== "true")
+      )
+        throw Error("Suppressed");
+      return mail(
+        db,
+        row.email,
+        title,
+        "<p>" + title + ". " + message + "</p>",
+        item.id,
       );
-    const web = Promise.all(
-      recipientUserIds.map((recipientUserId) =>
-        this.webPush.send(
-          recipientUserId,
-          action.startsWith("reminder")
-            ? "Appointment reminder"
-            : "Appointment update",
-          `${appointment.service || "Your salon appointment"} is ${appointment.status.toLowerCase()}.`,
-          "/appointments",
-        ),
-      ),
-    ).catch((error) =>
-      this.logger.warn(
-        `Web push failed: ${error instanceof Error ? error.message : "unknown error"}`,
-      ),
+    }
+    const template = this.template(event);
+    if (
+      !config.whatsapp ||
+      !this.selected(event, local) ||
+      !template ||
+      !row.waConsent ||
+      row.prefs?.whatsapp !== true ||
+      !row.phone ||
+      row.phone !== row.waPhone ||
+      row.phone !== item.recipientPhone ||
+      !(await allowed(db, item.salonId, "whatsapp"))
+    )
+      throw Error("Suppressed");
+    await reserve(db, "whatsapp");
+    // Persist before transport. A lost response cannot safely be replayed at Meta.
+    const [claim] = await db.query(
+      `WITH c AS (UPDATE notifications SET status='Failed',"lastError"='Delivery uncertain',"providerMessageId"='pending' WHERE id=$1 AND "providerMessageId" IS NULL RETURNING id) SELECT * FROM c`,
+      [item.id],
     );
-    this.track(mobile);
-    this.track(web);
-    return records;
+    if (!claim) throw Error("Suppressed");
+    item.providerMessageId = "pending";
+    try {
+      const id = await this.whatsapp.sendAppointmentTemplate(
+        row.phone,
+        [row.name, row.service, row.date, row.time, row.stylist],
+        template,
+      );
+      if (!id) throw Error("Missing provider ID");
+      return id;
+    } catch (err) {
+      if (err instanceof Error && err.message === "Meta rate limited")
+        item.providerMessageId = null;
+      throw err;
+    }
   }
 
   async list(email: string, isAdmin: boolean, salonId?: string) {
     return this.repo.find({
       where: isAdmin
         ? { salonId: salonId || undefined }
-        : { recipientEmail: email, salonId: salonId || undefined },
+        : { recipientEmail: email },
       order: { createdAt: "DESC" },
+      take: 100,
     });
   }
-
-  async sendManualWhatsApp(dto: SendWhatsAppDto, salonId: string) {
-    if (!this.whatsapp.isConfigured())
-      throw new BadRequestException(
-        "WhatsApp notifications are not configured",
-      );
-    const record = await this.repo.save(
-      this.repo.create({
-        salonId,
-        appointmentId: null,
-        recipientEmail: "",
-        recipientPhone: dto.recipientPhone,
-        channel: "whatsapp",
-        event: `manual.${dto.subject?.trim() || "message"}`.slice(0, 160),
-        payload: { message: dto.message, subject: dto.subject || null },
-        status: "Queued",
-        attempts: 0,
-        maxAttempts: 3,
-        providerMessageId: null,
-        lastError: null,
-        scheduledAt: null,
-        sentAt: null,
-      }),
-    );
-    return this.deliver(record.id, salonId);
-  }
-
   async applyWhatsAppStatuses(
-    statuses: Array<{ id?: string; status?: string; errors?: unknown }>,
+    statuses: Array<{ id?: string; status?: string }>,
   ) {
-    let updated = 0;
-    for (const status of statuses) {
-      if (!status.id) continue;
-      const item = await this.repo.findOne({
-        where: { providerMessageId: status.id },
-      });
-      if (!item) continue;
-      const nextStatus: Notification["status"] =
-        status.status === "read"
-          ? "Read"
-          : status.status === "delivered"
-            ? "Delivered"
-            : status.status === "failed"
-              ? "Failed"
-              : "Sent";
-      item.status =
-        nextStatus === "Failed" && item.attempts < item.maxAttempts
-          ? "Queued"
-          : nextStatus;
-      if (nextStatus === "Failed")
-        item.lastError = JSON.stringify(
-          status.errors || "WhatsApp delivery failed",
-        );
-      await this.repo.save(item);
-      updated += 1;
+    for (const value of statuses) {
+      const next = (
+        {
+          sent: "Sent",
+          delivered: "Delivered",
+          read: "Read",
+          failed: "Failed",
+        } as Record<string, string>
+      )[String(value.status)];
+      if (!value.id || !["Sent", "Delivered", "Read", "Failed"].includes(next))
+        continue;
+      await this.repo.query(
+        `UPDATE notifications SET status=$2,"updatedAt"=now(),"lastError"=CASE WHEN $2='Failed' THEN 'Meta delivery failed' ELSE NULL END WHERE channel='whatsapp' AND "providerMessageId"=$1 AND (status='Sent' OR (status='Delivered' AND $2='Read'))`,
+        [value.id, next],
+      );
     }
-    return updated;
   }
-
   async deliver(id: string, salonId?: string) {
-    const item = await this.repo.findOne({
-      where: { id, ...(salonId ? { salonId } : {}) },
+    const item = await this.repo.findOneBy({
+      id,
+      ...(salonId ? { salonId } : {}),
     });
-    if (!item) throw new NotFoundException("Notification not found");
+    if (!item) throw new NotFoundException();
     const [claimed] = await this.repo.query(
-      `WITH c AS (UPDATE notifications SET lease=now()+interval '3 minutes' WHERE id=$1 AND (lease IS NULL OR lease<now()) AND (status='Queued' OR ($2 AND status='Failed')) AND attempts=$3 RETURNING id) SELECT id FROM c`,
+      `WITH c AS (UPDATE notifications SET lease=now()+interval '3 minutes',attempts=attempts+1 WHERE id=$1 AND (lease IS NULL OR lease<now()) AND (status='Queued' OR ($2 AND status='Failed')) AND attempts=$3 AND attempts<"maxAttempts" AND "providerMessageId" IS NULL RETURNING id) SELECT * FROM c`,
       [id, !!salonId, item.attempts],
     );
     if (!claimed) return item;
-    item.attempts += 1;
+    item.attempts++;
     try {
-      if (item.channel === "whatsapp")
-        await requireFeature(this.repo.manager, item.salonId, "whatsapp");
-      if (item.attempts > 1 && item.appointmentId) {
-        const [r] = await this.repo.query(
-          `SELECT a.status,u."notificationPreferences" AS prefs FROM appointments a LEFT JOIN users u ON u.email=a."guestEmail" WHERE a.id=$1 AND a."salonId"=$2`,
-          [item.appointmentId, item.salonId],
-        );
-        if (
-          !r ||
-          r.prefs?.[item.channel] === false ||
-          (item.event.startsWith("appointment.reminder") &&
-            (r.prefs?.appointmentReminders === false ||
-              !["Requested", "Confirmed"].includes(r.status)))
-        ) {
-          item.attempts = item.maxAttempts;
-          throw new Error("Delivery no longer applicable");
-        }
-      }
-      const webhook =
-        process.env[`NOTIFICATION_${item.channel.toUpperCase()}_WEBHOOK_URL`];
-      let providerMessageId: string | null = null;
-      if (
-        item.channel === "email" &&
-        process.env.EMAIL_REMINDERS_ENABLED !== "false"
-      ) {
-        if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM)
-          throw new Error("Resend email configuration is missing");
-        const response = await fetch("https://api.resend.com/emails", {
-          signal: AbortSignal.timeout(15000),
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            from: process.env.EMAIL_FROM,
-            to: [item.recipientEmail],
-            subject: `Halo Salon appointment ${item.event.replace("appointment.", "")}`,
-            html: `<p>Your appointment for <strong>${String(item.payload.service || "salon service")}</strong> is ${String(item.payload.status || "scheduled")}.</p><p>${String(item.payload.date || "")} at ${String(item.payload.time || "")} with ${String(item.payload.stylist || "your stylist")}.</p>`,
-          }),
-        });
-        if (!response.ok) throw new Error(`Resend returned ${response.status}`);
-        const result = (await response.json()) as { id?: string };
-        providerMessageId = result.id || null;
-      } else if (item.channel === "whatsapp") {
-        providerMessageId = item.payload.message
-          ? await this.whatsapp.sendText(
-              item.recipientPhone || "",
-              String(item.payload.message),
-            )
-          : await this.whatsapp.sendAppointmentTemplate(
-              item.recipientPhone || "",
-              [
-                String(item.payload.salonName || "Halo Salon"),
-                String(item.payload.service || "salon service"),
-                String(item.payload.date || ""),
-                String(item.payload.time || ""),
-                String(item.payload.stylist || "your stylist"),
-              ],
-            );
-      } else if (webhook) {
-        const response = await fetch(webhook, {
-          signal: AbortSignal.timeout(15000),
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            to: item.recipientEmail,
-            channel: item.channel,
-            event: item.event,
-            payload: item.payload,
-          }),
-        });
-        if (!response.ok)
-          throw new Error(`Notification provider returned ${response.status}`);
-      }
+      item.providerMessageId = await this.dispatch(item);
       item.status = "Sent";
-      item.providerMessageId =
-        providerMessageId ||
-        `${webhook ? "provider" : "local"}-${item.channel}-${Date.now()}`;
       item.sentAt = new Date();
       item.lastError = null;
-    } catch (error) {
-      item.status = item.attempts >= item.maxAttempts ? "Failed" : "Queued";
-      item.lastError =
-        error instanceof Error ? error.message : "Notification provider failed";
-      this.logger.warn(
-        `Notification ${item.id} delivery failed: ${item.lastError}`,
-      );
+    } catch (e) {
+      const suppressed = e instanceof Error && e.message === "Suppressed";
+      item.status =
+        suppressed ||
+        item.providerMessageId ||
+        item.attempts >= item.maxAttempts
+          ? "Failed"
+          : "Queued";
+      item.lastError = suppressed
+        ? "Preferences changed or booking outdated"
+        : item.providerMessageId
+          ? "Delivery uncertain"
+          : "Provider unavailable or limit reached";
     }
-    const saved = await this.repo.save(item);
+    await this.repo.save(item);
     await this.repo.query("UPDATE notifications SET lease=null WHERE id=$1", [
       id,
     ]);
-    return saved;
+    return item;
   }
 
   private async queueUpcomingReminders() {

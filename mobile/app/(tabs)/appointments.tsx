@@ -180,7 +180,7 @@ function AppointmentCard({
 }
 export default function Appointments() {
   const { showToast } = useToast();
-  const { salonId, booking, hairstyle, service: requestedService } = useLocalSearchParams<{
+  const { focusBooking,salonId, booking, hairstyle, service: requestedService } = useLocalSearchParams<{ focusBooking?:string;
     salonId?: string;
     booking?: string;
     hairstyle?: string;
@@ -287,7 +287,8 @@ export default function Appointments() {
     if (hairstyle) setNotes(`AI hairstyle request: ${hairstyle}`);
   }, [hairstyle]);
   const service = selectedServices.join(", ");
-  const filteredItems = appointmentFilter === "all"
+  useEffect(()=>{if(focusBooking){setAppointmentFilter("all");setBookingOpen(false)}},[focusBooking]);
+  const filteredItems = focusBooking&&items.some(i=>i.id===focusBooking)?[...items].sort((a,b)=>Number(b.id===focusBooking)-Number(a.id===focusBooking)):appointmentFilter === "all"
     ? items
     : items.filter((item) => appointmentGroup(item) === appointmentFilter);
   useEffect(() => {

@@ -55,7 +55,7 @@ test('all migrations apply and health requires a connected database', async () =
   assert.equal((await call('/health')).status, 200);
   assert.equal(await db.showMigrations(), false);
   const [migration] = await db.query('SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1');
-  assert.equal(migration.name, 'Launch2250000000000');
+  assert.equal(migration.name, 'Integrations2260000000000');
 });
 
 test('real HTTP authorization separates two salons and customers', async () => {
@@ -506,11 +506,13 @@ test('hosted subscription requires consent, verifies original webhook bytes and 
 
 test('reminder jobs respect rebooking opt-in and claim each delivery once',async t=>{
  const reminders=app.get(require('../../dist/business/reminders.service').Reminders);
+ await db.query(`UPDATE integration_settings SET config='{"whatsapp":true,"waBudget":20}' WHERE scope='platform'`);
+ t.after(()=>db.query("UPDATE integration_settings SET config='{}' WHERE scope='platform'"));
  const auth=app.get(require('../../dist/auth/auth.service').AuthService);
  const whatsapp=app.get(require('../../dist/notifications/whatsapp.service').WhatsAppService);
  const send=auth.sendEmail,configured=whatsapp.isConfigured,template=whatsapp.sendAppointmentTemplate;
  t.after(()=>{auth.sendEmail=send;whatsapp.isConfigured=configured;whatsapp.sendAppointmentTemplate=template});
- for(const [key,value] of Object.entries({WHATSAPP_RETURN_TEMPLATE:'return_demo',REBOOKING_ENABLED:'true',RENEWAL_REMINDERS_ENABLED:'true',RESEND_API_KEY:'fake',EMAIL_FROM:'test@example.invalid'})){
+ for(const [key,value] of Object.entries({WHATSAPP_MAX_PAISE:'10',WHATSAPP_ENABLED:'true',WHATSAPP_ACCESS_TOKEN:'fixture',WHATSAPP_PHONE_NUMBER_ID:'fixture',WHATSAPP_VERIFY_TOKEN:'fixture',WHATSAPP_APP_SECRET:'fixture',WHATSAPP_RETURN_TEMPLATE:'return_demo',REBOOKING_ENABLED:'true',RENEWAL_REMINDERS_ENABLED:'true',RESEND_API_KEY:'fake',EMAIL_FROM:'test@example.invalid'})){
  const old=process.env[key];process.env[key]=value;t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old});
  }
  const sent=[],emails=[];
@@ -528,7 +530,8 @@ test('reminder jobs respect rebooking opt-in and claim each delivery once',async
  await reminders.scan();
  assert.equal(sent.length,0);
  assert.ok(emails.includes(owner.email));
- await db.getRepository(User).update(guest.id,{notificationPreferences:{whatsapp:true,rebooking:true}});
+ await db.query(`INSERT INTO integration_settings VALUES ($1,'{"whatsapp":true}')`,[salon.id]);
+ await db.getRepository(User).update(guest.id,{waPhone:guest.phone,waConsent:new Date(),notificationPreferences:{whatsapp:true,rebooking:true}});
  await Promise.all([reminders.scan(),reminders.scan()]);
  assert.equal(sent.length,1);
  assert.equal(sent[0].name,'return_demo');
@@ -700,4 +703,168 @@ test('new platform salons start with one limited 14 day trial',async()=>{
  assert.equal(result.status,201,JSON.stringify(result.body));
  const rows=await db.query('SELECT plan,cycle,ends-starts AS days FROM halo_terms WHERE salon=$1',[result.body.id]);
  assert.deepEqual(rows,[{plan:'Professional',cycle:'trial',days:14}]);
+});
+
+function temporary(t,env){
+ for(const [key,value] of Object.entries(env)){
+ const old=process.env[key]; process.env[key]=value;
+ t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old});
+ }
+}
+test('email code expiry, resend delay, attempt cap, concurrent consumption and customer scope',async t=>{
+ temporary(t,{EMAIL_OTP_SECRET:randomUUID(),RESEND_API_KEY:'fixture',EMAIL_FROM:'fixture@example.invalid'});
+ const original=global.fetch;
+ let code,sends=0;
+ global.fetch=async(url,options)=>{
+ if(String(url).startsWith(origin))return original(url,options);
+ assert.equal(url,'https://api.resend.com/emails');
+ code=JSON.parse(options.body).html.match(/[0-9]{6}/)[0]; sends++;
+ return Response.json({id:randomUUID()});
+ };
+ t.after(()=>{global.fetch=original});
+ let email=randomUUID()+'@example.org';
+ const send=()=>call('/auth/user/email-code',null,'POST',{email});
+ const login=(value=code)=>call('/auth/user/email-login',null,'POST',{email,code:value});
+ const first=await send(); assert.equal(first.status,201);
+ assert.equal(first.body.developmentCode,undefined);
+ assert.deepEqual((await send()).body,first.body);assert.equal(sends,1);
+ const [row]=await db.query('SELECT * FROM login_codes LIMIT 1');
+ assert.notEqual(row.digest,code);
+ await db.query("UPDATE login_codes SET expires=now()-interval '1 second'");
+ assert.equal((await login()).status,401);
+ email=randomUUID()+'@example.org';await send();
+ for(let i=0;i<5;i++)assert.equal((await login(String(Number(code)+1).slice(-6))).status,401);
+ assert.equal((await login()).status,401);
+ email=randomUUID()+'@example.org';await send();
+ assert.deepEqual((await Promise.all([login(),login()])).map(x=>x.status).sort(),[201,401]);
+ email=adminA.email;await send();assert.equal((await login()).status,401);
+});
+test('Google rejects wrong role, mismatched subject and expired IDs; verified Gmail links once',async t=>{
+ temporary(t,{GOOGLE_CLIENT_IDS:'pilot'});
+ const auth=app.get(require('../../dist/auth/auth.service').AuthService);
+ const claims={aud:'pilot',iss:'accounts.google.com',exp:Date.now()/1000+60,email_verified:true,email:randomUUID()+'@gmail.com',sub:randomUUID()};
+ const verify=auth.google.verifyIdToken;
+ auth.google.verifyIdToken=async()=>({getPayload:()=>claims});
+ t.after(()=>{auth.google.verifyIdToken=verify});
+ const sign=(role='user')=>call('/auth/google',null,'POST',{credential:'fixture',role});
+ assert.equal((await sign('admin')).status,401);
+ const first=await sign();assert.equal(first.status,201);
+ assert.equal((await sign()).body.user.id,first.body.user.id);
+ claims.sub=randomUUID();assert.equal((await sign()).status,401);
+ claims.exp=0;assert.equal((await sign()).status,401);
+});
+test('salon controls cannot set global budgets or another tenant preferences',async()=>{
+ const root='/integrations';
+ assert.equal((await call(root,guest.token)).status,403);
+ assert.equal((await call(root,adminB.token,'PUT',{waBudget:100})).status,400);
+ assert.equal((await call(root,adminB.token,'PUT',{salonId:salonA.id})).status,400);
+ assert.equal((await call(root,adminB.token,'PUT',{push:false})).body.config.push,false);
+ assert.equal((await call(root,adminA.token)).body.config.push,true);
+ assert.equal((await call(root,platform.token)).body.config.smsOtp,false);
+});
+test('media requires consent, rejects other owners, serves compressed thumbnails and limits storage',async()=>{
+ const sharp=require('sharp');
+ const bytes=await sharp({create:{width:640,height:480,channels:3,background:'black'}}).png().toBuffer();
+ async function upload(person,purpose,consent=true,data=bytes){
+ const form=new FormData();form.append('file',new Blob([data],{type:'image/png'}),'fixture.png');form.append('purpose',purpose);form.append('consentGiven',String(consent));
+ return fetch(origin+'/media/upload',{method:'POST',headers:{authorization:'Bearer '+person.token},body:form});
+ }
+ const person=await user('user');
+ assert.equal((await upload(person,'profile',false)).status,400);
+ assert.equal((await upload(person,'profile',true,Buffer.from('invalid'))).status,400);
+ const result=await upload(person,'profile');assert.equal(result.status,201);
+ const item=await result.json();assert.equal(item.mimeType,'image/webp');
+ assert.equal((await call(item.url,adminB.token)).status,404);
+ assert.equal((await call(item.url,otherGuest.token)).status,403);
+ const thumb=await fetch(origin+item.url+'?thumb=1',{headers:{authorization:'Bearer '+person.token}});
+ assert.equal((await sharp(Buffer.from(await thumb.arrayBuffer())).metadata()).width,320);
+ assert.equal((await call(item.url,person.token,'DELETE')).status,200);
+ const logo=await upload(adminA,'logo');assert.equal(logo.status,201);
+ const asset=await logo.json();
+ assert.equal((await call(asset.url,adminB.token,'DELETE')).status,404);
+ assert.equal((await call(asset.url,adminA.token,'DELETE')).status,200);
+ await db.query(`UPDATE integration_settings SET config='{"salonMb":0}' WHERE scope='platform'`);
+ assert.equal((await upload(adminA,'logo')).status,400);
+ await db.query("UPDATE integration_settings SET config='{}' WHERE scope='platform'");
+});
+
+test('real booking lifecycle queues unique opted-in templates, respects cap and signed receipts',async t=>{
+ const person=await user('user'),stylist=randomUUID(),date='2099-04-07';
+ const salon=await db.getRepository(Salon).save({name:'Fixture',location:'India',active:true,tenantCode:randomUUID(),services:['Cut'],stylists:[stylist],closedDays:[],branches:[{id:'main',active:true,openingHours:{open:'09:00',close:'19:00'},closedDays:[]}],serviceDetails:[{name:'Cut',price:500,durationMinutes:30}]});
+ await db.getRepository(User).update(person.id,{phone:'+919111111112'});
+ const secret=randomUUID();
+ temporary(t,{WHATSAPP_APP_SECRET:secret,WHATSAPP_VERIFY_TOKEN:randomUUID(),WHATSAPP_ENABLED:'true',WHATSAPP_ACCESS_TOKEN:'fixture',WHATSAPP_PHONE_NUMBER_ID:'fixture',WHATSAPP_TEMPLATE_BOOKED:'booked',WHATSAPP_TEMPLATE_CANCELLED:'cancelled',WHATSAPP_TEMPLATE_RESCHEDULED:'rescheduled',WHATSAPP_MAX_PAISE:'100'});
+ const original=global.fetch,sent=[];
+ global.fetch=async(url,options)=>{
+ if(String(url).startsWith(origin))return original(url,options);
+ assert.ok(String(url).startsWith('https://graph.facebook.com/'));
+ const id=randomUUID();sent.push({id,name:JSON.parse(options.body).template.name});return Response.json({messages:[{id}]});
+ };
+ t.after(async()=>{global.fetch=original;await db.query("UPDATE integration_settings SET config='{}' WHERE scope='platform'")});
+ await db.query(`UPDATE integration_settings SET config='{"waBudget":4,"whatsapp":true}' WHERE scope='platform'`);
+ await db.query(`INSERT INTO integration_settings VALUES ($1,'{"whatsapp":true}')`,[salon.id]);
+ const book=time=>call('/appointments',person.token,'POST',{salonId:salon.id,branchId:'main',stylist,date,time,service:'Cut'});
+ const no=await book('09:00');assert.equal(no.status,201);
+ assert.equal(sent.length,0);
+ assert.equal((await call('/auth/preferences',person.token,'PUT',{whatsapp:true})).status,200);
+ const visit=await book('11:00');assert.equal(visit.status,201);
+ const wait=async()=>{const svc=app.get(require('../../dist/notifications/notification.service').NotificationService);await Promise.all([...svc.pending]);return svc};
+ const svc=await wait();
+ await svc.queueForAppointment(await db.getRepository(Appointment).findOneByOrFail({id:visit.body.id}),'appointment.created');await wait();
+ const path='/appointments/'+visit.body.id;
+ assert.equal((await call(path+'/reschedule',person.token,'PATCH',{date,time:'12:30'})).status,200);await wait();
+ assert.equal((await call(path+'/cancel',person.token,'PATCH')).status,200);await wait();
+ assert.deepEqual(sent.map(x=>x.name),['booked','rescheduled','cancelled']);
+ const webhook='/notifications/whatsapp/webhook';
+ const payload={entry:[{changes:[{value:{statuses:[{id:sent[0].id,status:'read'}]}}]}]};
+ assert.equal((await call(webhook,null,'POST',payload)).status,401);
+ const body=JSON.stringify(payload);
+ const result=await fetch(origin+webhook,{method:'POST',body,headers:{'content-type':'application/json','x-hub-signature-256':'sha256='+createHmac('sha256',secret).update(body).digest('hex')}});
+ assert.equal(result.status,200);
+ const [read]=await db.query('SELECT status FROM notifications WHERE "providerMessageId"=$1',[sent[0].id]);assert.equal(read.status,'Read');
+ await Promise.all([book('14:00'),book('15:00')]);await wait();
+ assert.ok(sent.length<=4);
+ await call('/auth/preferences',person.token,'PUT',{whatsapp:false});
+ const count=sent.length;await book('16:00');await wait();assert.equal(sent.length,count);
+});
+
+test('Expo tokens are tenant scoped, stale tickets cannot revive a device and receipts retire invalid tokens',async t=>{
+ const person=await user('user'),device='ExpoPushToken['+randomUUID()+']';
+ const registered=await call('/notifications/mobile/register',person.token,'POST',{deviceType:'android',expoPushToken:device});
+ assert.deepEqual(registered.body,{enabled:true});
+ const provider=app.get(require('../../dist/notifications/mobile-push.service').MobilePushService);
+ const original=global.fetch,ticket=randomUUID();
+ global.fetch=async(url,options)=>{
+ if(String(url).startsWith(origin))return original(url,options);
+ if(String(url).endsWith('/getReceipts'))return Response.json({data:{[ticket]:{status:'error',details:{error:'DeviceNotRegistered'}}}});
+ assert.equal(url,'https://exp.host/--/api/v2/push/send');
+ const data=JSON.parse(options.body);
+ assert.equal(data[0].to,device);
+ return Response.json({data:[{status:'ok',id:ticket}]});
+ };
+ t.after(()=>{global.fetch=original});
+ const input={recipientUserIds:[person.id],salonId:salonB.id,notificationType:'appointment.created',title:'New appointment',message:'Open Halo',relatedEntityId:randomUUID()};
+ assert.equal((await provider.notifyUsers(input)).sent,1);
+ await db.query("UPDATE expo_receipts SET created=now()-interval '20 minutes' WHERE ticket=$1",[ticket]);
+ await provider.processReceipts();
+ assert.equal((await provider.notifyUsers(input)).sent,0);
+ assert.equal((await call('/notifications/user',person.token)).body.length,1);
+});
+test('parallel cost reservations never exceed an explicit budget',async t=>{
+ temporary(t,{WHATSAPP_ENABLED:'true',WHATSAPP_MAX_PAISE:'100',WHATSAPP_ACCESS_TOKEN:'fixture',WHATSAPP_PHONE_NUMBER_ID:'fixture',WHATSAPP_VERIFY_TOKEN:'fixture',WHATSAPP_APP_SECRET:'fixture'});
+ const {reserve}=require('../../dist/common/integrations');
+ const [{spent}]=await db.query("SELECT coalesce(sum(cost),0)::int spent FROM provider_usage WHERE channel='whatsapp'");
+ await db.query('UPDATE integration_settings SET config=$1 WHERE scope=$2',[{whatsapp:true,waBudget:Math.ceil(spent/100)+1},'platform']);
+ t.after(()=>db.query("UPDATE integration_settings SET config='{}' WHERE scope='platform'"));
+ const results=await Promise.allSettled(Array.from({length:5},()=>reserve(db.manager,'whatsapp')));
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+});
+test('mock email OTP works only in development, with no external transport',async t=>{
+ temporary(t,{NODE_ENV:'development',INTEGRATIONS_MOCK:'true',RENDER:'',EMAIL_OTP_SECRET:randomUUID()});
+ const email=randomUUID()+'@example.org';
+ const code=(await call('/auth/user/email-code',null,'POST',{email})).body.developmentCode;
+ assert.match(code,/^[0-9]{6}$/);
+ assert.equal((await call('/auth/user/email-login',null,'POST',{email,code})).status,201);
+ process.env.NODE_ENV='production';
+ assert.equal(require('../../dist/common/integrations').mock(),false);
 });

@@ -87,6 +87,10 @@ export class CustomerService {
     const mobileLogin = customer.email.endsWith("@users.halo.local");
     if (mobileLogin && dto.phone !== undefined && dto.phone?.trim() !== customer.phone)
       throw new ConflictException("Your verified mobile number cannot be changed here");
+    if(dto.phone!==undefined&&dto.phone?.trim()!==customer.phone){
+      customer.waConsent=null;customer.waPhone=null;
+      customer.notificationPreferences={...customer.notificationPreferences,whatsapp:false,rebooking:false};
+    }
     Object.assign(customer, {
       name: dto.name?.trim() || customer.name,
       phone: mobileLogin || dto.phone === undefined ? customer.phone : dto.phone?.trim() || null,

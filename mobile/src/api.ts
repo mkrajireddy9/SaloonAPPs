@@ -150,13 +150,16 @@ export async function api<T>(
   return body as T;
 }
 
-async function notifyServer(token: string, path: string) {
+export function savePushToken(value:string){return SecureStore.setItemAsync(`halo-${scope}-push`,value)}
+export function savedPushToken(){return SecureStore.getItemAsync(`halo-${scope}-push`)}
+async function notifyServer(token: string, path: string,expoPushToken?:string) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     await fetch(API_URL + path, {
       method: "POST",
-      headers: { authorization: `Bearer ${token}` },
+      headers: { authorization: `Bearer ${token}`,"content-type":"application/json" },
+      body:expoPushToken?JSON.stringify({expoPushToken}):undefined,
       signal: controller.signal,
     });
   } catch {
@@ -173,13 +176,14 @@ function clearSession(notify: boolean) {
   return updateStorage(async () => {
     const token = await getAccessToken().catch(() => null);
     if (token && notify) {
-      void notifyServer(token, "/notifications/mobile/unregister");
+      void notifyServer(token, "/notifications/mobile/unregister",(await savedPushToken().catch(()=>null))||undefined);
       void notifyServer(token, "/auth/logout");
     }
     await Promise.all([
       SecureStore.deleteItemAsync(`halo-${scope}-access-token`),
       SecureStore.deleteItemAsync(`halo-${scope}-refresh-token`),
       SecureStore.deleteItemAsync(`halo-${scope}-user-location`),
+      SecureStore.deleteItemAsync(`halo-${scope}-push`),
     ]);
     sessionListeners.forEach(listener => listener(false));
   });

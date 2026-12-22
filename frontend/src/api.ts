@@ -103,13 +103,13 @@ export async function request<T>(
 }
 export async function uploadFile(
   file: File,
-  consentGiven = false,
+  consentGiven = false,purpose="private",
 ): Promise<{ id: string; url: string; mimeType: string; size: number }> {
   try {
     const token = localStorage.getItem("halo-token");
     const body = new FormData();
     body.append("file", file);
-    body.append("consentGiven", String(consentGiven));
+    body.append("consentGiven", String(consentGiven));body.append("purpose",purpose);
     let response = await fetch(`${API}/media/upload`, {
       method: "POST",
       headers: token ? { authorization: `Bearer ${token}` } : {},
@@ -176,6 +176,7 @@ export async function deleteMedia(source: string) {
 export function authenticatedImageUrl(source: string) {
   if (!source || !source.includes("/media/")) return source;
   const normalized = source.startsWith("/media/") ? `${API}${source}` : source;
+  if(!normalized.startsWith(API+"/media/"))return source;
   const token = localStorage.getItem("halo-token");
   return token
     ? `${normalized}${normalized.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`

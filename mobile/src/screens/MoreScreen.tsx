@@ -1,3 +1,5 @@
+import {PhotoSlots} from "../components/PhotoSlots";
+import {useLocalSearchParams} from "expo-router";
 import { InvoicePanel } from "../components/InvoicePanel";
 import { colors as palette, displayFace } from "../theme";
 import { HaloRings } from "../components/StudioHeader";
@@ -955,7 +957,7 @@ function AdminProductView({ initial }: { initial: Product[] }) {
         name: `${items[index]?.id || "product"}.jpg`,
         type: "image/jpeg",
       } as any);
-      form.append("consentGiven", "true");
+      form.append("consentGiven","true");form.append("purpose","product");
       const uploaded = await api<any>("/media/upload", { method: "POST", body: form });
       updateItem(index, { imageUrl: `${API_URL}${uploaded.url}`, previewUri: normalized.uri });
       showToast({ type: "success", message: "Product image selected. Save products to publish it." });
@@ -1114,7 +1116,7 @@ function AdminMediaView({ salon }: { salon: any }) {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.85,
-      allowsEditing: true,
+      allowsEditing: false,
       allowsMultipleSelection: true,
       selectionLimit: 10,
     });
@@ -1134,16 +1136,15 @@ function AdminMediaView({ salon }: { salon: any }) {
             format: ImageManipulator.SaveFormat.JPEG,
             base64: false,
           });
-          const fileResponse = await fetch(normalized.uri);
-          const imageBlob = await fileResponse.blob();
+
           const filename = `${(salon.name || "salon").replace(/\s+/g, "-")}-${Date.now()}-${uploadedImages.length}.jpg`;
           const form = new FormData();
-          form.append("file", imageBlob as any, filename);
-          form.append("consentGiven", "true");
+          form.append("file",{uri:normalized.uri,name:filename,type:"image/jpeg"} as any);
+          form.append("consentGiven","true");form.append("purpose","gallery");
           const uploaded = await api<any>("/media/upload", { method: "POST", body: form });
           uploadedImages.push({ url: `${API_URL}${uploaded.url}`, preview: normalized.uri });
         }
-        const nextGallery = [...galleryImages, ...uploadedImages.map((item) => item.url)];
+        const nextGallery = [...galleryImages, ...uploadedImages.map((item) => item.url.replace(API_URL,""))];
         await api("/salon/gallery", { method: "PUT", body: JSON.stringify({ galleryImages: nextGallery }) });
         setGalleryImages(nextGallery);
         setGalleryPreviews((current) => ({ ...current, ...Object.fromEntries(uploadedImages.map((item) => [item.url, item.preview])) }));
@@ -1161,12 +1162,11 @@ function AdminMediaView({ salon }: { salon: any }) {
           format: ImageManipulator.SaveFormat.JPEG,
           base64: false,
         });
-        const fileResponse = await fetch(normalized.uri);
-        const imageBlob = await fileResponse.blob();
+
         const filename = `${(name || salon.name || "salon").replace(/\s+/g, "-")}-${Date.now()}-${uploadedImages.length}.jpg`;
         const form = new FormData();
-        form.append("file", imageBlob as any, filename);
-        form.append("consentGiven", "true");
+        form.append("file",{uri:normalized.uri,name:filename,type:"image/jpeg"} as any);
+        form.append("consentGiven","true");form.append("purpose",kind);
         const uploaded = await api<any>("/media/upload", { method: "POST", body: form });
         uploadedImages.push({ url: `${API_URL}${uploaded.url}`, preview: normalized.uri });
       }
@@ -1243,7 +1243,8 @@ function AdminMediaView({ salon }: { salon: any }) {
   };
   return (
     <View>
-      <SectionBanner icon="images-outline" eyebrow="STUDIO ASSETS" title="Private media" description="Keep protected service and stylist images ready for the guest experience." />
+      <PhotoSlots salon/>
+      <SectionBanner icon="images-outline" eyebrow="STUDIO ASSETS" title="Salon catalogue photos" description="Keep protected service and stylist images ready for the guest experience." />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaChipRow}>
         <Pressable style={[styles.choice, kind === "service" && styles.choiceActive]} onPress={() => changeKind("service")}>
           <Text style={styles.cardTextDark}>Service image</Text>
@@ -1364,6 +1365,7 @@ function AdminBannerView({ initial }: { initial: any[] }) {
   );
 }
 function AdminAppointmentsView({ initial }: { initial: any[] }) {
+  const {focusBooking}=useLocalSearchParams<{focusBooking?:string}>();
   const [items, setItems] = useState(initial);
   const [sessionsByAppointment, setSessionsByAppointment] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -1396,7 +1398,7 @@ function AdminAppointmentsView({ initial }: { initial: any[] }) {
         <View style={styles.metricCard}><Text style={styles.metricValue}>{items.filter((item) => item.status === "Completed").length}</Text><Text style={styles.metricLabel}>Completed</Text></View>
       </View>
       {items.length ? (
-        items.map((item) => (
+        [...items].sort((a,b)=>Number(b.id===focusBooking)-Number(a.id===focusBooking)).map((item) => (
           <View style={styles.appointmentCard} key={item.id}>
             <View style={styles.appointmentHeader}>
               <View style={styles.appointmentIcon}><Ionicons name="calendar-outline" size={20} color={palette.accentDark} /></View>
@@ -1991,16 +1993,13 @@ function SalonInfoView({ salon }: { salon: any }) {
 function PreferencesView({ initial, role }: { initial: any; role: "user" | "admin" }) {
   const [email, setEmail] = useState(initial.email !== false);
   const [rebooking,setRebooking]=useState(initial.rebooking===true);
-  const [whatsapp, setWhatsapp] = useState(initial.whatsapp !== false);
+  const [whatsapp, setWhatsapp] = useState(initial.whatsapp === true);
   const [appointmentReminders, setAppointmentReminders] = useState(
     initial.appointmentReminders !== false,
   );
   const [push, setPush] = useState(initial.push !== false);
   const [history, setHistory] = useState<any[]>([]);
   const [message, setMessage] = useState("");
-  const [recipientPhone, setRecipientPhone] = useState("");
-  const [manualMessage, setManualMessage] = useState("");
-  const [sending, setSending] = useState(false);
   useEffect(() => {
     api<any[]>("/notifications/user")
       .then((result) => setHistory(Array.isArray(result) ? result : []))
@@ -2028,25 +2027,6 @@ function PreferencesView({ initial, role }: { initial: any; role: "user" | "admi
       );
     }
   }
-  async function sendManualWhatsApp() {
-    if (!recipientPhone.trim() || !manualMessage.trim()) {
-      setMessage("Enter a recipient phone number and message.");
-      return;
-    }
-    setSending(true);
-    try {
-      await api("/notifications/whatsapp/send", {
-        method: "POST",
-        body: JSON.stringify({ recipientPhone: recipientPhone.trim(), message: manualMessage.trim() }),
-      });
-      setMessage("WhatsApp message sent.");
-      setManualMessage("");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not send WhatsApp message.");
-    } finally {
-      setSending(false);
-    }
-  }
   return (
     <View>
       <SectionBanner icon="notifications-outline" eyebrow="NOTIFICATIONS" title="Stay in the loop" description="Choose the updates that matter to you." />
@@ -2067,13 +2047,13 @@ function PreferencesView({ initial, role }: { initial: any; role: "user" | "admi
           <Text style={styles.preferenceHint}>Reminders for upcoming visits</Text>
         </View>
       </Pressable>
-      <Pressable style={styles.preference} onPress={() => {setWhatsapp(!whatsapp);setRebooking(false)}}>
+      {role==="user"&&<Pressable style={styles.preference} onPress={() => {setWhatsapp(!whatsapp);setRebooking(false)}}>
         <Text style={styles.checkbox}>{whatsapp ? "✓" : ""}</Text>
         <View>
           <Text style={styles.cardTextDark}>WhatsApp updates</Text>
-          <Text style={styles.preferenceHint}>Booking and salon messages</Text>
+          <Text style={styles.preferenceHint}>I agree to receive booking and payment updates on my saved number.</Text>
         </View>
-      </Pressable>
+      </Pressable>}
       {role==="user"&&whatsapp&&<Pressable accessibilityRole="checkbox" accessibilityState={{checked:rebooking}} style={styles.preference} onPress={()=>setRebooking(!rebooking)}>
         <Text style={styles.checkbox}>{rebooking?"✓":""}</Text>
         <View style={{flex:1}}><Text style={styles.cardTextDark}>WhatsApp rebooking reminders</Text><Text style={styles.preferenceHint}>Remind me 30 days after a visit on my verified mobile number.</Text></View></Pressable>}
@@ -2089,29 +2069,6 @@ function PreferencesView({ initial, role }: { initial: any; role: "user" | "admi
       </Pressable>
       </View>
       <MessageToast message={message} />
-      {role === "admin" ? (
-        <View style={styles.manualNotificationCard}>
-          <Text style={styles.notificationCardEyebrow}>DIRECT MESSAGE</Text><Text style={styles.notificationCardTitleDark}>Send WhatsApp message</Text>
-          <TextInput
-            value={recipientPhone}
-            onChangeText={setRecipientPhone}
-            placeholder="Customer WhatsApp number"
-            keyboardType="phone-pad"
-            style={styles.input}
-          />
-          <TextInput
-            value={manualMessage}
-            onChangeText={setManualMessage}
-            placeholder="Write a reminder, product update, or salon message"
-            multiline
-            maxLength={4096}
-            style={[styles.input, styles.multilineInput]}
-          />
-          <Pressable style={[styles.primary, { backgroundColor: palette.accent }]} onPress={() => void sendManualWhatsApp()} disabled={sending}>
-            {sending ? <ActivityIndicator color={palette.text} /> : <Text style={[styles.primaryText, { color: palette.text }]}>Send on WhatsApp</Text>}
-          </Pressable>
-        </View>
-      ) : null}
       <View style={styles.notificationActivityHeader}><View><Text style={styles.notificationCardEyebrow}>ACTIVITY</Text><Text style={styles.notificationActivityTitle}>Recent activity</Text></View><Text style={styles.notificationActivityHint}>{history.length ? `${history.length} update${history.length === 1 ? "" : "s"}` : "All clear"}</Text></View>
       {history.length ? (
         history.map((item: any, index: number) => (

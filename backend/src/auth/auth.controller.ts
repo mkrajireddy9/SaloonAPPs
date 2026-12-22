@@ -24,7 +24,7 @@ import {
   RequestUserOtpDto,
   ResetPasswordDto,
   VerifyUserOtpDto,
-  VerifyEmailDto,
+  VerifyEmailDto,VerifyEmailCodeDto,
 } from "./auth.dto";
 import { JwtAuthGuard } from "./auth.guard";
 import { Roles } from "./roles.decorator";
@@ -52,6 +52,12 @@ export class AuthController {
   login(@Body() dto: LoginDto, @Headers("user-agent") device: string) {
     return this.service.login(dto, device);
   }
+  @Get("customer-options")
+  options(){return this.service.customerOptions()}
+  @Post("user/email-code")
+  requestCode(@Body() dto:ForgotPasswordDto,@Req() req:any){return this.service.requestCode(dto.email,req.ip)}
+  @Post("user/email-login")
+  verifyCode(@Body() dto:VerifyEmailCodeDto,@Req() req:any){return this.service.verifyCode(dto.email,dto.code,req.ip,req.headers["user-agent"])}
   @Post("user/request-otp")
   @ApiOperation({ summary: "Send a one-time login code to a customer" })
   requestUserOtp(@Body() dto: RequestUserOtpDto) {

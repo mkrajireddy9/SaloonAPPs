@@ -17,7 +17,7 @@ import { RolesGuard } from "../auth/roles.guard";
 import { NotificationService } from "./notification.service";
 import { PushService } from "./push.service";
 import { PushSubscriptionDto } from "./push-subscription.dto";
-import { SendWhatsAppDto } from "./whatsapp.dto";
+
 import { MobilePushService } from "./mobile-push.service";
 import { RegisterMobilePushDto } from "./mobile-push.dto";
 
@@ -31,18 +31,6 @@ export class NotificationController {
     private readonly push: PushService,
     private readonly mobilePush: MobilePushService,
   ) {}
-  @Post("whatsapp/send")
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: "Send a manual WhatsApp message to a salon customer" })
-  sendWhatsApp(
-    @Body() dto: SendWhatsAppDto,
-    @Req() request: { user: { salonId?: string } },
-  ) {
-    if (!request.user.salonId)
-      throw new BadRequestException("Salon admin has no assigned salon");
-    return this.service.sendManualWhatsApp(dto, request.user.salonId);
-  }
   @Post("push/subscribe")
   @ApiOperation({
     summary: "Register the authenticated browser for push notifications",
@@ -72,6 +60,7 @@ export class NotificationController {
       user: { email: string; role: UserRole; salonId?: string };
     },
   ) {
+    if(request.user.role===UserRole.ADMIN&&!request.user.salonId)throw new BadRequestException();
     return this.service.list(
       request.user.email,
       isAdminRole(request.user.role),
@@ -92,6 +81,7 @@ export class NotificationController {
     @Body() body: { expoPushToken?: string },
     @Req() request: { user: { sub: string } },
   ) {
+    if(body?.expoPushToken!==undefined&&typeof body.expoPushToken!=="string")throw new BadRequestException();
     return this.mobilePush.unregister(request.user.sub, body?.expoPushToken);
   }
   @Get("user")
@@ -119,6 +109,7 @@ export class NotificationController {
     @Param("id") id: string,
     @Req() request: { user: { salonId?: string } },
   ) {
+    if(!request.user.salonId)throw new BadRequestException();
     return this.service.deliver(id, request.user.salonId);
   }
 }

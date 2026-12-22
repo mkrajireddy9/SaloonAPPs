@@ -1,3 +1,4 @@
+import sharp = require("sharp");
 import {
   Body,
   Controller,
@@ -69,16 +70,19 @@ export class MediaController {
   @ApiOperation({ summary: "Upload and validate a private image asset" })
   upload(
     @UploadedFile() file: any,
-    @Body() body: { consentGiven?: string },
+    @Body() body: { consentGiven?: string;purpose?:string },
     @Req() request: { user: { email: string; salonId?: string | null } },
   ) {
     return this.service.validateAndSave(
       file,
       request.user.email,
       request.user.salonId || null,
-      body.consentGiven === "true",
+      body.consentGiven === "true",body.purpose,
     );
   }
+  @Get("mine")
+  @UseGuards(JwtAuthGuard)
+  mine(@Req() req:any){return this.service.mine(req.user.email,req.user.salonId||null)}
   @Get(":id")
   @ApiOperation({
     summary:
@@ -107,11 +111,12 @@ export class MediaController {
       isAdminRole(user.role),
       user.salonId || null,
     );
-    if (asset.storageProvider === "cloudinary" && asset.publicId)
-      return response.redirect(
-        this.service.signedUrl(asset.publicId, asset.format),
-      );
-    return response.sendFile(asset.storagePath);
+    const data=await this.service.bytes(asset);
+    if(request.query.thumb==="1"){
+      const thumb=await (sharp as any)(data.bytes).resize(320,320,{fit:"inside",withoutEnlargement:true}).webp().toBuffer();
+      return response.type("image/webp").send(thumb);
+    }
+    return response.type(data.mimeType).send(data.bytes);
   }
   @Delete(":id")
   @UseGuards(JwtAuthGuard)

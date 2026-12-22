@@ -1,3 +1,5 @@
+import { OAuth2Client } from "google-auth-library";
+import { mail, ready, reserve, settings, mock } from "../common/integrations";
 import { startTrial, requireFeature } from "../business/limits";
 import {
   ConflictException,
@@ -190,14 +192,13 @@ export class AuthService implements OnModuleInit {
         "Too many login attempts. Try again later.",
       );
     if (
-      process.env.NODE_ENV !== "production" &&
+      process.env.NODE_ENV === "development" &&
+      !process.env.RENDER &&
       process.env.DEV_ADMIN_LOGIN_ENABLED === "true" &&
       dto.role === UserRole.ADMIN &&
-      email ===
-        (process.env.DEV_ADMIN_EMAIL || "test@example.com")
-          .toLowerCase()
-          .trim() &&
-      dto.password === (process.env.DEV_ADMIN_PASSWORD || "test")
+      email === (process.env.DEV_ADMIN_EMAIL || "").toLowerCase().trim() &&
+      !!process.env.DEV_ADMIN_PASSWORD &&
+      dto.password === process.env.DEV_ADMIN_PASSWORD
     ) {
       const tenantCode = (
         dto.tenantCode ||
@@ -342,6 +343,21 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException(
         "Too many OTP requests. Try again later.",
       );
+    if (!this.fixedOtpEnabled(phone)) {
+      if (
+        !(await this.customerOptions()).smsOtp ||
+        !(
+          await sharedRateLimit(
+            (q, p) => this.users.query(q, p),
+            "sms-resend:" + phone,
+            1,
+            60000,
+          )
+        ).allowed
+      )
+        throw new UnauthorizedException("SMS unavailable. Try email.");
+      await reserve(this.users.manager, "sms");
+    }
     await this.twilioStartVerification(phone);
     return {
       message: "If the number is eligible, a login code has been sent.",
@@ -354,6 +370,8 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException(
         "Too many login code attempts. Request a new code later.",
       );
+    if (!this.fixedOtpEnabled(phone) && !(await this.customerOptions()).smsOtp)
+      throw new UnauthorizedException("SMS disabled");
     const approved = await this.twilioCheckVerification(phone, dto.code);
     if (!approved)
       throw new UnauthorizedException("Invalid or expired login code");
@@ -406,7 +424,8 @@ export class AuthService implements OnModuleInit {
       {
         method: "POST",
         headers: this.twilioHeaders(),
-        body: new URLSearchParams({ to: phone, channel: "sms" }),
+        body: new URLSearchParams({ To: phone, Channel: "sms" }),
+        signal: AbortSignal.timeout(12000),
       },
     );
     if (!response.ok) {
@@ -420,15 +439,15 @@ export class AuthService implements OnModuleInit {
   }
 
   private async twilioCheckVerification(phone: string, code: string) {
-    if (this.fixedOtpEnabled(phone))
-      return code === (process.env.SMS_FIXED_OTP || "123456");
+    if (this.fixedOtpEnabled(phone)) return code === process.env.SMS_FIXED_OTP;
     if (!/^\d{4,10}$/.test(code)) return false;
     const response = await fetch(
       `https://verify.twilio.com/v2/Services/${this.twilioConfig().serviceSid}/VerificationCheck`,
       {
         method: "POST",
         headers: this.twilioHeaders(),
-        body: new URLSearchParams({ to: phone, code }),
+        body: new URLSearchParams({ To: phone, Code: code }),
+        signal: AbortSignal.timeout(12000),
       },
     );
     if (!response.ok) return false;
@@ -448,9 +467,12 @@ export class AuthService implements OnModuleInit {
   private fixedOtpEnabled(phone: string) {
     const testPhone = process.env.SMS_FIXED_OTP_PHONE;
     return (
-      process.env.NODE_ENV !== "production" &&
+      ["development", "test"].includes(process.env.NODE_ENV || "") &&
+      !process.env.RENDER &&
+      !!process.env.SMS_FIXED_OTP &&
       process.env.SMS_FIXED_OTP_ENABLED === "true" &&
-      (testPhone === undefined || testPhone === phone)
+      !!testPhone &&
+      testPhone === phone
     );
   }
 
@@ -507,133 +529,196 @@ export class AuthService implements OnModuleInit {
     }
   }
 
+  private google = new OAuth2Client();
   async googleLogin(dto: GoogleLoginDto) {
-    const clientIds = (
+    const audience = (
       process.env.GOOGLE_CLIENT_IDS ||
       process.env.GOOGLE_CLIENT_ID ||
       ""
     )
       .split(",")
-      .map((value) => value.trim())
+      .map((x) => x.trim())
       .filter(Boolean);
-    if (!clientIds.length)
-      throw new UnauthorizedException("Google sign-in is not configured yet");
-    let payload: {
-      aud?: string;
-      iss?: string;
-      exp?: number | string;
-      email?: string;
-      email_verified?: boolean | string;
-      name?: string;
-    };
-    try {
-      const response = await fetch(
-        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(dto.credential)}`,
-      );
-      if (!response.ok) throw new Error("Google token rejected");
-      payload = (await response.json()) as typeof payload;
-    } catch {
-      throw new UnauthorizedException(
-        "Google sign-in could not be verified. Please try again.",
-      );
-    }
-    const expiresAt = Number(payload.exp);
+    const denied = new UnauthorizedException(
+      "Google sign-in could not be verified. Use your customer email.",
+    );
+    if (!audience.length || (dto.role && dto.role !== UserRole.USER))
+      throw denied;
+    const token = await this.google
+      .verifyIdToken({ idToken: dto.credential, audience })
+      .catch(() => null);
+    const claims = token?.getPayload();
     if (
-      !clientIds.includes(payload.aud || "") ||
+      !claims?.sub ||
+      !claims.email_verified ||
+      !claims.email ||
+      claims.exp * 1000 <= Date.now() ||
+      !audience.includes(claims.aud) ||
       !["accounts.google.com", "https://accounts.google.com"].includes(
-        payload.iss || "",
-      ) ||
-      !payload.email ||
-      !["true", true].includes(payload.email_verified as string | boolean) ||
-      !Number.isFinite(expiresAt) ||
-      expiresAt * 1000 <= Date.now()
+        claims.iss,
+      )
     )
-      throw new UnauthorizedException(
-        "Google sign-in could not be verified. Please try again.",
-      );
-    const email = payload.email.toLowerCase().trim();
-    const requestedAdmin = dto.role === UserRole.ADMIN;
-    if (requestedAdmin && !dto.tenantCode?.trim())
-      throw new UnauthorizedException(
-        "A salon tenant code is required for admin registration",
-      );
-    const tenantSalon = requestedAdmin
-      ? await this.salons.findOne({
-          where: { tenantCode: dto.tenantCode!.trim().toLowerCase() },
-        })
-      : null;
-    if (requestedAdmin && (!tenantSalon || tenantSalon.active === false))
-      throw new UnauthorizedException("Invalid or inactive salon tenant code");
-    let user = await this.users
-      .createQueryBuilder("user")
-      .addSelect("user.passwordHash")
-      .where("user.email = :email", { email })
-      .getOne();
+      throw denied;
+    const email = claims.email.trim().toLowerCase();
+    const known = await this.users.findOneBy({ googleSubject: claims.sub });
     if (
-      requestedAdmin &&
-      tenantSalon!.ownerId &&
-      tenantSalon!.ownerId !== user?.id
+      known &&
+      (known.email !== email || !known.active || known.role !== UserRole.USER)
     )
-      throw new ConflictException("This salon already has an assigned admin");
-    if (
-      user &&
-      dto.role &&
-      user.role !== dto.role &&
-      !(dto.role === UserRole.ADMIN && user.role === UserRole.USER)
-    )
-      throw new UnauthorizedException(
-        `This Google account is registered as ${user.role === UserRole.ADMIN ? "admin" : "guest"}. Select the matching workspace.`,
-      );
-    if (!user) {
-      const role = requestedAdmin ? UserRole.ADMIN : UserRole.USER;
-      user = await this.users.save(
-        this.users.create({
-          name: payload.name?.trim() || email.split("@")[0],
-          email,
-          passwordHash: await bcrypt.hash(randomBytes(32).toString("hex"), 12),
-          role,
-          adminApprovalStatus: requestedAdmin
-            ? AdminApprovalStatus.PENDING
-            : AdminApprovalStatus.NOT_REQUIRED,
-          salonId: requestedAdmin ? tenantSalon!.id : null,
-          refreshTokenHash: null,
-          emailVerified: true,
-        }),
-      );
-      if (requestedAdmin) {
-        tenantSalon!.ownerId = user.id;
-        await this.salons.save(tenantSalon!);
-        user = await this.users.save(user);
-      }
-    }
-    if (user && requestedAdmin && user.role === UserRole.USER) {
-      user.role = UserRole.ADMIN;
-      user.adminApprovalStatus = AdminApprovalStatus.PENDING;
-      user.salonId = tenantSalon!.id;
-      tenantSalon!.ownerId = user.id;
-      await this.salons.save(tenantSalon!);
-      user = await this.users.save(user);
-    }
-    if (!user.active)
-      throw new UnauthorizedException("This account has been deactivated");
-    if (user.role === UserRole.ADMIN) {
-      if (user.adminApprovalStatus !== AdminApprovalStatus.APPROVED)
-        return {
-          pendingApproval: true,
-          message:
-            "Your admin registration is awaiting approval from an existing administrator.",
-        };
-      const salon = await this.assertTenant(user.salonId, dto.tenantCode);
-      if (!salon.active)
-        throw new UnauthorizedException("This salon tenant is inactive");
-    }
-    if (user.role !== UserRole.USER && this.requireOtp())
-      throw new UnauthorizedException(
-        "Use email and password to complete administrator verification",
-      );
-    return this.issueToken(user);
+      throw denied;
+    if (!known && !email.endsWith("@gmail.com") && !claims.hd) throw denied;
+    return this.customerSession(email, claims.sub, claims.name);
   }
 
+  private async customerSession(
+    email: string,
+    subject?: string,
+    name?: string,
+    device?: string,
+  ) {
+    const denied = new UnauthorizedException(
+      "This customer sign-in is unavailable",
+    );
+    if (
+      email.endsWith("@users.halo.local") ||
+      email === process.env.PLATFORM_ADMIN_EMAIL?.trim().toLowerCase()
+    )
+      throw denied;
+    const customer = await this.users.manager.transaction(async (tx) => {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [email]);
+      const repo = tx.getRepository(User);
+      const user = await repo
+        .createQueryBuilder("u")
+        .addSelect("u.googleSubject")
+        .where("u.email=:email", { email })
+        .setLock("pessimistic_write")
+        .getOne();
+      if (!user)
+        return repo.save(
+          repo.create({
+            email,
+            name: name?.trim().slice(0, 80) || "Halo guest",
+            passwordHash: await bcrypt.hash(
+              randomBytes(32).toString("hex"),
+              12,
+            ),
+            role: UserRole.USER,
+            emailVerified: true,
+            googleSubject: subject || null,
+            active: true,
+          }),
+        );
+      if (
+        user.role !== UserRole.USER ||
+        !user.active ||
+        (subject && user.googleSubject && user.googleSubject !== subject)
+      )
+        throw denied;
+      // Never retain an unverified registration's password after mailbox proof.
+      if (!user.emailVerified) {
+        await tx.query("DELETE FROM halo_devices WHERE account=$1", [user.id]);
+        user.passwordHash = await bcrypt.hash(
+          randomBytes(32).toString("hex"),
+          12,
+        );
+        user.refreshTokenHash = null;
+        user.emailVerificationTokenHash = null;
+        user.passwordResetTokenHash = null;
+      }
+      user.emailVerified = true;
+      if (subject) user.googleSubject = subject;
+      return repo.save(user);
+    });
+    return this.issueToken(customer, true, false, device);
+  }
+  async customerOptions() {
+    const config = await settings(this.users.manager);
+    return {
+      emailOtp: !!(
+        config.emailOtp &&
+        ready().email &&
+        (mock() || (process.env.EMAIL_OTP_SECRET || "").length >= 32)
+      ),
+      smsOtp: !!(
+        (config.smsOtp && ready().sms) ||
+        this.fixedOtpEnabled(process.env.SMS_FIXED_OTP_PHONE || "")
+      ),
+      google: ready().google,
+    };
+  }
+  private digest(email: string, code: string) {
+    return createHmac(
+      "sha256",
+      process.env.EMAIL_OTP_SECRET || process.env.JWT_SECRET!,
+    )
+      .update((mock() ? "mock-code:" : "customer-code:") + email + ":" + code)
+      .digest("hex");
+  }
+  async requestCode(value: string, ip: string) {
+    const email = value.trim().toLowerCase();
+    const result = {
+      message: "If eligible, a sign-in code will arrive shortly.",
+    };
+    if (!(await this.customerOptions()).emailOtp)
+      throw new UnauthorizedException("Email codes unavailable");
+    if (
+      !(await this.limited("mail-ip:" + ip, 20)) ||
+      !(await this.limited("mail:" + email, 5)) ||
+      !(
+        await sharedRateLimit(
+          (q, p) => this.users.query(q, p),
+          "email-resend:" + email,
+          1,
+          60000,
+        )
+      ).allowed
+    )
+      return result;
+    const code = String(randomInt(100000, 1000000));
+    const key = this.hashToken(email);
+    const digest = this.digest(email, code);
+    await this.users.query("DELETE FROM login_codes WHERE expires<=now()");
+    await this.users.query(
+      "INSERT INTO login_codes VALUES ($1,$2,now()+interval '5 minutes',0) ON CONFLICT(identity) DO UPDATE SET digest=$2,expires=excluded.expires,attempts=0",
+      [key, digest],
+    );
+    try {
+      await mail(
+        this.users.manager,
+        email,
+        "Your Halo sign-in code",
+        "<p>Your code is " +
+          code +
+          ". It expires in five minutes. Do not share it.</p>",
+      );
+    } catch {
+      await this.users.query(
+        "DELETE FROM login_codes WHERE identity=$1 AND digest=$2",
+        [key, digest],
+      );
+      throw new UnauthorizedException(
+        "Email delivery is temporarily unavailable",
+      );
+    }
+    return mock() ? { ...result, developmentCode: code } : result;
+  }
+  async verifyCode(value: string, code: string, ip: string, device?: string) {
+    const email = value.trim().toLowerCase();
+    const denied = new UnauthorizedException("Invalid or expired code");
+    if (
+      !(await this.customerOptions()).emailOtp ||
+      !(await this.limited("check-ip:" + ip, 40)) ||
+      !(await this.limited("check:" + email, 15))
+    )
+      throw denied;
+    const [valid] = await this.users.query(
+      `WITH checked AS (UPDATE login_codes SET attempts=attempts+1,expires=CASE WHEN digest=$2 THEN to_timestamp(0) ELSE expires END
+      WHERE identity=$1 AND attempts<5 AND expires>clock_timestamp() RETURNING digest=$2 AS ok) SELECT ok FROM checked`,
+      [this.hashToken(email), this.digest(email, code)],
+    );
+    if (!valid?.ok) throw denied;
+    return this.customerSession(email, undefined, undefined, device);
+  }
   private tenantCode(name: string) {
     return `${
       name
@@ -691,28 +776,8 @@ export class AuthService implements OnModuleInit {
   }
   private rateLimits = new Map<string, { startedAt: number; count: number }>();
   async sendEmail(to: string, subject: string, html: string) {
-    if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return false;
-    const response = await fetch("https://api.resend.com/emails", {
-      signal: AbortSignal.timeout(12000),
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM,
-        to: [to],
-        subject,
-        html,
-      }),
-    });
-    if (!response.ok) {
-      const providerBody = await response.text();
-      this.logger.error(
-        `Resend rejected email: status=${response.status} body=${providerBody.slice(0, 300)}`,
-      );
-      throw new Error(`Email provider returned ${response.status}`);
-    }
+    if (!ready().email) return false;
+    await mail(this.users.manager, to, subject, html);
     return true;
   }
   webOrigin(role: UserRole) {
@@ -1027,14 +1092,25 @@ export class AuthService implements OnModuleInit {
 
   async getNotificationPreferences(email: string) {
     const user = await this.users.findOne({ where: { email } });
-    return (
-      user?.notificationPreferences || {
-        email: true,
-        push: true,
-        whatsapp: true,
-        appointmentReminders: true,
-      }
-    );
+    if (user) {
+      const [consent] = await this.users.query(
+        'SELECT "waConsent","waPhone" FROM users WHERE id=$1',
+        [user.id],
+      );
+      return {
+        ...user.notificationPreferences,
+        whatsapp:
+          !!consent?.waConsent &&
+          consent.waPhone === user.phone &&
+          user.notificationPreferences?.whatsapp === true,
+      };
+    }
+    return {
+      email: true,
+      push: true,
+      whatsapp: false,
+      appointmentReminders: true,
+    };
   }
 
   async updateNotificationPreferences(
@@ -1050,7 +1126,7 @@ export class AuthService implements OnModuleInit {
       return {
         email: true,
         push: true,
-        whatsapp: true,
+        whatsapp: false,
         appointmentReminders: true,
         ...dto,
       };
@@ -1059,7 +1135,7 @@ export class AuthService implements OnModuleInit {
       ...{
         email: true,
         push: true,
-        whatsapp: true,
+        whatsapp: false,
         appointmentReminders: true,
       },
       ...user.notificationPreferences,
@@ -1067,6 +1143,17 @@ export class AuthService implements OnModuleInit {
     };
     if (!user.notificationPreferences.whatsapp)
       user.notificationPreferences.rebooking = false;
+    if (dto.whatsapp !== undefined) {
+      if (
+        dto.whatsapp &&
+        (!user.phone || !/^(?:\+?91)?[6-9]\d{9}$/.test(user.phone))
+      )
+        throw new UnauthorizedException(
+          "Save an Indian mobile number in your profile first",
+        );
+      user.waConsent = dto.whatsapp ? new Date() : null;
+      user.waPhone = dto.whatsapp ? user.phone : null;
+    }
     await this.users.save(user);
     return user.notificationPreferences;
   }

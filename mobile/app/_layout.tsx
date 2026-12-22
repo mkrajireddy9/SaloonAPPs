@@ -60,9 +60,10 @@ export default function RootLayout() {
     };
     void register().catch(() => undefined);
     const listener = AppState.addEventListener("change", state => {
-      if (state === "active") void register().catch(() => undefined);
+      if (state === "active"){registeredForToken.current=null;void register().catch(() => undefined);}
     });
-    return () => { active = false; listener.remove(); };
+    const refresh=Platform.OS==="web"?null:Notifications.addPushTokenListener(()=>{registeredForToken.current=null;void register().catch(()=>undefined)});
+    return () => { active = false; listener.remove();refresh?.remove(); };
   }, [signedIn, segments[0]]);
   useEffect(() => {
     if (!signedIn || Platform.OS === "web") return;
@@ -70,7 +71,8 @@ export default function RootLayout() {
       if (!response) return;
       const url = response.notification.request.content.data?.url;
       if (url === "/(tabs)/appointments") {
-        router.navigate(target.role === "user" ? "/(tabs)/appointments" : "/admin");
+        const id=response.notification.request.content.data?.appointmentId;
+        if(typeof id==="string"&&/^[a-f0-9-]{36}$/i.test(id))router.navigate({pathname:target.role==="user"?"/(tabs)/appointments":"/admin",params:{focusBooking:id}});
       }
       Notifications.clearLastNotificationResponse();
     };

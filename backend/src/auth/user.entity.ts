@@ -50,6 +50,9 @@ export class User {
     rebooking?: boolean;
     appointmentReminders: boolean;
   };
+  @Column({type:"text",nullable:true,select:false}) googleSubject!:string|null;
+  @Column({type:"timestamptz",nullable:true,select:false}) waConsent!:Date|null;
+  @Column({type:"text",nullable:true,select:false}) waPhone!:string|null;
   @Column({ default: false }) emailVerified!: boolean;
   @Column({ type: "varchar", nullable: true, select: false })
   passwordResetTokenHash!: string | null;

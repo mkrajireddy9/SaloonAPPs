@@ -88,7 +88,7 @@ export function ToolsScreen({
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [preferences, setPreferences] = useState({
-    whatsapp: false,
+    whatsapp: false,push:true,
     rebooking: false,
     email: true,
     appointmentReminders: true,
@@ -510,6 +510,7 @@ export function ToolsScreen({
                 <small>Choose which reminders you want to receive.</small>
               </div>
             </div>
+            <label className="preference-row"><input type="checkbox" checked={preferences.push!==false} onChange={e=>setPreferences({...preferences,push:e.target.checked})}/>Allow booking push notifications</label>
             <label className="preference-row">
               <input
                 type="checkbox"
@@ -550,7 +551,7 @@ export function ToolsScreen({
                       })
                     }
                   />
-                  WhatsApp appointment updates
+                  I agree to receive WhatsApp booking and payment updates on my saved number.
                 </label>
                 <label className="preference-row">
                   <input

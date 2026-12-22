@@ -1,3 +1,4 @@
+import {GoogleCustomer} from "../../src/components/GoogleCustomer";
 import { home, target } from "../../src/target";
 import { colors as palette, displayFace } from "../../src/theme";
 import { Link, router } from "expo-router";
@@ -166,6 +167,7 @@ export default function Register() {
               </Text>
             )}
           </Pressable>
+          {role==="user"&&<GoogleCustomer/>}
           {error ? <Text style={s.error}>{error}</Text> : null}
           {message ? <Text style={s.success}>{message}</Text> : null}
           <Link href="/(auth)/login" style={s.link}>

@@ -1,3 +1,4 @@
+import {request} from "../api";
 import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowRight, CalendarDays, ShieldCheck, Store } from "lucide-react";
 import { target } from "../target";
@@ -8,7 +9,7 @@ import type { Role } from "../types";
 
 export function LoginScreen({
   onLogin,
-  onGoogleLogin,
+  onGoogleLogin,onCode,
   onRegister,
   onResendVerification,
   error,
@@ -19,6 +20,7 @@ export function LoginScreen({
     role: Role,
     tenantCode?: string,loginCode?:string,
   ) => void | Promise<void>;
+  onCode:(email:string,code:string)=>Promise<void>;
   onGoogleLogin: (credential: string, role: Role) => void | Promise<void>;
   onRegister: (
     name: string,
@@ -38,15 +40,33 @@ export function LoginScreen({
   const [tenantCode, setTenantCode] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [options,setOptions]=useState({emailOtp:false,google:false});
+  const [sent,setSent]=useState(false);
+  const [code,setCode]=useState("");
+  const [notice,setNotice]=useState("");
+  const [viaCode,setViaCode]=useState(false);
+
+  useEffect(()=>{if(role==="user")void request<typeof options>("/auth/customer-options").then(setOptions).catch(()=>{})},[role]);
+  async function send(){
+    if(!email.trim()||busy)return;
+    setBusy(true);
+    try{
+      const result=await request<{developmentCode?:string}>("/auth/user/email-code",{method:"POST",body:JSON.stringify({email:email.trim()})});
+      setSent(true);setCode("");
+      setNotice(process.env.NODE_ENV==="development"&&result.developmentCode?"Development code "+result.developmentCode:"Check your email. Codes expire after five minutes. Wait one minute before resending.");
+    }catch{setNotice("Unable to send. Try password sign-in.")}
+    finally{setBusy(false)}
+  }
   const [loginCode,setLoginCode]=useState("");
   const [password, setPassword] = useState("");
   const [salonName, setSalonName] = useState("");
   const [salonLocation, setSalonLocation] = useState("");
   const [registering, setRegistering] = useState(()=>role==="admin"&&location.search.includes("register=1"));
+  const coded=viaCode&&!registering&&role==="user";
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (role !== "user" || registering) return;
+    if (role !== "user" || !options.google) return;
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) return;
     const script = document.createElement("script");
@@ -71,7 +91,7 @@ export function LoginScreen({
     };
     document.head.appendChild(script);
     return () => script.remove();
-  }, [onGoogleLogin, role, registering]);
+  }, [onGoogleLogin, role, registering,options.google]);
   useEffect(() => {
     if (error) showToast(error, error.startsWith("Enter the six-digit")?"success":"error");
   }, [error]);
@@ -83,14 +103,16 @@ export function LoginScreen({
     salonName: registering && role === "admin" && !salonName.trim(),
     salonLocation: registering && role === "admin" && !salonLocation.trim(),
     email: !email.trim(),
-    password: !password,
+    password: !coded&&!password,
   };
   const submitForm = async () => {
     setSubmitted(true);
     if (busy || Object.values(missing).some(Boolean)) return;
+    if(coded&&!sent)return send();
     setBusy(true);
     try {
-      if (registering) await onRegister(name, email, password, role, salonName, salonLocation);
+      if(coded)await onCode(email.trim(),code);
+      else if (registering) await onRegister(name, email, password, role, salonName, salonLocation);
       else await onLogin(email, password, role, tenantCode,loginCode||undefined);
     } finally {
       setBusy(false);
@@ -177,11 +199,13 @@ export function LoginScreen({
           <input
             className={submitted && missing.email ? "has-error" : ""}
             id="email" value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {setEmail(event.target.value);setSent(false);setCode("");setNotice("")}}
             placeholder="Enter your email"
             type="email"
           />
           {!registering && role!=="user" && (loginCode||error?.includes("code")) && <label className="login-label">Email sign-in code<input autoComplete="one-time-code" inputMode="numeric" placeholder="Leave blank to resend" value={loginCode} maxLength={6} onChange={e=>setLoginCode(e.target.value)}/></label>}
+          {role==="user"&&options.emailOtp&&!registering&&<button type="button" onClick={()=>{setViaCode(!viaCode);setSubmitted(false)}}>{coded?"Use password":"Use email code"}</button>}
+          {coded?<>{sent&&<label className="login-label">Email code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><button type="button" disabled={busy} onClick={()=>void send()}>Resend</button></label>}<p role="status">{notice}</p></>:<>
           <label className="login-label" htmlFor="password">Password</label>
           <input
             className={submitted && missing.password ? "has-error" : ""}
@@ -203,6 +227,7 @@ export function LoginScreen({
               </button>
             </div>
           )}
+          </>}
           <button
             className="primary wide login-submit"
             type="submit" disabled={busy} aria-busy={busy}
@@ -211,10 +236,10 @@ export function LoginScreen({
               ? role === "admin"
                 ? "Request admin access"
                 : "Create account"
-              : page.action}{" "}
+              : coded?sent?"Verify code":"Send code":page.action}{" "}
             <ArrowRight size={17} />
           </button>
-          {!registering && role === "user" && googleConfigured && (
+          {role === "user" && options.google && googleConfigured && (
             <div className="google-login" aria-label="Continue with Google" />
           )}
           {error && <p className="login-error">{error}</p>}

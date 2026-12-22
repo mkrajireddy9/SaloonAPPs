@@ -1,3 +1,4 @@
+import {IntegrationsController} from "./integrations.controller";
 import {Reminders} from "../business/reminders.service";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -27,7 +28,7 @@ import { MobilePushService } from "./mobile-push.service";
     ]),
     AuthModule,
   ],
-  controllers: [NotificationController, WhatsAppWebhookController],
+  controllers: [IntegrationsController,NotificationController, WhatsAppWebhookController],
   providers: [Reminders, NotificationService, PushService, WhatsAppService, MobilePushService],
   exports: [NotificationService, PushService, MobilePushService],
 })

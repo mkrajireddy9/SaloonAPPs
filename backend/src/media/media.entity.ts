@@ -11,6 +11,7 @@ export class MediaAsset {
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Index() @Column({ type: "uuid", nullable: true }) salonId!: string | null;
   @Index() @Column() ownerEmail!: string;
+  @Column({default:"private"}) purpose!: string;
   @Column() filename!: string;
   @Column() originalName!: string;
   @Column() mimeType!: string;

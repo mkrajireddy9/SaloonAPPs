@@ -1,3 +1,4 @@
+import {PhotoSlots} from "../components/PhotoSlots";
 import { DeleteAccount } from "../components/DeleteAccount";
 import { useEffect, useState } from "react";
 import {
@@ -139,7 +140,7 @@ function CustomerAccount({
         action={<span className="guest-pill">CUSTOMER PROFILE</span>}
       />
       <div className="customer-account-grid">
-        <section className="panel form-panel customer-profile-form">
+        <section className="panel form-panel customer-profile-form"><PhotoSlots/>
           <div className="section-label">
             <span className="round-icon peach">
               <UserRound size={16} />

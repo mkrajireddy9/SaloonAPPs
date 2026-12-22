@@ -12,6 +12,7 @@ const groups = [
     ["Register", "register-sales", "receipt-outline"],
     ["Team access", "team-access", "people-outline"],
     ["My subscription", "subscriptions", "wallet-outline"],
+    ["Notification settings","integrations","settings-outline"],
   ] },
   { title: "Guest services", items: [
     ["Consultations", "consultations", "chatbubbles-outline"],

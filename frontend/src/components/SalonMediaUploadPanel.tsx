@@ -1,3 +1,4 @@
+import {PhotoSlots} from "./PhotoSlots";
 import { useMemo, useState } from "react";
 import { ImagePlus, Scissors, Trash2, UserRound, Upload } from "lucide-react";
 import { authenticatedImageUrl, deleteMedia, uploadFile } from "../api";
@@ -52,7 +53,7 @@ export function SalonMediaUploadPanel({
         );
         return;
       }
-      const asset = await uploadFile(file, consentGiven);
+      const asset = await uploadFile(file, consentGiven,kind);
       const imageUrl = `${(typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) || "http://localhost:3000"}${asset.url}`;
       const next =
         kind === "service"
@@ -125,15 +126,15 @@ export function SalonMediaUploadPanel({
     }
   };
   return (
-    <section className="panel media-upload-panel">
+    <section className="panel media-upload-panel"><PhotoSlots salon/>
       <div className="section-label">
         <span className="round-icon sage">
           <ImagePlus size={16} />
         </span>
         <div>
-          <b>Private image uploads</b>
+          <b>Salon catalogue photos</b>
           <small>
-            Validated images are stored through the protected media API.
+            Service and stylist photos are visible to signed-in customers.
           </small>
         </div>
       </div>

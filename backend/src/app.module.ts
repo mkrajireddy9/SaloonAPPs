@@ -1,3 +1,4 @@
+import { Integrations2260000000000 } from "./database/migrations/2260000000000-Integrations";
 import {Launch2250000000000} from "./database/migrations/2250000000000-Launch";
 import {Operations2240000000000} from "./database/migrations/2240000000000-Operations";
 import { Business2230000000000 } from "./database/migrations/2230000000000-Business";
@@ -208,6 +209,7 @@ import { SalonGallery2180000000000 } from "./database/migrations/2180000000000-S
         Business2230000000000,
         Operations2240000000000,
         Launch2250000000000,
+        Integrations2260000000000,
       ],
       // Commit enum additions before later migrations use their new values.
       migrationsTransactionMode: "each",

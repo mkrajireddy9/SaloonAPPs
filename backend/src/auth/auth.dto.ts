@@ -82,7 +82,7 @@ export class RequestUserOtpDto {
 }
 
 export class VerifyUserOtpDto {
-  @ApiProperty({ example: "123456" })
+  @ApiProperty({description:"One-time login code"})
   @IsNotEmpty()
   @IsString()
   code!: string;
@@ -140,6 +140,10 @@ export class ForgotPasswordDto {
   @ApiProperty({ example: "guest@example.com" })
   @IsEmail()
   email!: string;
+}
+
+export class VerifyEmailCodeDto extends ForgotPasswordDto {
+ @Matches(/^[0-9]{6}$/) code!:string;
 }
 
 export class ResetPasswordDto {

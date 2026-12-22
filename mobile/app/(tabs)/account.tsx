@@ -1,3 +1,4 @@
+import {PhotoSlots} from "../../src/components/PhotoSlots";
 import { publicPost } from "../../src/publicPost";
 import { useSignOut } from "../../src/useSignOut";
 import { colors as palette, displayFace } from "../../src/theme";
@@ -120,6 +121,7 @@ export default function Account() {
           <AccountDrawer profile={profile} />
         </View>
         {error ? <Text style={s.error}>{error}</Text> : null}
+        <PhotoSlots/>
         <View style={s.card}>
           {(
             [
