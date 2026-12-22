@@ -1,31 +1,18 @@
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { Resend } from "resend";
 
 @Injectable()
 export class EmailService {
-  constructor(private readonly config: ConfigService) {}
-
-  async sendTestEmail() {
-    const apiKey = this.config.get<string>("RESEND_API_KEY");
-
-    if (!apiKey) {
-      throw new Error("RESEND_API_KEY is missing");
+  async send(to: string, subject: string, html: string, idempotencyKey?: string) {
+    const key = process.env.RESEND_API_KEY;
+    const from = process.env.NODE_ENV === "development" ? "onboarding@resend.dev" : process.env.EMAIL_FROM;
+    if (!key || !from) throw new ServiceUnavailableException("Email delivery is not configured");
+    try {
+      const { data, error } = await new Resend(key).emails.send({ from, to, subject, html }, { idempotencyKey });
+      if (error || !data?.id) throw Error();
+      return { id: data.id };
+    } catch {
+      throw new ServiceUnavailableException("Email provider did not confirm acceptance");
     }
-
-    const resend = new Resend(apiKey);
-
-    const { data, error } = await resend.emails.send({
-      from: "Halo Salon <onboarding@resend.dev>",
-      to: "halosalonapp@gmail.com",
-      subject: "Halo Salon - Test Email",
-      html: "<h1>Welcome to Halo Salon</h1><p>Resend integration is working.</p>",
-    });
-
-    if (error) {
-      throw new Error("Resend could not send the test email");
-    }
-
-    return data;
   }
 }

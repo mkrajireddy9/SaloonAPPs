@@ -1,9 +1,15 @@
-import * as Notifications from "expo-notifications";
+import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { api,savedPushToken,savePushToken } from "./api";
 
-Notifications.setNotificationHandler({
+// Importing the SDK initializes its native token emitter, even before registration.
+export const Notifications: typeof import("expo-notifications") | null =
+  Platform.OS !== "web" && !isRunningInExpoGo() && Constants.executionEnvironment !== "storeClient"
+    ? require("expo-notifications")
+    : null;
+
+Notifications?.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
     shouldShowBanner: true,
@@ -14,7 +20,7 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPushNotifications() {
-  if (Platform.OS === "web") return false;
+  if (!Notifications) return false;
   const preferences = await api<{ push?: boolean }>("/auth/preferences");
   if (preferences.push === false) return false;
   if (Platform.OS === "android") {

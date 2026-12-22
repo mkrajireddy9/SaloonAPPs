@@ -1,3 +1,4 @@
+import { EmailTestController } from "./email-test.controller";
 import {IntegrationsController} from "./integrations.controller";
 import {Reminders} from "../business/reminders.service";
 import { Module } from "@nestjs/common";
@@ -29,7 +30,7 @@ import { EmailService } from "./email.service";
     ]),
     AuthModule,
   ],
-  controllers: [IntegrationsController,NotificationController, WhatsAppWebhookController],
+  controllers: [EmailTestController,IntegrationsController,NotificationController, WhatsAppWebhookController],
   providers: [Reminders, NotificationService, PushService, WhatsAppService, MobilePushService,EmailService],
   exports: [NotificationService, PushService, MobilePushService,EmailService],
 })

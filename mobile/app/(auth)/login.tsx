@@ -1,4 +1,4 @@
-import {GoogleCustomer} from "../../src/components/GoogleCustomer";
+import {GoogleCustomer, supportsGoogleCustomer} from "../../src/components/GoogleCustomer";
 import { colors, displayFace, radius, spacing } from "../../src/theme";
 import {Linking as BrowserLink} from "react-native"
 import { publicPost } from "../../src/publicPost";
@@ -28,12 +28,14 @@ export default function Login() {
   const { showToast } = useToast();
   const role = target.role;
   const page = signIn[role];
-  const [options,setOptions]=useState({emailOtp:false,smsOtp:false});
+  const [options,setOptions]=useState({emailOtp:false,smsOtp:false,google:false});
+  const googleAvailable = options.google && supportsGoogleCustomer();
+  const [showAlternatives, setShowAlternatives] = useState(false);
   const [method,choose]=useState<"email"|"sms"|"password">("password");
   const sms=method==="sms";
   const useCode=role==="user"&&method!=="password";
   useEffect(()=>{if(role==="user")void fetch(API_URL+"/auth/customer-options").then(r=>r.json()).then(x=>{
-    setOptions(x);choose(x.emailOtp?"email":x.smsOtp?"sms":"password");
+    setOptions(x);
   }).catch(()=>{})},[]);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState<string>("");
@@ -147,7 +149,7 @@ export default function Login() {
           </Animated.View>
           <Animated.View style={[s.formSurface, { opacity: formOpacity, transform: [{ translateY: formOffset }] }]}>
           <Text style={s.eyebrow}>{page.label}</Text>
-          <Text style={s.title}>{page.title}</Text>
+          <Text style={s.title}>{role === "user" ? "Sign in" : page.title}</Text>
           <Text style={s.copy}>
             {role === "user"
               ? useCode?"Get a one-time code to sign in or create an account.":"Sign in with your email and password."
@@ -166,12 +168,29 @@ export default function Login() {
               />
             </>
           )}
-          {role==="user"&&!otpSent&&<View style={{flexDirection:"row",gap:16,flexWrap:"wrap"}}>
-          {(["email","sms","password"] as const).filter(m=>m!==method&&(m==="password"||(m==="sms"?options.smsOtp:options.emailOtp))).map(m=><Pressable key={m} disabled={busy} onPress={()=>{choose(m);setOtp("");setSubmitted(false)}}><Text style={s.link}>{m==="email"?"Email code":m==="sms"?"SMS code":"Password"}</Text></Pressable>)}
-          </View>}
           {role==="user"&&!sms&&<>
           <Text style={s.label}>Email</Text><TextInput autoCapitalize="none" editable={!otpSent&&!busy} keyboardType="email-address" autoComplete="email" style={s.input} value={email} placeholder="Email address" onChangeText={setEmail}/>
-          {!useCode&&<><Text style={s.label}>Password</Text><TextInput secureTextEntry style={s.input} value={password} onChangeText={setPassword}/></>}
+          {!useCode && <>
+            <Text style={s.label}>Password</Text>
+            <View style={s.passwordRow}>
+              <TextInput
+                accessibilityLabel="Password"
+                secureTextEntry={!showPassword}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="Enter your password"
+                placeholderTextColor={colors.textSubtle}
+                style={[s.input, s.passwordInput, submitted && !password && s.inputError]}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                style={s.passwordToggle} onPress={() => setShowPassword(value => !value)}>
+                <Text style={s.passwordToggleText}>{showPassword ? "Hide" : "Show"}</Text>
+              </Pressable>
+            </View>
+          </>}
           </>}
           {role === "user" && sms ? <>
             <Text style={s.label}>Mobile number</Text>
@@ -270,7 +289,31 @@ export default function Login() {
               </>}
             </>
           )}
-          {role === "user" && <><GoogleCustomer/><Link style={s.link} href="/(auth)/register">Create an account</Link><Link style={s.link} href="/(auth)/forgot-password">Forgot password?</Link></>}
+          {role === "user" && <>
+            <Link style={s.link} href="/(auth)/register">New to Halo? Create an account</Link>
+            {!useCode && <Link style={s.link} href="/(auth)/forgot-password">Forgot password?</Link>}
+          </>}
+          {role === "user" && !otpSent && (options.emailOtp || options.smsOtp || googleAvailable) && (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAlternatives }} onPress={() => setShowAlternatives(value => !value)}>
+              <Text style={s.link}>{showAlternatives ? "Hide sign-in options" : "Other sign-in options"}</Text>
+            </Pressable>
+          )}
+          {role === "user" && showAlternatives && !otpSent && (
+            <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
+              {(["email", "sms", "password"] as const)
+                .filter(m => m !== method && (m === "password" || (m === "sms" ? options.smsOtp : options.emailOtp)))
+                .map(m => (
+                  <Pressable key={m} accessibilityRole="button" disabled={busy} onPress={() => {
+                    choose(m);
+                    setOtp("");
+                    setSubmitted(false);
+                  }}>
+                    <Text style={s.link}>{m === "password" ? "Use password instead" : m === "sms" ? "Use SMS code instead" : "Use email code instead"}</Text>
+                  </Pressable>
+                ))}
+            </View>
+          )}
+          {role === "user" && showAlternatives && !otpSent && <GoogleCustomer/>}
           <View style={{ flexDirection: "row", justifyContent: "center", gap: 22 }}>
             <Link style={s.helperText} href="/privacy-policy">Privacy policy</Link>
             <Link style={s.helperText} href="/terms">Terms of use</Link>

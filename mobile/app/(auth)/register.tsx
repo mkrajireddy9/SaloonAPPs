@@ -88,12 +88,12 @@ export default function Register() {
           <View style={s.heroCard}>
             <Text style={s.heroEyebrow}>GET STARTED</Text>
             <Text style={s.title}>
-              {role === "admin" ? "Request admin access" : "Create your guest account"}
+              {role === "admin" ? "Request admin access" : "Create an account"}
             </Text>
             <Text style={s.copy}>
               {role === "admin"
                 ? "Verify your email after registering. Once approved, use the salon code sent to that address to sign in."
-                : "Your appointments, preferences, and salon history in one refined space."}
+                : "Use your name, email, and a password to register."}
             </Text>
           </View>
           <View style={s.formCard}>

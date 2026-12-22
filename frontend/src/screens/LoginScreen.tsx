@@ -44,6 +44,7 @@ export function LoginScreen({
   const [sent,setSent]=useState(false);
   const [code,setCode]=useState("");
   const [notice,setNotice]=useState("");
+  const [showAlternatives, setShowAlternatives] = useState(false);
   const [viaCode,setViaCode]=useState(false);
 
   useEffect(()=>{if(role==="user")void request<typeof options>("/auth/customer-options").then(setOptions).catch(()=>{})},[role]);
@@ -58,6 +59,7 @@ export function LoginScreen({
     finally{setBusy(false)}
   }
   const [loginCode,setLoginCode]=useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [salonName, setSalonName] = useState("");
   const [salonLocation, setSalonLocation] = useState("");
@@ -66,7 +68,7 @@ export function LoginScreen({
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (role !== "user" || !options.google) return;
+    if (!showAlternatives || registering || role !== "user" || !options.google) return;
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) return;
     const script = document.createElement("script");
@@ -91,7 +93,7 @@ export function LoginScreen({
     };
     document.head.appendChild(script);
     return () => script.remove();
-  }, [onGoogleLogin, role, registering,options.google]);
+  }, [onGoogleLogin, role, registering, options.google, showAlternatives]);
   useEffect(() => {
     if (error) showToast(error, error.startsWith("Enter the six-digit")?"success":"error");
   }, [error]);
@@ -146,7 +148,7 @@ export function LoginScreen({
           <h2>
             {registering
               ? `Register with ${target.name}`
-              : page.title}
+              : role === "user" ? "Sign in" : page.title}
           </h2>
           <p className="login-copy">
             {registering
@@ -204,7 +206,6 @@ export function LoginScreen({
             type="email"
           />
           {!registering && role!=="user" && (loginCode||error?.includes("code")) && <label className="login-label">Email sign-in code<input autoComplete="one-time-code" inputMode="numeric" placeholder="Leave blank to resend" value={loginCode} maxLength={6} onChange={e=>setLoginCode(e.target.value)}/></label>}
-          {role==="user"&&options.emailOtp&&!registering&&<button type="button" onClick={()=>{setViaCode(!viaCode);setSubmitted(false)}}>{coded?"Use password":"Use email code"}</button>}
           {coded?<>{sent&&<label className="login-label">Email code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><button type="button" disabled={busy} onClick={()=>void send()}>Resend</button></label>}<p role="status">{notice}</p></>:<>
           <label className="login-label" htmlFor="password">Password</label>
           <input
@@ -212,8 +213,12 @@ export function LoginScreen({
             id="password" value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
-            type="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete={registering ? "new-password" : "current-password"}
           />
+          {role === "user" && <button type="button" className="text-button" aria-controls="password" onClick={() => setShowPassword(value => !value)}>
+            {showPassword ? "Hide password" : "Show password"}
+          </button>}
           {!registering && (
             <div className="login-row">
               <button
@@ -239,9 +244,6 @@ export function LoginScreen({
               : coded?sent?"Verify code":"Send code":page.action}{" "}
             <ArrowRight size={17} />
           </button>
-          {role === "user" && options.google && googleConfigured && (
-            <div className="google-login" aria-label="Continue with Google" />
-          )}
           {error && <p className="login-error">{error}</p>}
           <div className="login-secondary">
           {role==="admin"&&!registering&&<a href="/pricing">Explore plans or request a demo</a>}
@@ -260,11 +262,25 @@ export function LoginScreen({
             type="button"
             onClick={() => {
               setRegistering((value) => !value);
+              setShowAlternatives(false);
+              setViaCode(false);
+              setSent(false);
+              setPassword("");
+              setShowPassword(false);
               setSubmitted(false);
             }}
           >
-            {registering ? "Back to sign in" : role === "admin" ? "Request salon access" : "Create an account"}
+            {registering ? "Back to sign in" : role === "admin" ? "Request salon access" : "New to Halo? Create an account"}
           </button>}
+          {role === "user" && !registering && (options.emailOtp || (options.google && googleConfigured)) && (
+            <button type="button" className="text-button" aria-expanded={showAlternatives} onClick={() => setShowAlternatives(value => !value)}>
+              {showAlternatives ? "Hide sign-in options" : "Other sign-in options"}
+            </button>
+          )}
+          {showAlternatives&&role==="user"&&options.emailOtp&&!registering&&<button type="button" onClick={()=>{setViaCode(!viaCode);setSubmitted(false)}}>{coded?"Use password":"Use email code"}</button>}
+          {showAlternatives && !registering && role === "user" && options.google && googleConfigured && (
+            <div className="google-login" aria-label="Continue with Google" />
+          )}
           {role !== "platform_admin" && <a className="text-button" href="/delete-account">
             {role === "admin" ? "Transfer salon or delete account" : "Delete account"}
           </a>}

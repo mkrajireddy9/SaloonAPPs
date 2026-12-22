@@ -1,4 +1,4 @@
-import { Platform, Pressable, Text } from "react-native";
+import { Platform, Pressable, Text, TurboModuleRegistry } from "react-native";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,32 +7,34 @@ import { publicPost } from "../publicPost";
 import { target, home } from "../target";
 import { useToast } from "./ToastProvider";
 
+const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+
+export function supportsGoogleCustomer() {
+  return target.role === "user" && !!webClientId &&
+    (Platform.OS === "android" || (Platform.OS === "ios" && !!iosClientId)) &&
+    Constants.executionEnvironment !== "storeClient" &&
+    TurboModuleRegistry.get("RNGoogleSignin") != null;
+}
+
 export function GoogleCustomer() {
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const { showToast } = useToast();
-  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  const supported = supportsGoogleCustomer();
   useEffect(() => {
-    if (webClientId && target.role === "user")
+    if (supported)
       void fetch(API_URL + "/auth/customer-options")
         .then((r) => r.json())
         .then((x) => setEnabled(x.google === true))
         .catch(() => {});
-  }, []);
-  if (
-    !enabled ||
-    !webClientId ||
-    Platform.OS === "web" ||
-    Constants.executionEnvironment === "storeClient" ||
-    (Platform.OS === "ios" && !iosClientId)
-  )
-    return null;
+  }, [supported]);
+  if (!supported || !enabled) return null;
   async function login() {
     setBusy(true);
     try {
       const { GoogleSignin, isSuccessResponse } =
-        require("@react-native-google-signin/google-signin") as typeof import("@react-native-google-signin/google-signin");
+        await import("@react-native-google-signin/google-signin");
       GoogleSignin.configure({ webClientId, iosClientId });
       if (Platform.OS === "android") await GoogleSignin.hasPlayServices();
       if (GoogleSignin.hasPreviousSignIn()) await GoogleSignin.signOut();

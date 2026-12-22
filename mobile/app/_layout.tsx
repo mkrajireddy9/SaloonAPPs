@@ -1,13 +1,13 @@
 import { target } from "../src/target";
 import { Stack, useRouter, useSegments } from "expo-router";
-import * as Notifications from "expo-notifications";
+import type { NotificationResponse } from "expo-notifications";
 import { useEffect, useRef, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/ToastProvider";
-import { ActivityIndicator, AppState, Button, Platform, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Button, Text, View } from "react-native";
 import { Features, useFeatureFlags } from "../src/features";
 import { api, getAccessToken, signOut, subscribeToSession } from "../src/api";
-import { registerForPushNotifications } from "../src/push";
+import { Notifications, registerForPushNotifications } from "../src/push";
 
 export default function RootLayout() {
   const router = useRouter();
@@ -49,7 +49,7 @@ export default function RootLayout() {
   const registeredForToken = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
-    if (!signedIn || segments[0] === "(auth)") {
+    if (!Notifications || !signedIn || segments[0] === "(auth)") {
       registeredForToken.current = null;
       return;
     }
@@ -62,19 +62,19 @@ export default function RootLayout() {
     const listener = AppState.addEventListener("change", state => {
       if (state === "active"){registeredForToken.current=null;void register().catch(() => undefined);}
     });
-    const refresh=Platform.OS==="web"?null:Notifications.addPushTokenListener(()=>{registeredForToken.current=null;void register().catch(()=>undefined)});
-    return () => { active = false; listener.remove();refresh?.remove(); };
+    const refresh=Notifications.addPushTokenListener(()=>{registeredForToken.current=null;void register().catch(()=>undefined)});
+    return () => { active = false; listener.remove();refresh.remove(); };
   }, [signedIn, segments[0]]);
   useEffect(() => {
-    if (!signedIn || Platform.OS === "web") return;
-    const open = (response: Notifications.NotificationResponse | null) => {
+    if (!signedIn || !Notifications) return;
+    const open = (response: NotificationResponse | null) => {
       if (!response) return;
       const url = response.notification.request.content.data?.url;
       if (url === "/(tabs)/appointments") {
         const id=response.notification.request.content.data?.appointmentId;
         if(typeof id==="string"&&/^[a-f0-9-]{36}$/i.test(id))router.navigate({pathname:target.role==="user"?"/(tabs)/appointments":"/admin",params:{focusBooking:id}});
       }
-      Notifications.clearLastNotificationResponse();
+      Notifications?.clearLastNotificationResponse();
     };
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     open(Notifications.getLastNotificationResponse());
