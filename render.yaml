@@ -82,3 +82,7 @@ services:
         value: production
       - key: NEXT_PUBLIC_API_URL
         sync: false
+      # Public OAuth client ID used to render Customer Google sign-in.
+      # Set this to the Web client from Google project 727987038235.
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false
