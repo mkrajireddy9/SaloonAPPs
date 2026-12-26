@@ -1180,8 +1180,8 @@ function AdminMediaView({ salon }: { salon: any }) {
       await api("/salon", {
         method: "PUT",
         body: JSON.stringify({
-          services: salon.services?.length ? salon.services : ["Consultation"],
-          stylists: salon.stylists?.length ? salon.stylists : ["Any available stylist"],
+          services: salon.services || [],
+          stylists: salon.stylists || [],
           serviceDetails: nextServiceDetails,
           stylistProfiles: nextProfiles,
           products: salon.products || [],
@@ -1210,8 +1210,8 @@ function AdminMediaView({ salon }: { salon: any }) {
       await api("/salon", {
         method: "PUT",
         body: JSON.stringify({
-          services: salon.services?.length ? salon.services : ["Consultation"],
-          stylists: salon.stylists?.length ? salon.stylists : ["Any available stylist"],
+          services: salon.services || [],
+          stylists: salon.stylists || [],
           serviceDetails,
           stylistProfiles,
           products: salon.products || [],

@@ -200,10 +200,8 @@ export function SalonSetupScreen({
         active: branch.active !== false,
       })),
       stylistProfiles: profiles,
-      services: draft.services.length ? draft.services : ["Consultation"],
-      stylists: draft.stylists.length
-        ? draft.stylists
-        : ["Any available stylist"],
+      services: draft.services,
+      stylists: draft.stylists,
     };
     void Promise.resolve(onSave(next))
       .then(() => showToast("Salon details saved."))

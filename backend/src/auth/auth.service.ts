@@ -117,6 +117,10 @@ export class AuthService implements OnModuleInit {
     if (await this.users.findOne({ where: { email } }))
       throw new ConflictException("An account with this email already exists");
     const role = dto.role || UserRole.USER;
+    if (role === UserRole.PLATFORM_ADMIN)
+      throw new UnauthorizedException(
+        "Platform Admin accounts are owner-managed and cannot be registered publicly",
+      );
     const approval =
       role === UserRole.ADMIN
         ? AdminApprovalStatus.PENDING
@@ -253,6 +257,13 @@ export class AuthService implements OnModuleInit {
     if (dto.role && dto.role !== user.role)
       throw new UnauthorizedException(
         "This account belongs to a different workspace. Use the app for your account type.",
+      );
+    if (
+      user.role === UserRole.PLATFORM_ADMIN &&
+      email !== process.env.PLATFORM_ADMIN_EMAIL?.toLowerCase().trim()
+    )
+      throw new UnauthorizedException(
+        "Only the configured platform owner can access Platform Admin",
       );
     if (!user.active)
       throw new UnauthorizedException("This account has been deactivated");

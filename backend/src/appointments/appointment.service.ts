@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -172,7 +173,8 @@ export class AppointmentService {
     const accountName = account?.name || user.name;
     const accountEmail = account?.email || user.email;
     const accountPhone = account?.phone || "";
-    const stylist = dto.stylist || "Meera Nair";
+    const stylist = dto.stylist?.trim();
+    if (!stylist) throw new BadRequestException("Choose a stylist");
 
     const requestedSalonId =
       user.role === UserRole.ADMIN ? user.salonId : dto.salonId;
