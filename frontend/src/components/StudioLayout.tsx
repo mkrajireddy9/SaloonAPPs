@@ -212,7 +212,7 @@ export function StudioLayout({
           onClick={() => setMobileNav(false)}
         />
       )}
-      <aside className={mobileNav ? "sidebar open" : "sidebar"}>
+      <aside className={`${mobileNav ? "sidebar open" : "sidebar"} premium-sidebar`}>
         <div className="brand">
           {theme.logoUrl ? (
             <img
@@ -229,7 +229,7 @@ export function StudioLayout({
           </div>
         </div>
         <nav>
-          <p>
+          <p className="sidebar-section-label">
             {platformAdmin
               ? "PLATFORM WORKSPACE"
               : role === "admin"
@@ -316,7 +316,7 @@ export function StudioLayout({
                   label="Hair Passports"
                   onClick={() => go("passport")}
                 />
-                <p>Salon management</p>
+                <p className="sidebar-section-label">Salon management</p>
                 <Nav
                   active={view === "team-access"}
                   icon={<Users size={16} />}
@@ -378,7 +378,7 @@ export function StudioLayout({
             </>
           )}
         </nav>
-        <div className="halo-note">
+        <div className="halo-note premium-sidebar-footer">
           <b>{dateLabel}</b>
           <p>{timeLabel}</p>
         </div>

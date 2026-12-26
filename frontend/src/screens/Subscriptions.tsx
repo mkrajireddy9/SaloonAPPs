@@ -80,7 +80,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
     0,
   );
   return (
-    <section className="business-page">
+    <section className="business-page premium-screen premium-subscriptions-screen">
       <h1>{platform ? "Salon subscriptions" : "My subscription"}</h1>
       <p>
         Coverage ends at the start of the date shown, India time. An expired

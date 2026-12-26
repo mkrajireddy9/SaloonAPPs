@@ -185,7 +185,7 @@ export function HairstyleAiScreen({
   };
 
   return (
-    <section className="page ai-hairstyle-page">
+    <section className="page ai-hairstyle-page premium-screen premium-ai-screen">
       <div className="ai-hairstyle-heading">
         <button className="back-link" onClick={onBack}>
           <ArrowLeft size={16} /> Back

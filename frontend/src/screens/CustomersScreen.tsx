@@ -16,6 +16,7 @@ import { useToast } from "../components/Toast";
 import { request } from "../api";
 import { Dropdown } from "../components/Dropdown";
 import { DatePicker } from "../components/DatePicker";
+import { StatusBadge } from "../components/PremiumUI";
 import type {
   CustomerHistory,
   CustomerProfile,
@@ -130,7 +131,7 @@ function CustomerAccount({
     }
   };
   return (
-    <section className="page customers">
+    <section className="page customers premium-screen premium-customer-screen">
       <ShellTitle
         eyebrow="YOUR ACCOUNT"
         title="Profile and visit history"
@@ -323,7 +324,7 @@ function AdminCustomers({
     }
   };
   return (
-    <section className="page customers">
+    <section className="page customers premium-screen premium-admin-customers">
       <ShellTitle
         eyebrow="CUSTOMER RECORDS"
         title="Customers"
@@ -617,7 +618,7 @@ function HistoryList({ history }: { history: CustomerHistory[] }) {
           </div>
           <span>
             <b>₹{(item.price || 0).toLocaleString("en-IN")}</b>
-            <small>{item.status}</small>
+            <StatusBadge tone={item.status === "Cancelled" ? "danger" : "purple"}>{item.status}</StatusBadge>
           </span>
         </div>
       ))}

@@ -10,6 +10,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { ShellTitle } from "../components/ShellTitle";
+import { MetricCard } from "../components/PremiumUI";
 import { Dropdown } from "../components/Dropdown";
 import { DatePicker } from "../components/DatePicker";
 import type {
@@ -172,7 +173,7 @@ export function AdminStudioScreen({
   }, [data.services, serviceCategory, serviceQuery]);
 
   return (
-    <section className="page studio-data">
+    <section className="page studio-data premium-screen premium-admin-dashboard">
       <ShellTitle
         eyebrow="Salon Admin"
         title="Business reports"
@@ -273,38 +274,10 @@ export function AdminStudioScreen({
       </section>
 
       <div className="data-stats">
-        <div className="panel data-stat">
-          <Users size={18} />
-          <span>Total bookings</span>
-          <strong>{data.analytics.totalBookings}</strong>
-          <small>
-            <ArrowUpRight size={13} /> Live studio data
-          </small>
-        </div>
-        <div className="panel data-stat">
-          <Check size={18} />
-          <span>Confirmed bookings</span>
-          <strong>{data.analytics.confirmedBookings}</strong>
-          <small>
-            <ArrowUpRight size={13} /> Live studio data
-          </small>
-        </div>
-        <div className="panel data-stat">
-          <WalletCards size={18} />
-          <span>Confirmed revenue</span>
-          <strong>₹{data.analytics.revenue.toLocaleString("en-IN")}</strong>
-          <small>
-            <ArrowUpRight size={13} /> Live studio data
-          </small>
-        </div>
-        <div className="panel data-stat">
-          <span>Cancellations</span>
-          <strong>{data.analytics.cancelledBookings}</strong>
-          <small>
-            <ArrowUpRight size={13} /> {data.analytics.cancellationRate}% of
-            filtered bookings
-          </small>
-        </div>
+        <MetricCard label="Total bookings" value={data.analytics.totalBookings} detail="Live studio data" tone="purple" />
+        <MetricCard label="Confirmed bookings" value={data.analytics.confirmedBookings} detail="Live studio data" tone="green" />
+        <MetricCard label="Confirmed revenue" value={`₹${data.analytics.revenue.toLocaleString("en-IN")}`} detail="Live studio data" tone="orange" />
+        <MetricCard label="Cancellations" value={data.analytics.cancelledBookings} detail={`${data.analytics.cancellationRate}% of filtered bookings`} tone="pink" />
       </div>
 
       <div className="analytics-report-grid">

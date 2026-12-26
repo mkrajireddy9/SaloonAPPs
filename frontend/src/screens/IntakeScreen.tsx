@@ -50,7 +50,7 @@ export function IntakeScreen({
       });
   };
   return (
-    <section className="page intake">
+    <section className="page intake premium-screen premium-consultation-screen">
       <ShellTitle
         eyebrow="Step 1 of 3"
         title="New consultation"

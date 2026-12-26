@@ -159,7 +159,7 @@ export function PriceListScreen({
     [pageCount],
   );
   return (
-    <section className="page price-list">
+    <section className="page price-list premium-screen premium-catalog-screen">
       <ShellTitle
         eyebrow={role === "admin" ? "STUDIO CATALOG" : "SALON MENU"}
         title={

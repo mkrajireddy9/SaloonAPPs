@@ -36,7 +36,7 @@ export function RegisterScreen({setup}:{setup:(target:"salon"|"prices"|"team-acc
     void r.refresh();
   }, [r]);
   return (
-    <section className="business-page register-page">
+    <section className="business-page register-page premium-screen premium-register-screen">
       <h1>Salon register</h1>
       <div className="register-buttons">
         {sections.map((s) => (

@@ -29,7 +29,7 @@ export function SalonDirectoryScreen({
   onSelect: (id: string) => void;
 }) {
   return (
-    <section className="page-shell salon-directory-page">
+    <section className="page-shell salon-directory-page premium-screen premium-discovery-screen">
       <div className="page-heading">
         <div>
           <label>Appointments</label>

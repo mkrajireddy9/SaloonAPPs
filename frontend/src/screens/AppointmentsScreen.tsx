@@ -16,6 +16,7 @@ import { useToast } from "../components/Toast";
 import { getApiErrorMessage, PHONE_PATTERN, request } from "../api";
 import type { Appointment, SalonBranch, SalonConfig } from "../types";
 import { BannerStrip } from "../components/BannerStrip";
+import { MetricCard } from "../components/PremiumUI";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const toDateValue = (date: Date) =>
@@ -502,7 +503,7 @@ export function AppointmentsScreen({
   );
 
   return (
-    <section className="page appointments">
+    <section className="page appointments premium-screen premium-booking-screen">
       <ShellTitle
         eyebrow="Appointments"
         title="Book an appointment"
@@ -510,6 +511,11 @@ export function AppointmentsScreen({
         action={<span className="guest-pill">GUEST VIEW</span>}
       />
       <BannerStrip onNavigate={onNavigate} />
+      <div className="metrics-grid appointment-summary-metrics">
+        <MetricCard label="Upcoming visits" value={appointments.filter((item) => item.status !== "Cancelled").length} detail="Your salon schedule" tone="purple" />
+        <MetricCard label="Confirmed" value={appointments.filter((item) => item.status === "Confirmed").length} detail="Ready to go" tone="green" />
+        <MetricCard label="Requested" value={appointments.filter((item) => item.status === "Requested").length} detail="Awaiting stylist confirmation" tone="orange" />
+      </div>
       <div className="appointments-grid">
         <section className="panel appointment-form">
           <div className="section-label">

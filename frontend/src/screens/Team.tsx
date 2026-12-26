@@ -39,7 +39,7 @@ export function Team() {
     }
   };
   return (
-    <section className="business-page">
+    <section className="business-page premium-screen premium-team-screen">
       <h1>Team access</h1>
       <p>
         Stylists see bookings assigned to their exact stylist name. Reception

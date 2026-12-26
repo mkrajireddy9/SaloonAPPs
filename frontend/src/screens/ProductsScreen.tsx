@@ -76,7 +76,7 @@ export function ProductsScreen({
   const visible =
     role === "admin" ? draft : products.filter((item) => item.active !== false);
   return (
-    <section className="page products-page">
+    <section className="page products-page premium-screen premium-products-screen">
       <ShellTitle
         eyebrow={role === "admin" ? "PRODUCT CATALOG" : "SALON PRODUCTS"}
         title={

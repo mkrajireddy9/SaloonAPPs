@@ -311,7 +311,7 @@ export function SalonSetupScreen({
   };
 
   return (
-    <section className="page salon-setup">
+    <section className="page salon-setup premium-screen premium-setup-screen">
       <ShellTitle
         eyebrow="STUDIO SETUP"
         title="Booking settings"

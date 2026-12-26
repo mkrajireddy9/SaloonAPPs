@@ -3,6 +3,7 @@ import { Building2, Check, CheckCircle2, Copy, RefreshCw, ShieldOff, X } from "l
 import { ShellTitle } from "../components/ShellTitle";
 import { useToast } from "../components/Toast";
 import { request } from "../api";
+import { EmptyState, StatusBadge } from "../components/PremiumUI";
 
 type PlatformSalon = {
   id: string;
@@ -100,7 +101,7 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <section className="page platform-salons-page">
+    <section className="page platform-salons-page premium-screen premium-platform-salons">
       <ShellTitle
         eyebrow="PLATFORM ADMINISTRATION"
         title="Salons and access"
@@ -121,7 +122,7 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
               <small>Requested {formatDate(item.createdAt)} · Email {item.emailVerified ? "verified" : "not verified"}</small>
             </div>
             <div className="admin-request-actions">
-              <span className={`request-status ${item.adminApprovalStatus}`}>{item.adminApprovalStatus}</span>
+              <StatusBadge tone={item.adminApprovalStatus === "approved" ? "success" : item.adminApprovalStatus === "rejected" ? "danger" : "warning"}>{item.adminApprovalStatus}</StatusBadge>
               <button className="soft" onClick={() => void updateRequest(item.id, true)}><Check size={14} /> Approve</button>
               {item.adminApprovalStatus === "pending" && <button className="soft danger" onClick={() => void updateRequest(item.id, false)}><X size={14} /> Reject</button>}
             </div>
@@ -174,7 +175,7 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
             )}
           </article>
         ))}
-        {!salons.length && <div className="panel empty-platform-salons"><Building2 size={20} /><b>No platform salons yet</b><p>Approved access requests will appear here.</p></div>}
+        {!salons.length && <EmptyState title="No platform salons yet">Approved access requests will appear here.</EmptyState>}
       </div>
     </section>
   );

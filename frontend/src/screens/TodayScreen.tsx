@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarDays, Check, Plus } from "lucide-react";
 import { ShellTitle } from "../components/ShellTitle";
 import type { Appointment } from "../types";
+import { MetricCard } from "../components/PremiumUI";
 
 export function TodayScreen({
   onNew,
@@ -31,7 +32,7 @@ export function TodayScreen({
       .slice(0, 2)
       .toUpperCase();
   return (
-    <section className="page">
+    <section className="page premium-screen premium-today-screen">
       <ShellTitle
         eyebrow={`${dateLabel}`}
         title="Today’s appointments"
@@ -43,6 +44,11 @@ export function TodayScreen({
           </button>
         }
       />
+      <div className="metrics-grid premium-today-metrics">
+        <MetricCard label="Today’s visits" value={activeAppointments.length} detail="Active appointments" tone="purple" />
+        <MetricCard label="Waiting for confirmation" value={activeAppointments.filter((item) => item.status === "Requested").length} detail="Needs your attention" tone="orange" />
+        <MetricCard label="Confirmed" value={activeAppointments.filter((item) => item.status === "Confirmed").length} detail="Ready for today" tone="green" />
+      </div>
       {activeAppointments.length > 0 && (
         <section className="panel request-banner">
           <div>

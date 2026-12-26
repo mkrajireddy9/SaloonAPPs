@@ -69,7 +69,7 @@ export function ScanScreen({
     }
   };
   return (
-    <section className="page scan">
+    <section className="page scan premium-screen premium-scan-screen">
       <ShellTitle
         eyebrow="Step 2 of 3"
         title="Capture hair photos"

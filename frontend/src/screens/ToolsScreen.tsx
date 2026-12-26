@@ -401,7 +401,7 @@ export function ToolsScreen({
   const downloadInvoice = (payment: Payment) =>
     pdf(visitDoc(payment, invoiceAppointment(payment)?.service));
   return (
-    <section className="page tools">
+    <section className="page tools premium-screen premium-tools-screen">
       <ShellTitle
         eyebrow={role === "admin" ? "STUDIO MANAGEMENT" : "YOUR ACCOUNT"}
         title={

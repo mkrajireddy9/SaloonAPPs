@@ -23,7 +23,7 @@ export function Integrations() {
     void load();
   }, []);
   return (
-    <section className="integrations-page">
+    <section className="integrations-page premium-screen premium-integrations-screen">
       <div className="integrations-hero"><span className="eyebrow">PLATFORM CONTROL CENTER</span><h1>Notifications & integrations</h1>
       <p>Manage delivery channels, usage limits, and provider health from one place.</p></div>
       <p role="status">{message}</p>

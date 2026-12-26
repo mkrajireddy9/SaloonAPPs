@@ -116,7 +116,7 @@ export function PassportScreen({
     );
   };
   return (
-    <section className="page passport">
+    <section className="page passport premium-screen premium-passport-screen">
       <ShellTitle
         eyebrow="Client history"
         title="Hair Passport"

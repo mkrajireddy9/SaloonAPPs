@@ -196,7 +196,7 @@ export function ReportScreen({
     }
   };
   return (
-    <section className="page report">
+    <section className="page report premium-screen premium-report-screen">
       <ShellTitle
         eyebrow="Step 3 of 3"
         title={`${consultation.guestName}’s consultation report`}

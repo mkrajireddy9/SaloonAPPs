@@ -40,7 +40,7 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
   const maxBookings = Math.max(...chartItems.map((item) => item.metrics.totalBookings), 1);
   const maxRevenue = Math.max(...chartItems.map((item) => item.metrics.revenue), 1);
   return (
-    <section className="page platform-overview-page">
+    <section className="page platform-overview-page premium-screen premium-platform-dashboard">
       <ShellTitle
         eyebrow="Platform Admin"
         title="Salon performance"
