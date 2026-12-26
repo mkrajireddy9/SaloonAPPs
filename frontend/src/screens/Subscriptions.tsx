@@ -91,7 +91,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
       {!platform&&<Renew plans={plans}/>}
       {platform && (
         <>
-          <div className="business-grid subscription-metrics">
+          <div className="business-grid subscription-metrics subscription-metrics-modern">
             {[
               ["Active plans", active.length],
               ["Trials", salons.filter((s) => s.status === "Trial").length],
@@ -186,7 +186,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
           </label>
         </>
       )}
-      <div className="business-grid">
+      <div className="business-grid subscription-salon-grid">
         {salons
           .filter((s) =>
             [s.name, s.tenantCode, s.status]
@@ -195,7 +195,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
               .includes(filter),
           )
           .map((s) => (
-            <article key={s.id}>
+            <article key={s.id} className="subscription-salon-card">
               <small>
                 {s.tenantCode} · {s.active ? s.status : "Inactive"}
               </small>
@@ -219,7 +219,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
           ))}
       </div>
       {platform && current?.active && (
-        <form
+        <form className="subscription-term-form"
           key={salon}
           onSubmit={(e) => {
             e.preventDefault();
@@ -298,10 +298,13 @@ export function Subscriptions({ platform }: { platform: boolean }) {
         </form>
       )}
       <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>
-      <h2>Statement {current?.name}</h2>
+      <div className="subscription-statement-heading">
+        <div><span className="eyebrow">FINANCIAL RECORD</span><h2>Statement {current?.name || "Overview"}</h2></div>
+        <span>{receipts.length} {receipts.length === 1 ? "entry" : "entries"}</span>
+      </div>
       {!receipts.length && <p>No terms recorded.</p>}
       {receipts.map((r) => (
-        <article key={r.id}>
+        <article key={r.id} className="subscription-receipt">
           <button onClick={()=>pdf(termDoc(r,salons.find(s=>s.id===r.salon)?.name))}>Print / save PDF</button>
           <strong>
             {money(r.amount)} · {r.plan} · {r.cycle}

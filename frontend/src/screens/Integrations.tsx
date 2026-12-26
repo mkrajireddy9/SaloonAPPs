@@ -23,29 +23,20 @@ export function Integrations() {
     void load();
   }, []);
   return (
-    <section style={{ maxWidth: 760, padding: 20 }}>
-      <h1>Notifications and integrations</h1>
+    <section className="integrations-page">
+      <div className="integrations-hero"><span className="eyebrow">PLATFORM CONTROL CENTER</span><h1>Notifications & integrations</h1>
+      <p>Manage delivery channels, usage limits, and provider health from one place.</p></div>
       <p role="status">{message}</p>
       {data && (
         <>
-          <p>
+          <p className="integrations-note">
             Switches require configured providers and customer permission. Paid
             channels also need a spending cap.
           </p>
-          {Object.entries(data.config).map(([key, v]) => (
-            <label
-              key={key}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "12px 0",
-                gap: 12,
-              }}
-            >
-              {labels[key]}
+          <div className="integration-settings">{Object.entries(data.config).map(([key, v]) => (
+            <label key={key} className="integration-setting">
+              <span>{labels[key]}<small>{typeof v === "boolean" ? "Enable or disable this channel" : "Monthly platform limit"}</small></span>
               <input
-                style={{ width: 100 }}
                 type={typeof v === "boolean" ? "checkbox" : "number"}
                 min={0}
                 checked={typeof v === "boolean" ? v : undefined}
@@ -63,27 +54,16 @@ export function Integrations() {
                   })
                 }
               />
-            </label>
-          ))}
+              </label>))}</div>
           <button className="primary" onClick={() => void load(true)}>
             Save settings
           </button>
-          <h2>Provider status and monthly usage</h2>
-          {overview(data).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          <h2>Recent deliveries</h2>
-          <button onClick={() => void load()}>Refresh</button>
-          {data.history.length === 0 && <p>No activity yet.</p>}
-          {data.history.map((h, i) => (
-            <p
-              key={i}
-              style={{ color: h.status === "Failed" ? "#a02b22" : undefined }}
-            >
+          <div className="integration-section"><div className="integration-section-title"><h2>Provider health & usage</h2><button onClick={() => void load()}>Refresh</button></div>{overview(data).map((line) => (<p className="integration-health" key={line}>{line}</p>))}</div>
+          <div className="integration-section"><h2>Recent deliveries</h2>
+          {data.history.length === 0 && <p className="integrations-note">No activity yet.</p>}{data.history.map((h, i) => (<p className={`integration-delivery ${h.status === "Failed" ? "failed" : ""}`} key={i}>
               {new Date(h.createdAt).toLocaleString()} · {h.channel} · {h.event}{" "}
               · {h.outcome}
-            </p>
-          ))}
+            </p>))}</div>
         </>
       )}
     </section>
