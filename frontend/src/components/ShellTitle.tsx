@@ -17,7 +17,7 @@ export function ShellTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="page-title">
+    <div className="page-title premium-page-header">
       {back && (
         <button className="back" onClick={onBack}>
           <ArrowLeft size={15} />

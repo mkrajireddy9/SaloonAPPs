@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BarChart3, Building2, CalendarDays, CheckCircle2, Search, SlidersHorizontal } from "lucide-react";
 import { ShellTitle } from "../components/ShellTitle";
 import { request } from "../api";
+import { MetricCard } from "../components/PremiumUI";
 
 type PlatformItem = {
   salon: { id: string; name: string; active: boolean };
@@ -61,10 +62,10 @@ export function PlatformOverviewScreen({ onManage }: { onManage: () => void }) {
         <small className="platform-filter-result">Showing {visibleItems.length} of {items.length} salons</small>
       </section>
       <div className="metrics-grid">
-        <div className="panel metric-card"><Building2 size={18} /><b>{items.length}</b><span>Total salons</span></div>
-        <div className="panel metric-card"><CheckCircle2 size={18} /><b>{active}</b><span>Active salons</span></div>
-        <div className="panel metric-card"><CalendarDays size={18} /><b>{bookings}</b><span>Total bookings</span></div>
-        <div className="panel metric-card"><BarChart3 size={18} /><b>₹{revenue.toLocaleString("en-IN")}</b><span>Confirmed revenue</span></div>
+        <MetricCard label="Total salons" value={items.length} tone="purple" />
+        <MetricCard label="Active salons" value={active} tone="green" />
+        <MetricCard label="Total bookings" value={bookings} tone="orange" />
+        <MetricCard label="Confirmed revenue" value={`₹${revenue.toLocaleString("en-IN")}`} tone="pink" />
       </div>
       <div className="platform-charts-grid">
         <section className="panel platform-chart-card">
