@@ -1,214 +1,162 @@
-/* The opening photograph and the product are two layers of one scene. */
-:root {
-  --gold: #f4d6a4;
-  --ink: #23162c;
-  --purple: #713763;
-  --pale: #f8f3f4;
-  --line: #e7dcdf;
-}
-body {
-  background: #fffcf8;
+::selection {
+  background: var(--cherry);
+  color: white;
 }
 header:not(.glass, .expanded) {
-  color: #fff9f3;
-  background: linear-gradient(#170b1a9c, transparent);
-}
-header:not(.glass, .expanded) .btn {
-  background: var(--gold);
-  color: #261523;
-}
-header:not(.glass, .expanded) a:hover {
-  color: var(--gold);
-}
-header:not(.glass, .expanded) .btn:hover {
-  background: white;
-  color: var(--ink);
-}
-header .brand span {
-  border: 1px solid #e9cb9f80;
-  background: #231321;
-}
-.mast {
-  border-bottom: 1px solid #fff2dc33;
-}
-.hero {
-  overflow: visible;
-  color: #fffaf4;
-  background: #190f20;
+  background: var(--paper);
+  box-shadow: 0 1px var(--line);
 }
 .heroFrame {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(
-      ellipse at 79% 62%,
-      #6e385d 0%,
-      #30182d 42%,
-      transparent 74%
-    ),
-    #160c19;
+  background: var(--paper);
 }
 .portrait {
   position: absolute;
-  inset: 0;
+  inset: 108px max(5%, (100% - 1300px) / 2) 80px 52%;
   z-index: -1;
   overflow: hidden;
-  background: #190914;
+  background: var(--pale);
+  border-radius: 48% 48% 8px 8px / 36% 36% 8px 8px;
   pointer-events: none;
 }
 .portrait img {
   object-fit: cover;
-  object-position: 56% 38%;
+  object-position: 84% 38%;
 }
 .portrait:after {
   content: "";
   position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #160913de 0, #16091385 38%, transparent 68%),
-    linear-gradient(transparent 69%, #18081785);
+  inset: 10px;
+  border: 1px solid #faf8f566;
+  border-radius: inherit;
 }
 .lead {
   position: relative;
   min-height: 100svh;
-  padding-block: 114px 90px;
+  padding-block: 128px 96px;
 }
-.hero .kicker {
-  color: #f3d4a1;
-  font-size: 12px;
-  letter-spacing: 0.13em;
+.kicker:not(.intro .kicker)::before {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: currentColor;
 }
 .hero h1 {
-  letter-spacing: -0.052em;
-}
-.hero h1 em,
-.end em {
-  color: var(--gold);
+  letter-spacing: -0.055em;
 }
 .intro p {
-  color: #f3e8eb;
-}
-.hero .btn:not(.outline),
-.end .btn:first-child {
-  background: var(--gold);
-  color: #261320;
+  max-width: min(95%, 42ch);
 }
 .hero .btn.outline {
-  border-color: #ffffff70;
-  background: #29192440;
+  border-color: transparent;
+  color: var(--cherry);
+  padding-inline: 8px;
 }
-.hero .btn:hover,
-.end .btn:hover {
-  background: #fff;
-  color: var(--ink);
+.hero .btn.outline:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 .art > small {
-  color: #eadce7;
-}
-.art .float {
-  color: var(--ink);
-}
-.hero .orbit,
-.end .orbit,
-.finishFrame .orbit {
-  background: linear-gradient(
-    135deg,
-    #7e4768,
-    #fff3ca 18%,
-    #b9786b 32%,
-    #f6b9a3 52%,
-    #fff4c9 70%,
-    #9e617f
-  );
+  color: var(--muted);
 }
 .scrollCue,
 .chapter {
   display: none;
 }
-.feature {
-  background: #f5eeee;
-  border-color: #76405f1a;
-}
 .feature h3,
 .steps h3 {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(27px, 2.3vw, 36px);
+  font: 400 clamp(27px, 2.3vw, 36px)/1.1 Georgia, serif;
 }
-.slots {
-  background: linear-gradient(130deg, #fff3e0, #ebcdbb);
-}
-.feature.chart {
-  background: #ece4f1;
-}
-.miniBars i {
-  background: #b389ac;
+.feature svg {
+  stroke-width: 1.4;
 }
 .feature .photo {
   height: 120% !important;
   top: -10% !important;
 }
 .feature:has(.photo):after {
-  background: linear-gradient(#160f200a, #170b1bee);
-}
-.feature.ai {
-  background: #ffebe6;
+  background: linear-gradient(transparent, #282121f5);
 }
 #showcase {
-  background: #1f1122;
-  color: #fff9f3;
+  background: var(--ink);
+  color: var(--paper);
   overflow: hidden;
 }
 #showcase .kicker,
 #showcase h2 em,
-#showcase .textLink {
-  color: var(--gold);
-}
+#showcase .textLink,
 #showcase .preview > div:first-child :is(p, small) {
-  color: #e5d7df;
-}
-.switch {
-  background: #eadfe4;
+  color: var(--pale);
 }
 #showcase .switch {
   background: #ffffff13;
-  color: #fff;
 }
 #showcase .switch button:hover {
   background: #ffffff25;
 }
 #showcase .switch button:is([aria-selected="true"], [aria-pressed="true"]) {
-  background: var(--gold);
+  background: var(--pale);
   color: var(--ink);
 }
+#showcase :focus-visible,
+.end :focus-visible,
+.choice :focus-visible {
+  outline-color: var(--pale);
+}
+.stage, .finishFrame {
+  background: radial-gradient(ellipse at 42% 64%, #bf8889, var(--cherry) 56%, #502131);
+}
 .stage {
-  background: radial-gradient(
-    ellipse at 42% 64%,
-    #ae7f92,
-    #643558 53%,
-    #351d3a
-  );
-  border: 1px solid #f5d6ae4d;
+  border: 1px solid #faf8f533;
   perspective: 1200px;
 }
 .stage .phone {
-  box-shadow:
-    -0.35em 0.4em 0.1em #16151b,
-    0 2em 6em #1908168c;
+  box-shadow: -0.35em 0.4em 0.1em var(--ink), 0 2em 6em #28212180;
 }
 .stage .fakeBook {
-  color: #fff;
+  color: white;
 }
-.choice .btn,
-.plans .line small {
-  background: var(--gold);
-  color: var(--ink);
+.plans .choice {
+  background: var(--cherry);
+  border-color: var(--cherry);
 }
-.plans .choice,
-.end {
-  background:
-    radial-gradient(ellipse at 86% 25%, #632848, transparent 67%), #201222;
+.choice .btn:hover,
+.end .btn:hover {
+  background: var(--pale);
+  color: var(--cherry);
+}
+.end h2 {
+  max-width: 19ch;
+  margin-inline: auto;
+}
+.about p:has(svg) {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.textLink {
+  border-bottom: 1px solid currentColor;
+}
+@media (min-width: 901px) {
+  :is(#features, #how-it-works, #pricing, #showcase .wrap) > .kicker {
+    float: left;
+    margin-top: 1.35vw;
+  }
+  :is(#features, #how-it-works, #pricing, #showcase .wrap) > h2 {
+    margin: 0 0 54px 26%;
+  }
+  .slots {
+    grid-column: span 5;
+  }
+  .studio {
+    grid-column: span 7;
+  }
+  .slots, .studio {
+    min-height: clamp(320px, 28vw, 420px);
+  }
 }
 .walkthrough {
   display: grid;
@@ -242,7 +190,6 @@ header .brand span {
 .finishFrame {
   position: absolute;
   inset: 0;
-  background: radial-gradient(#965576, #281330);
   display: grid;
   place-items: center;
 }
@@ -272,11 +219,11 @@ header .brand span {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  border: 1px solid #dbccda;
+  border: 1px solid var(--line);
   position: absolute;
   left: 0;
   top: calc(50% - 25px);
-  background: #fffcf8;
+  background: var(--paper);
   font: 21px Georgia;
   z-index: 1;
 }
@@ -288,15 +235,15 @@ header .brand span {
   top: 50%;
   left: 25px;
   height: 100%;
-  background: #ded3db;
+  background: var(--line);
 }
 .steps li:after {
   transform: scaleY(0);
   transform-origin: top;
 }
 .steps li.current b {
-  background: var(--ink);
-  color: var(--gold);
+  background: var(--cherry);
+  color: var(--pale);
 }
 .steps h3 {
   margin-bottom: 14px;
@@ -331,7 +278,7 @@ header .brand span {
     gap: 14px;
     font-size: 13px;
     letter-spacing: 0.05em;
-    color: #ffe8c8;
+    color: var(--muted);
   }
   .scrollCue svg {
     width: 18px;
@@ -344,12 +291,12 @@ header .brand span {
   .chapter i {
     height: 1px;
     width: 100px;
-    background: #ffffff55;
+    background: var(--line);
   }
   .chapter i:after {
     content: "";
     display: block;
-    background: var(--gold);
+    background: var(--cherry);
     height: 2px;
     transform: scaleX(calc(0.05 + 0.95 * var(--scroll, 0)));
     transform-origin: left;
@@ -387,26 +334,16 @@ header .brand span {
 @media (max-width: 900px) {
   .lead {
     gap: 48px;
-    padding-top: clamp(320px, 53svh, 610px);
+    padding-top: calc(116px + clamp(300px, 48svh, 540px));
     padding-bottom: 54px;
   }
   .portrait {
-    height: clamp(420px, 68svh, 740px);
+    inset: 90px 5% auto;
+    height: clamp(300px, 48svh, 540px);
+    border-radius: 180px 180px 8px 8px;
   }
   .portrait img {
     object-position: 79% 32%;
-  }
-  .portrait:after {
-    background: linear-gradient(
-      180deg,
-      #1808153d,
-      transparent 38%,
-      #190e1b 98%
-    );
-  }
-  .heroFrame {
-    background:
-      radial-gradient(ellipse at 50% 85%, #663856, transparent 35%), #190e1b;
   }
   .intro {
     width: 100%;
@@ -441,14 +378,14 @@ header .brand span {
   }
 }
 @media (max-width: 600px) {
-  .lead {
-    padding-top: clamp(276px, 46svh, 430px);
+  .hero h1 {
+    font-size: clamp(38px, 12vw, 64px);
   }
-  .portrait {
-    height: clamp(370px, 61svh, 558px);
+  .hero .actions {
+    flex-direction: column;
   }
-  .portrait img {
-    object-position: 77% center;
+  .hero .btn:first-child {
+    width: min(100%, 340px);
   }
   .walkthrough {
     display: block;
@@ -459,8 +396,8 @@ header .brand span {
     border-radius: 18px;
     z-index: 2;
     box-shadow:
-      0 -96px #fffcf8,
-      0 12px 0 #fffcf8;
+      0 -96px var(--paper),
+      0 12px 0 var(--paper);
   }
   .frames > img {
     object-position: 50% 59%;
@@ -515,7 +452,7 @@ header .brand span {
     position: absolute;
     inset: auto 0 0;
     height: 2px;
-    background: linear-gradient(90deg, #955582, #edb686);
+    background: var(--cherry);
     transform: scaleX(var(--read, 0));
     transform-origin: left;
   }
@@ -575,7 +512,7 @@ header .brand span {
     transform: scaleY(var(--enter, 1));
   }
   .stage {
-    clip-path: inset(0 calc((1 - var(--enter, 1)) * 30%) round 32px);
+    clip-path: inset(0 calc((1 - var(--enter, 1)) * 30%) round 10px);
   }
   .stage > div:not(.demo) {
     transform: rotateY(calc((0.5 - var(--travel, 0.5)) * 26deg))
@@ -585,7 +522,7 @@ header .brand span {
     animation: drawBars 0.65s ease-out both;
   }
   .steps li:not(:last-child):after {
-    background: var(--purple);
+    background: var(--cherry);
     transform: scaleY(clamp(0, calc((var(--travel, 1) - 0.45) * 4), 1));
   }
   .steps b {
@@ -606,7 +543,7 @@ header .brand span {
     transform: scale(calc(1.08 - var(--step-progress, 0.5) * 0.08));
   }
   #ai-studio .demo img {
-    clip-path: inset(0 0 calc((1 - var(--enter, 1)) * 85%) round 24px);
+    clip-path: inset(0 0 calc((1 - var(--enter, 1)) * 85%) round 10px);
   }
   .storyImage {
     clip-path: inset(calc((1 - var(--enter, 1)) * 30%) 0 round 28px);

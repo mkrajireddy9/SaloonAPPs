@@ -420,7 +420,7 @@ export function ToolsScreen({
           </span>
         }
       />
-      <div className="data-grid">
+      <div className="service-tools">
         <section className="panel form-panel">
           <div className="section-label">
             <span className="round-icon peach">
@@ -499,7 +499,7 @@ export function ToolsScreen({
             </>
           )}
         </section>
-        <div>
+        <div className="service-tools-finance">
           <section className="panel form-panel">
             <div className="section-label">
               <span className="round-icon sage">

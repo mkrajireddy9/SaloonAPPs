@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,7 +49,7 @@ export function PriceListScreen({
     setDraft(items);
     setNumericDraft({});
   }, [items]);
-  useEffect(() => setPage(1), [query, category]);
+
   const update = (index: number, changes: Partial<PriceListItem>) =>
     setDraft((current) =>
       current.map((item, itemIndex) =>
@@ -77,7 +77,14 @@ export function PriceListScreen({
       delete next[`${field}-${index}`];
       return next;
     });
-  const add = () => setDraft((current) => [...current, blankItem()]);
+  const pendingService = useRef<number | null>(null);
+  const add = () => {
+    pendingService.current = draft.length;
+    setQuery("");
+    setCategory("All");
+    setDraft((current) => [...current, blankItem()]);
+    setPage(Math.ceil((draft.length + 1) / pageSize));
+  };
   const remove = (index: number) =>
     setDraft((current) =>
       current.filter((_, itemIndex) => itemIndex !== index),
@@ -191,12 +198,12 @@ export function PriceListScreen({
         }
       />
       {message && <p className="save-error passport-message">{message}</p>}
-      <div className="catalog-filters">
+      <div className="panel catalog-filters halo-studio-tools">
         <label className="catalog-search">
           <Search size={16} />
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setPage(1); setQuery(event.target.value); }}
             placeholder="Search services or offers"
           />
         </label>
@@ -205,14 +212,22 @@ export function PriceListScreen({
           <Dropdown
             value={category}
             options={categories.map((item) => ({ value: item, label: item }))}
-            onChange={setCategory}
+            onChange={(value) => { setPage(1); setCategory(value); }}
             ariaLabel="Service category"
           />
         </label>
+        <span className="halo-studio-pill">{sourceItems.length} services</span>
+        {role === "admin" && (
+          <button className="soft" onClick={add}>
+            <Plus size={15} />
+            Add service
+          </button>
+        )}
         {(query || category !== "All") && (
           <button
             className="text-button"
             onClick={() => {
+              setPage(1);
               setQuery("");
               setCategory("All");
             }}
@@ -235,9 +250,24 @@ export function PriceListScreen({
           {pageItems.map((item) => {
             const index = draft.indexOf(item);
             return (
-              <div className="price-editor-row" key={`price-row-${index}`}>
+              <details className="halo-studio-service" key={`price-row-${index}`}
+                ref={row => {
+                  if (row && pendingService.current === index) {
+                    pendingService.current = null;
+                    row.open = true;
+                    row.querySelector("input")?.focus();
+                  }
+                }}
+              >
+                <summary>
+                  <span><b>{item.name || "New service"}</b><small>{getCategory(item)} · {item.durationMinutes} min</small></span>
+                  <strong>₹{item.price.toLocaleString("en-IN")}</strong>
+                  <span className="halo-studio-pill">{item.active === false ? "Hidden" : "Active"}</span>
+                </summary>
+                <div className="halo-studio-edit">
                 <div className="price-editor-main">
                   <input
+                    aria-label="Service name"
                     value={item.name}
                     placeholder="Service name"
                     onChange={(event) =>
@@ -301,6 +331,7 @@ export function PriceListScreen({
                     />
                   </label>
                   <input
+                    aria-label="Offer label"
                     value={item.offerText || ""}
                     placeholder="Offer label, e.g. New guest offer"
                     onChange={(event) =>
@@ -325,13 +356,10 @@ export function PriceListScreen({
                 >
                   <Trash2 size={15} />
                 </button>
-              </div>
+                </div>
+              </details>
             );
           })}
-          <button className="soft" onClick={add}>
-            <Plus size={15} />
-            Add service
-          </button>
           {!draft.length && (
             <p className="empty-appointments">
               No services yet. Add the first service to publish your menu.
@@ -344,7 +372,7 @@ export function PriceListScreen({
           )}
         </section>
       ) : (
-        <section className="price-grid">
+        <section className="price-grid halo-studio-cards">
           {pageItems.map((item) => {
             const hasOffer = Boolean(
               item.discountPrice &&

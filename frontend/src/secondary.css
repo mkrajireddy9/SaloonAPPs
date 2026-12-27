@@ -1,0 +1,213 @@
+/* Secondary panel typography. Keep page titles and shared controls independent. */
+.app :is(.studio-data,.customers,.halo-directory-studio,.price-list,.products-page,.tools,.halo-studio-setup)
+  :is(.panel-head h2,.section-label b,.halo-directory-stack h2,.halo-directory-dialog h2,.halo-directory-stack h3,.halo-directory-scroll h3) {
+  font:400 clamp(22px,2vw,27px)/1.2 var(--display);
+  letter-spacing:-.025em;
+  color:var(--ink);
+  text-transform:none;
+  overflow-wrap:anywhere;
+}
+.app :is(.tools,.price-list,.products-page,.halo-studio-setup) .section-label {
+  gap:14px;
+  margin-bottom:20px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--line);
+}
+.app :is(.tools,.price-list,.products-page,.halo-studio-setup) .section-label small {
+  display:block;
+  margin-top:5px;
+  color:var(--muted);
+  font:500 13px/1.5 var(--font-sans);
+  letter-spacing:normal;
+  text-transform:none;
+}
+.app :is(.tools,.price-list,.products-page,.studio-data,.halo-studio-setup) .panel :is(.round-icon,.avatar.sage),
+.app .products-page .product-placeholder {
+  background:var(--sage);
+  color:var(--rust);
+}
+.app :is(.studio-data,.customers) .panel-head label:not(.search-field) {
+  color:var(--rust);
+  font:700 11px/1.5 var(--font-sans);
+  text-transform:uppercase;
+  letter-spacing:.11em;
+}
+
+/* Report and administration navigation */
+.app .page:not(.platform-overview-page) :is(.halo-studio-tabs,.halo-operations-tabs) {
+  gap:6px;
+  border-bottom:1px solid var(--line);
+  padding-bottom:12px;
+  margin-bottom:22px;
+}
+.app .page:not(.platform-overview-page) :is(.halo-studio-tabs,.halo-operations-tabs) button {
+  border:0;
+  border-radius:24px;
+  padding:10px 16px;
+  font:600 14px/1.4 var(--font-sans);
+  color:var(--muted);
+  background:transparent;
+}
+.app .page:not(.platform-overview-page) :is(.halo-studio-tabs,.halo-operations-tabs) button:hover {
+  color:var(--rust);
+  background:var(--sage);
+}
+.app .page:not(.platform-overview-page) :is(.halo-studio-tabs,.halo-operations-tabs) button[aria-pressed=true] {
+  color:white;
+  background:var(--rust);
+}
+
+/* Service menu and retail */
+.app :is(.price-list,.products-page) .halo-studio-cards { gap:22px; align-items:stretch; }
+.app .halo-studio-cards :is(.price-card,.product-card) {
+  padding:0;
+  background:white;
+  border:1px solid var(--line);
+  overflow:hidden;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.app .halo-studio-cards :is(.price-card-media,.product-card > img,.product-placeholder) {
+  display:block;
+  width:100%;
+  height:clamp(165px,16vw,235px);
+  flex-basis:auto;
+  object-fit:cover;
+}
+.app .halo-studio-cards .product-placeholder { display:grid; }
+.app .price-list .price-card-media::after { background:none; }
+.app .price-list .price-card-category { background:white; border:0; color:var(--ink); padding:6px 11px; }
+.app .price-list .price-card .offer-pill { background:var(--rust); color:white; box-shadow:none; }
+.app .price-list .price-card-content {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto 1fr auto;
+  gap:10px;
+  padding:20px;
+}
+.app .price-list .price-card-top { grid-area:1/2; }
+.app .halo-studio-cards :is(.price-card,.product-card) h2 {
+  font:400 25px/1.18 var(--display);
+  letter-spacing:-.025em;
+  min-height:0;
+  margin:0;
+  align-self:center;
+  color:var(--ink);
+}
+.app .halo-studio-cards :is(.price-card,.product-card) p {
+  margin:6px 0 0;
+  font-size:14px;
+  line-height:1.6;
+  color:var(--muted);
+}
+.app .price-list .price-card-content > :is(p,.price-values,.offer-text) { grid-column:1/-1; margin:0; }
+.app .price-list .price-values { padding-top:14px; border-top:1px solid var(--line); flex-wrap:wrap; }
+.app .price-list .price-values strong { color:var(--rust); font:400 26px/1.15 var(--display); }
+.app .price-list .price-values del { color:var(--muted); }
+.app .price-list .price-card .offer-text { color:var(--rust); background:var(--sage); }
+.app .price-list .catalog-search { background:var(--cream); border-color:var(--line); color:var(--muted); }
+.app .price-list .catalog-search:focus-within { outline:2px solid var(--rust); }
+.app .price-list .catalog-search input { min-width:0; font-size:14px; }
+
+/* Customers and visit history */
+.app .customers :is(.customer-directory,.customer-history) {
+  background:white;
+  border-color:var(--line);
+  padding:clamp(16px,2vw,26px);
+  box-shadow:none;
+}
+.app .customers :is(.customer-filter-head,.panel-head) { flex-wrap:wrap; gap:12px; border-color:var(--line); }
+.app .customers :is(.customer-filters,.customer-history-filters) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+  gap:12px;
+}
+.app .customers .customer-filters .search-field { grid-column:1/-1; max-width:none; }
+.app .customers :is(.customer-filters,.customer-history-filters) :is(select,input,label) {
+  min-width:0;
+  color:var(--ink);
+  font-size:14px;
+}
+/* The legacy history filters set an important background. */
+.app .customers .customer-history-filters :is(label,select) { background:white !important; }
+.app .customers .halo-directory-table { border:1px solid var(--line); border-radius:14px; }
+.app .customers .halo-directory-table table { color:var(--ink); font-variant-numeric:tabular-nums; }
+.app .page:not(.platform-overview-page) :is(.halo-directory-table,.halo-operations-scroll) th {
+  background:var(--cream);
+  color:var(--muted);
+  font:700 11px/1.5 var(--font-sans);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+.app .customers .halo-directory-table button { font-weight:650; color:var(--ink); }
+.app .customers .halo-directory-initial {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:36px;
+  height:36px;
+  padding:0;
+  font:400 18px/1 var(--display);
+}
+.app .customers .customer-history-row { border-color:var(--line); line-height:1.5; }
+.app .customers .customer-history-row:hover { background:var(--cream); }
+.app .customers .halo-directory-dialog { background:white; box-shadow:0 18px 60px color-mix(in srgb,var(--ink) 16%,transparent); }
+.app .customers .halo-directory-dialog::backdrop { background:color-mix(in srgb,var(--ink) 38%,transparent); }
+
+/* Hairstyle studio */
+.app .halo-directory-steps { gap:4px; margin:0 0 24px; }
+.app .halo-directory-steps li {
+  background:transparent;
+  border:0;
+  border-bottom:2px solid var(--line);
+  border-radius:0;
+  padding:12px 8px;
+  font-size:13px;
+}
+.app .halo-directory-steps li[aria-current=step] { border-color:var(--rust); color:var(--rust); background:var(--sage); }
+.app .halo-directory-studio .ai-photo-empty {
+  background:var(--cream);
+  color:var(--rust);
+  border:1px dashed var(--line);
+}
+.app .halo-directory-studio .ai-photo-empty strong,
+.app .halo-directory-studio .ai-recommendation strong { font:400 21px/1.2 var(--display); color:var(--ink); }
+.app .halo-directory-studio .ai-recommendation { padding:18px 36px 18px 18px; }
+.app .halo-directory-studio .ai-recommendation.selected { border-color:var(--rust); background:var(--sage); }
+.app .halo-directory-studio .ai-recommendation p { margin-block:12px; color:var(--ink); }
+.app .halo-directory-studio .ai-recommendation small { line-height:1.55; }
+.app .halo-directory-studio .ai-progress { color:var(--rust); }
+.app .halo-directory-studio .ai-upload-button { position:relative; margin:0; }
+.app .halo-directory-studio .ai-upload-button input[type=file] {
+  position:absolute;
+  inset:0;
+  margin:0;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+.app .halo-directory-studio .ai-upload-button:focus-within { outline:2px solid var(--rust); outline-offset:3px; }
+
+/* Reviews, notification preferences and invoices */
+.app .tools .service-tools .form-panel { min-width:0; padding:clamp(16px,2vw,26px); }
+.app .tools :is(.invoice-row,.review-row,.preference-row) {
+  border-color:var(--line);
+  padding-block:16px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.app .tools .review-row > div { min-width:0; }
+.app .tools .review-row b { color:var(--ink); font-size:15px; }
+.app .tools .review-row :is(p,small) { color:var(--muted); font-size:14px; }
+.app .tools .preference-row input { accent-color:var(--rust); }
+.app .tools .rating-picker button { color:var(--rust); min-width:36px; min-height:40px; }
+.app .tools .appointment-notes { background:white; border-color:var(--line); color:var(--ink); font-size:14px; }
+.app .tools .push-opt-in { padding:16px; background:var(--cream); border:1px solid var(--line); border-radius:12px; }
+.app .tools .invoice-row { font-variant-numeric:tabular-nums; }
+.app .tools .invoice-row .payment-status.pending { color:var(--rust); background:var(--sage); }
+
+@media (max-width:600px) {
+  .app .halo-directory-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app .halo-directory-steps li:last-child { grid-column:1/-1; }
+  .app .customers :is(.customer-filters,.customer-history-filters) { grid-template-columns:minmax(0,1fr); }
+  .app .studio-data :is(.analytics-report,.staff-report,.status-pie-panel) { padding:16px; min-width:0; }
+}

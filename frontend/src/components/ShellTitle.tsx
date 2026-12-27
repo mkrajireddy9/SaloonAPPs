@@ -17,19 +17,19 @@ export function ShellTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="page-title">
+    <div className="page-title workspace-heading">
       {back && (
-        <button className="back" onClick={onBack}>
+        <button type="button" className="back" onClick={onBack}>
           <ArrowLeft size={15} />
           {back}
         </button>
       )}
       <div>
-        <label>{eyebrow}</label>
+        {eyebrow !== title && <span className="workspace-kicker">{eyebrow}</span>}
         <h1>{title}</h1>
         <p>{copy}</p>
       </div>
-      {action}
+      {action && <div className="workspace-actions">{action}</div>}
     </div>
   );
 }

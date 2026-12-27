@@ -12,7 +12,7 @@ import { ReportScreen } from "./screens/ReportScreen";
 import { PassportScreen } from "./screens/PassportScreen";
 import { LoginScreen } from "./screens/LoginScreen";
 import { AppointmentsScreen } from "./screens/AppointmentsScreen";
-import { SalonDirectoryScreen } from "./screens/SalonDirectoryScreen";
+import { SalonBrowser } from "./screens/SalonDirectoryScreen";
 import { AdminStudioScreen } from "./screens/AdminStudioScreen";
 import { SalonSetupScreen } from "./screens/SalonSetupScreen";
 import { ToolsScreen } from "./screens/ToolsScreen";
@@ -160,7 +160,7 @@ function AppContent() {
       if (candidate === "tools") return "studio";
       if (["account", "salons", "ai-hairstyle", "platform-salons"].includes(candidate)) return "today";
     }
-    if (target.role === "user" && !["account", "appointments", "salons", "price-list", "products", "ai-hairstyle"].includes(candidate)) {
+    if (target.role === "user" && !["account", "appointments", "tools", "salons", "price-list", "products", "ai-hairstyle"].includes(candidate)) {
       return "salons";
     }
     return [
@@ -573,7 +573,7 @@ function AppContent() {
     setPassport(saved);
   };
   if (!authReady)
-    return <div className="auth-loading" aria-label="Restoring your session" />;
+    return <div className="auth-loading" role="status"><span className="spinner" /> Restoring your session…</div>;
   if (window.location.pathname === "/loader-preview")
     return <SalonLoaderPreview />;
   const register = async (
@@ -682,7 +682,6 @@ function AppContent() {
     );
   }
   return (
-    <ToastProvider>
       <StudioLayout
         aiEnabled={aiEnabled}
         view={view}
@@ -703,6 +702,7 @@ function AppContent() {
         {role==="admin"&&view==="subscriptions"&&<Subscriptions platform={platformAdmin}/>}
         {role === "admin" && !platformAdmin && view === "today" && (
           <TodayScreen
+            salon={salon}
             onNew={() => navigate("new")}
             onPassport={() => navigate("passport")}
             onStudioData={() => navigate("studio")}
@@ -800,7 +800,7 @@ function AppContent() {
           />
         )}{" "}
         {role === "user" && view === "salons" && (
-          <SalonDirectoryScreen aiEnabled={aiEnabled}
+          <SalonBrowser aiEnabled={aiEnabled} onExplore={() => navigate("ai-hairstyle")}
             salons={salons}
             selectedSalonId={selectedSalonId}
             onSelect={selectSalon}
@@ -819,23 +819,23 @@ function AppContent() {
           />
         )}{" "}
         {role === "user" && view === "appointments" && selectedSalonId && (
-          <>
-            <AppointmentsScreen
-              appointments={appointments}
-              onCreate={createAppointment}
-              onCancel={cancelAppointment}
-              onReschedule={rescheduleAppointment}
-              salon={salon}
-            />
-            <ToolsScreen role="user" appointments={appointments} />
-          </>
+          <AppointmentsScreen
+            appointments={appointments}
+            onCreate={createAppointment}
+            onCancel={cancelAppointment}
+            onReschedule={rescheduleAppointment}
+            salon={salon}
+          />
+        )}
+        {role === "user" && view === "tools" && selectedSalonId && (
+          <ToolsScreen role="user" appointments={appointments} />
         )}{" "}
         {role === "user" &&
           view !== "salons" &&
           view !== "ai-hairstyle" &&
           view !== "account" &&
           !selectedSalonId && (
-            <SalonDirectoryScreen aiEnabled={aiEnabled}
+            <SalonBrowser aiEnabled={aiEnabled} onExplore={() => navigate("ai-hairstyle")}
               salons={salons}
               selectedSalonId={selectedSalonId}
               onSelect={selectSalon}
@@ -863,7 +863,6 @@ function AppContent() {
           />
         )}
       </StudioLayout>
-    </ToastProvider>
   );
 }
 

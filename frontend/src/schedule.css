@@ -1,0 +1,189 @@
+.halo-schedule.page {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.halo-schedule :is(.panel, .halo-schedule-side, details, input, select) { min-width: 0; }
+.halo-schedule .panel { padding: 20px; overflow-wrap: anywhere; }
+.halo-schedule .panel:hover { transform: none; }
+.halo-schedule small { font-size: 13px; color: var(--muted); font-weight: 500; }
+.halo-schedule button:not(.primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: transparent;
+  color: var(--rust);
+  border: 0;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.halo-schedule button:not(.primary):hover { background: var(--sage); }
+.halo-schedule .halo-schedule-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--sage);
+  width: fit-content;
+  max-width: 100%;
+}
+.halo-schedule .halo-schedule-tabs button { color: var(--muted); padding: 10px 14px; }
+.halo-schedule .halo-schedule-tabs button[aria-pressed=true] {
+  color: var(--rust);
+  background: white;
+  box-shadow: 0 2px 6px #28212113;
+}
+.halo-schedule-stats, .halo-schedule-layout, .halo-schedule-side { display: grid; gap: 16px; align-items: start; }
+.halo-schedule-stats { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch; }
+.halo-schedule-stats article {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.halo-schedule-stats article > svg {
+  color: var(--rust);
+  background: var(--sage);
+  border-radius: 12px;
+  padding: 9px;
+  width: 38px;
+  height: 38px;
+}
+.halo-schedule-stats strong, .halo-schedule-stats small, .halo-schedule .halo-schedule-stats button { grid-column: 1/-1; }
+.halo-schedule-stats strong { font: 400 clamp(36px,4cqw,54px)/1 var(--display); letter-spacing: -.04em; }
+.halo-schedule-stats article.panel:first-child {
+  background: var(--rust);
+  border-color: var(--rust);
+  color: white;
+}
+.halo-schedule-stats article:first-child :is(small, strong, span) { color: white; }
+.halo-schedule-stats article:first-child svg { background: #ffffff24; color: white; }
+.halo-schedule-stats article > span { font: 700 12px/1.4 var(--font-sans); letter-spacing: .02em; }
+.halo-schedule .halo-schedule-stats button { justify-self: start; padding: 0; }
+.halo-schedule-layout { grid-template-columns: minmax(0, 1fr) minmax(225px, 28%); }
+.halo-schedule .panel h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: 400 24px/1.2 var(--display);
+  letter-spacing: -.025em;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+}
+.halo-schedule .halo-schedule-side button, .halo-schedule-member {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 13px 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.halo-schedule-side svg { color: var(--rust); }
+.halo-schedule-side button svg:last-child, .halo-schedule-member small { margin-left: auto; flex-shrink: 0; }
+.halo-schedule-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 0;
+  font-size: 14px;
+}
+.halo-schedule-row + .halo-schedule-row, .halo-schedule-member + .halo-schedule-member { border-top: 1px solid var(--line); }
+.halo-schedule-row time { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--rust); }
+.halo-schedule-row details { border-left: 2px solid var(--sage); padding-left: 14px; }
+.halo-schedule-row details[open] { border-color: var(--rust); }
+.halo-schedule-member > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--rust);
+  font: 18px var(--display);
+}
+.schedule-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); margin-top: 14px; }
+.halo-schedule .halo-schedule-side .schedule-week button {
+  flex-direction: column;
+  padding: 6px 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.schedule-week span { display: flex; align-items: end; height: 76px; width: 55%; background: var(--cream); border-radius: 20px; }
+.schedule-week i { width: 100%; background: color-mix(in srgb,var(--rust) 46%,var(--sage)); border-radius: inherit; }
+.schedule-week :is([aria-current],button:hover) i { background: var(--rust); }
+.halo-schedule .schedule-week button[aria-current] { color: var(--rust); font-weight: 800; }
+.halo-schedule-row summary { cursor: pointer; }
+.halo-schedule-row summary::marker { color: var(--rust); }
+.halo-schedule-row small { display: block; margin-top: 5px; }
+.halo-schedule-info { display: grid; gap: 5px; margin-top: 10px; font-size: 13px; }
+.halo-schedule-status, .halo-schedule-agenda h2 small {
+  border-radius: 20px;
+  padding: 5px 10px;
+  color: var(--rust);
+  background: var(--sage);
+  font-size: 12px;
+  font-weight: 600;
+}
+.halo-schedule-status[data-state=Confirmed] { color: var(--ink); background: var(--cream); border: 1px solid var(--line); }
+.halo-schedule-status[data-state=Cancelled] { color: var(--muted); background: var(--line); }
+.halo-schedule [role=alert] { color: var(--rust); background: var(--sage); }
+.halo-schedule .halo-schedule-row button.primary { padding: 8px 12px; min-height: 36px; font-size: 13px; }
+.halo-schedule-empty { display: grid; justify-items: center; gap: 14px; padding: 56px 0; color: var(--muted); }
+.halo-schedule-tools, .halo-schedule-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.halo-schedule-tools select { flex: 1 1 130px; max-width: 100%; }
+.halo-schedule-search { position: relative; flex: 2 1 260px; min-width: 0; }
+.halo-schedule-search svg { position: absolute; left: 12px; top: calc(50% - 8px); color: var(--muted); }
+.halo-schedule .halo-schedule-search input { padding-left: 38px; width: 100%; }
+.halo-schedule .halo-schedule-bar input { width: 155px; }
+.halo-schedule-bar .halo-schedule-tabs { margin-left: auto; }
+.halo-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 5px;
+  margin-top: 16px;
+  text-align: center;
+}
+.halo-schedule .halo-schedule-grid button {
+  flex-direction: column;
+  min-height: 64px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.halo-schedule-grid span { font-size: 11px; color: var(--rust); }
+.halo-schedule-grid i { font-style: normal; }
+.halo-schedule .halo-schedule-grid [data-outside=true] { color: var(--muted); }
+.halo-schedule .halo-schedule-grid [aria-current=date] { border-color: var(--rust); }
+.halo-schedule .halo-schedule-grid button[aria-pressed=true] { background: var(--rust); color: white; }
+.halo-schedule-grid [aria-pressed=true] span { color: white; }
+@container (max-width: 880px) {
+  .halo-schedule-layout { grid-template-columns: minmax(0,1fr); }
+  .halo-schedule-side { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .halo-schedule-stats article > svg { display: none; }
+  .halo-schedule-stats article > span { grid-column: 1/-1; }
+}
+@container (max-width: 600px) {
+  .halo-schedule .panel { padding: 14px; }
+  .halo-schedule-stats, .halo-schedule-side { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .halo-schedule-stats article { grid-template-columns: 1fr auto; gap: 6px; }
+  .halo-schedule-stats article > span, .halo-schedule-stats small, .halo-schedule .halo-schedule-stats button { grid-column: 1; }
+  .halo-schedule-stats strong { grid-column: 2; grid-row: 1/3; font-size: 28px; }
+  .halo-schedule .halo-schedule-tabs { width: 100%; }
+  .halo-schedule .halo-schedule-tabs button { flex: 1; padding: 10px 2px; font-size: 12px; }
+  .halo-schedule-tabs svg, .halo-schedule-grid i { display: none; }
+  .halo-schedule-grid { gap: 2px; }
+  .halo-schedule .halo-schedule-grid button { padding: 2px; min-height: 48px; }
+  .halo-schedule-row { grid-template-columns: 85px minmax(0,1fr); }
+  .halo-schedule-row > :is(button, span) { justify-self: start; }
+  .halo-schedule .halo-schedule-bar { gap: 4px; }
+}

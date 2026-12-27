@@ -39,6 +39,14 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
   const [salons, setSalons] = useState<PlatformSalon[]>([]);
   const [metrics, setMetrics] = useState<PlatformMetrics[]>([]);
   const [requests, setRequests] = useState<AdminRequest[]>([]);
+  const [approvals, setApprovals] = useState(false);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("All");
+  const [record, setRecord] = useState("");
+  const directory = salons.filter(s =>
+    (status === "All" || s.active === (status === "Active")) &&
+    [s.name, s.location, s.admin?.name, s.admin?.email, s.tenantCode].join(" ").toLowerCase().includes(query.trim().toLowerCase())
+  );
   const refresh = () => {
     void request<PlatformSalon[]>("/salon/platform/salons")
       .then(setSalons)
@@ -103,35 +111,58 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
     <section className="page platform-salons-page">
       <ShellTitle
         eyebrow="PLATFORM ADMINISTRATION"
-        title="Salons and access"
+        title={approvals ? "Approval requests" : "Salon management"}
         copy="Review salon access requests, approve admins, and control tenant availability."
         back="Back to overview"
         onBack={onBack}
       />
-      <section className="platform-admin-requests panel">
+      <nav className="halo-operations-tabs" aria-label="Salon management">
+        <button aria-pressed={!approvals} onClick={() => setApprovals(false)}>Salon directory · {salons.length}</button>
+        <button aria-pressed={approvals} onClick={() => setApprovals(true)}>Approval requests · {requests.filter(r => r.adminApprovalStatus === "pending").length} pending</button>
+      </nav>
+      {approvals ? <section className="halo-operations-box panel">
         <div className="section-label">
           <span className="round-icon sage"><Building2 size={17} /></span>
           <div><b>Admin access requests</b><small>Approve a salon owner before they can sign in.</small></div>
         </div>
-        <div className="admin-request-list">
-          {requests.map((item) => <div className="admin-request-row" key={item.id}>
+        <div className="halo-operations-grid">
+          {requests.map((item) => <div className="halo-operations-request" key={item.id}>
             <div>
               <b>{item.salon?.name || "Salon request"}</b>
               <p>{item.name} · {item.email} · {item.salon?.location || "Location not provided"}</p>
               <small>Requested {formatDate(item.createdAt)} · Email {item.emailVerified ? "verified" : "not verified"}</small>
             </div>
-            <div className="admin-request-actions">
+            <div className="halo-operations-tools">
               <span className={`request-status ${item.adminApprovalStatus}`}>{item.adminApprovalStatus}</span>
-              <button className="soft" onClick={() => void updateRequest(item.id, true)}><Check size={14} /> Approve</button>
-              {item.adminApprovalStatus === "pending" && <button className="soft danger" onClick={() => void updateRequest(item.id, false)}><X size={14} /> Reject</button>}
+              <button className="soft" onClick={() => window.confirm("Approve admin access for " + item.email + "?") && void updateRequest(item.id, true)}><Check size={14} /> Approve</button>
+              {item.adminApprovalStatus === "pending" && <button className="soft danger" onClick={() => window.confirm("Reject admin access for " + item.email + "?") && void updateRequest(item.id, false)}><X size={14} /> Reject</button>}
             </div>
           </div>)}
           {!requests.length && <p className="admin-request-empty">No pending admin access requests.</p>}
         </div>
+      </section> : <>
+      <section className="panel halo-operations-box">
+        <div className="halo-operations-tools">
+          <label>Search directory<input type="search" placeholder="Salon, location, admin or code" value={query} onChange={e => setQuery(e.target.value)}/></label>
+          <label>Salon status<select value={status} onChange={e => setStatus(e.target.value)}>{["All","Active","Inactive"].map(v => <option key={v}>{v}</option>)}</select></label>
+        </div>
+        <div className="halo-operations-scroll"><table>
+          <thead><tr><th>Salon</th><th>Administrator</th><th>Status</th><th>Record</th></tr></thead>
+          <tbody>{directory.map(s => <tr key={s.id}>
+            <td><b>{s.name}</b><small>{s.location}</small></td>
+            <td>{s.admin?.name || "Awaiting admin"}<small>{s.admin?.email}</small></td>
+            <td><span className="halo-operations-tag">{s.active ? "Active" : "Inactive"}</span></td>
+            <td><button className="soft" aria-expanded={record === s.id} onClick={() => {
+              setRecord(record === s.id ? "" : s.id);
+              if (record !== s.id) requestAnimationFrame(() => document.getElementById("halo-operations-record")?.focus());
+            }}>{record === s.id ? "Close" : "Open"}</button></td>
+          </tr>)}</tbody>
+        </table></div>
+        {!!salons.length && !directory.length && <p>No salons match these filters.</p>}
       </section>
-      <div className="platform-salon-list">
-        {salons.map((salon) => (
-          <article className="platform-salon-card panel" key={salon.id}>
+      <div>
+        {directory.filter(s => s.id === record).map((salon) => (
+          <article id="halo-operations-record" tabIndex={-1} className="platform-salon-card panel" key={salon.id}>
             <div className="platform-salon-card-head">
               <div>
                 <span className={salon.active ? "status-chip active" : "status-chip inactive"}>
@@ -176,6 +207,7 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
         ))}
         {!salons.length && <div className="panel empty-platform-salons"><Building2 size={20} /><b>No platform salons yet</b><p>Approved access requests will appear here.</p></div>}
       </div>
+      </>}
     </section>
   );
 }

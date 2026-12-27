@@ -1,4 +1,4 @@
-/* Role tokens come from halo-app.ts. Keep tenant overrides scoped to .app. */
+/* Web colors come from workspace.css. Keep tenant overrides scoped to .app. */
 body, .app, .business-page, .login-page {
   background: var(--cream);
   color: var(--ink);

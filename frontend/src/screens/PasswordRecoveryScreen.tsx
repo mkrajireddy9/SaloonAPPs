@@ -54,35 +54,36 @@ export function PasswordRecoveryScreen({
     }
   };
   return (
-    <main className="login-page recovery-page">
-      <section className="login-panel">
-        <div className="login-form">
-          <button className="text-button" onClick={onBack}>
+    <main className="auth-page auth-recovery">
+      <section className="auth-card">
+        <div className="auth-photo" aria-hidden="true"><span>Halo Salon</span></div>
+        <div className="auth-form">
+          <button className="auth-link" onClick={onBack}>
             <ArrowLeft size={15} />
             Back to sign in
           </button>
-          <label className="eyebrow">ACCOUNT SECURITY</label>
-          <h2>
+          <div className="auth-identity">Account security</div>
+          <h1>
             {mode === "forgot"
               ? "Reset your password"
               : mode === "reset"
                 ? "Choose a new password"
                 : "Verify your email"}
-          </h2>
+          </h1>
           {mode === "verify" ? (
-            <p className={error ? "login-error" : "demo-hint"}>
+            <p role="status" className={error ? "auth-error" : "auth-status"}>
               {error || message || "Verifying your email..."}
             </p>
           ) : (
             <>
               {mode === "forgot" && (
                 <>
-                  <p className="login-copy">
+                  <p className="auth-copy">
                     Enter your email and we will send a reset link if an account
                     exists.
                   </p>
-                  <label className="login-label">Email address</label>
-                  <input
+                  <label className="auth-label" htmlFor="recovery-email">Email address</label>
+                  <input id="recovery-email"
                     className={submitted && !email.trim() ? "has-error" : ""}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
@@ -94,11 +95,11 @@ export function PasswordRecoveryScreen({
               )}
               {mode === "reset" && (
                 <>
-                  <p className="login-copy">
+                  <p className="auth-copy">
                     Choose a password with at least 8 characters.
                   </p>
-                  <label className="login-label">New password</label>
-                  <input
+                  <label className="auth-label" htmlFor="recovery-password">New password</label>
+                  <input id="recovery-password"
                     className={submitted && password.length < 8 ? "has-error" : ""}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -121,8 +122,8 @@ export function PasswordRecoveryScreen({
                     ? "Send reset link"
                     : "Save new password"}
               </button>
-              {message && <p className="demo-hint">{message}</p>}
-              {error && <p className="login-error">{error}</p>}
+              {message && <p role="status" className="auth-status">{message}</p>}
+              {error && <p role="alert" className="auth-error">{error}</p>}
             </>
           )}
         </div>

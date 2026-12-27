@@ -1,6 +1,6 @@
 import {PhotoSlots} from "../components/PhotoSlots";
 import { DeleteAccount } from "../components/DeleteAccount";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   Download,
@@ -130,26 +130,24 @@ function CustomerAccount({
     }
   };
   return (
-    <section className="page customers">
+    <section className="page customers halo-directory">
       <ShellTitle
         eyebrow="YOUR ACCOUNT"
-        title="Profile and visit history"
+        title="Customer profile"
         copy="Edit your contact details and keep a searchable record of every salon visit."
         back="Back to appointments"
         onBack={onBack}
-        action={<span className="guest-pill">CUSTOMER PROFILE</span>}
+        action={<button className="primary" disabled={saving} aria-busy={saving} onClick={() => void save()}>
+          {saving ? "Saving…" : "Save profile"}
+        </button>}
       />
-      <div className="customer-account-grid">
-        <section className="panel form-panel customer-profile-form"><PhotoSlots/>
-          <div className="section-label">
-            <span className="round-icon peach">
-              <UserRound size={16} />
-            </span>
-            <div>
-              <b>Profile details</b>
-              <small>These details follow you into future bookings.</small>
-            </div>
-          </div>
+      <div className="halo-directory-grid">
+        <section className="panel halo-directory-stack">
+          <h3><UserRound size={16}/> {profile.name || "My account"}</h3>
+          <PhotoSlots/>
+        </section>
+        <section className="panel halo-directory-stack">
+          <h3>Name and contact details</h3>
           <div className="form-two">
             <label className="field">
               <span>Full name</span>
@@ -183,6 +181,9 @@ function CustomerAccount({
               placeholder="City or neighbourhood"
             />
           </label>
+        </section>
+        <section className="panel halo-directory-stack">
+          <h3>Hair preferences</h3>
           <div className="form-two">
             <label className="field">
               <span>Hair texture</span>
@@ -216,20 +217,14 @@ function CustomerAccount({
               ariaLabel="Preferred stylist"
             />
           </label>
-          <button
-            className="primary"
-            aria-busy={saving}
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            {saving ? "Saving..." : "Save profile"}
-          </button>
+          <p>These details follow you into future bookings.</p>
         </section>
-        <section className="panel customer-history">
+      </div>
+      <section className="panel customer-history">
           <div className="panel-head">
             <div>
               <label>YOUR VISIT HISTORY</label>
-              <h2>Appointments, remembered</h2>
+              <h2>Appointments</h2>
             </div>
             <History size={19} />
           </div>
@@ -249,7 +244,6 @@ function CustomerAccount({
             }
           />
         </section>
-      </div>
       <DeleteAccount />
     </section>
   );
@@ -294,11 +288,19 @@ function AdminCustomers({
     const timer = window.setTimeout(() => load(1), 180);
     return () => window.clearTimeout(timer);
   }, [filters]);
-  const selectCustomer = (id: string) => {
+  const customerProfile = customers.items.find(item => item.id === selected);
+  const historyRequest = useRef(0);
+  const selectCustomer = (id: string, page = 1) => {
+    const version = ++historyRequest.current;
+    if (page === 1) setHistory(null);
     setSelected(id);
-    void request<PaginatedHistory>(`/customers/${id}/history?page=1&pageSize=8`)
-      .then(setHistory)
-      .catch(() => showToast("Could not load this customer history.", "error"));
+    void request<PaginatedHistory>(`/customers/${id}/history?page=${page}&pageSize=8`)
+      .then(data => { if (version === historyRequest.current) setHistory(data); })
+      .catch(() => {
+        if (version !== historyRequest.current) return;
+        if (page === 1) setSelected(null);
+        showToast("Could not load this customer history.", "error");
+      });
   };
   const exportCustomers = async () => {
     try {
@@ -323,11 +325,11 @@ function AdminCustomers({
     }
   };
   return (
-    <section className="page customers">
+    <section className="page customers halo-directory">
       <ShellTitle
         eyebrow="CUSTOMER RECORDS"
         title="Customers"
-        copy="Search, filter, export, and review stable customer records from your salon workspace."
+        copy="Find a customer to review contact details, visits and notes."
         back="Back to studio data"
         onBack={onBack}
         action={
@@ -340,7 +342,7 @@ function AdminCustomers({
       <section className="panel customer-directory">
         <div className="customer-filter-head">
           <div>
-            <label>THE CLIENT BOOK</label>
+            <label>CUSTOMER DIRECTORY</label>
             <h2>
               {customers.total} customer{customers.total === 1 ? "" : "s"}
             </h2>
@@ -448,55 +450,24 @@ function AdminCustomers({
             Clear filters
           </button>
         </div>
-        {customers.items.map((customer) => (
-          <div
-            className={`customer-directory-row${selected === customer.id ? " selected" : ""}`}
-            key={customer.id}
-            onClick={() => selectCustomer(customer.id)}
-          >
-            <span className="avatar sage">
-              {customer.name
-                .split(" ")
-                .map((part) => part[0])
-                .join("")
-                .slice(0, 2)}
-            </span>
-            <div>
-              <b>{customer.name}</b>
-              <small>
-                <Mail size={11} /> {customer.email}{" "}
-                {customer.phone && (
-                  <>
-                    <Phone size={11} /> {customer.phone}
-                  </>
-                )}
-              </small>
-            </div>
-            <span>
-              <small>Visits</small>
-              <b>
-                {customer.filteredAppointmentCount}/{customer.appointmentCount}
-              </b>
-            </span>
-            <span>
-              <small>Account status</small>
-              <b
-                className={
-                  customer.active === false
-                    ? "user-status-inactive"
-                    : "user-status-active"
-                }
-              >
-                {customer.active === false ? "Deactivated" : "Active"}
-              </b>
-              <small>
-                {customer.lastSeenAt
-                  ? new Date(customer.lastSeenAt).toLocaleString()
-                  : "Not seen yet"}
-              </small>
-            </span>
-          </div>
-        ))}
+        <div className="halo-directory-table">
+          <table aria-label="Customer directory">
+            <thead><tr><th>Customer</th><th>Contact</th><th>Visits</th><th>Status</th><th>Last seen</th></tr></thead>
+            <tbody>{customers.items.map(customer => (
+              <tr key={customer.id} onClick={() => selectCustomer(customer.id)}>
+                <td><button className="text-button" aria-haspopup="dialog">
+                  <span className="halo-directory-initial">{customer.name.trim().charAt(0)}</span>{customer.name || customer.email}
+                </button></td>
+                <td>{customer.email}<br/>{customer.phone}</td>
+                <td>{customer.filteredAppointmentCount}/{customer.appointmentCount}</td>
+                <td><span className={customer.active === false ? "user-status-inactive" : "user-status-active"}>
+                  {customer.active === false ? "Deactivated" : "Active"}
+                </span></td>
+                <td>{customer.lastSeenAt ? new Date(customer.lastSeenAt).toLocaleString() : "Not seen yet"}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
         {!customers.items.length && (
           <p className="no-results">No customers match these filters.</p>
         )}
@@ -506,26 +477,32 @@ function AdminCustomers({
           onChange={load}
         />
       </section>
-      {selected && history && (
-        <section className="panel customer-history admin-customer-history">
-          <div className="panel-head">
-            <div>
-              <label>CUSTOMER HISTORY</label>
-              <h2>Full appointment record</h2>
-            </div>
-            <CalendarDays size={19} />
+      {customerProfile && (
+        <dialog className="halo-directory-dialog halo-directory-drawer" aria-labelledby="customer-name"
+          ref={node => { if (node && !node.open) node.showModal(); }}
+          onCancel={() => setSelected(null)}>
+          <div className="halo-directory-bar">
+            <h2 id="customer-name">{customerProfile.name || "Customer profile"}</h2>
+            <button className="soft" onClick={() => setSelected(null)}>Close</button>
           </div>
-          <HistoryList history={history.items} />
-          <Pagination
-            page={history.page}
-            pageCount={history.pageCount}
-            onChange={(page) =>
-              void request<PaginatedHistory>(
-                `/customers/${selected}/history?page=${page}&pageSize=8`,
-              ).then(setHistory)
-            }
-          />
-        </section>
+          <div className="halo-directory-scroll">
+            <h3>Contact details</h3>
+            <p><Mail size={14}/> {customerProfile.email}</p>
+            {customerProfile.phone && <p><Phone size={14}/> {customerProfile.phone}</p>}
+            <p>{customerProfile.location}</p>
+            <h3>Hair preferences</h3>
+            <p>{[customerProfile.texture, customerProfile.length, customerProfile.preferredStylist].filter(Boolean).join(" · ") || "None recorded"}</p>
+            <h3><CalendarDays size={16}/> Visit history ({customerProfile.appointmentCount})</h3>
+            {!history ? <p role="status">Loading visits…</p> : <>
+              <HistoryList history={history.items} showNotes />
+              <Pagination
+                page={history.page}
+                pageCount={history.pageCount}
+                onChange={page => selectCustomer(customerProfile.id, page)}
+              />
+            </>}
+          </div>
+        </dialog>
       )}
     </section>
   );
@@ -604,7 +581,7 @@ function HistoryFilters({
     </div>
   );
 }
-function HistoryList({ history }: { history: CustomerHistory[] }) {
+function HistoryList({ history, showNotes }: { history: CustomerHistory[]; showNotes?: boolean }) {
   return (
     <div className="customer-history-list">
       {history.map((item) => (
@@ -614,6 +591,7 @@ function HistoryList({ history }: { history: CustomerHistory[] }) {
             <small>
               {item.date} · {item.time} · {item.stylist}
             </small>
+            {showNotes && item.notes && <p className="halo-directory-note">{item.notes}</p>}
           </div>
           <span>
             <b>₹{(item.price || 0).toLocaleString("en-IN")}</b>

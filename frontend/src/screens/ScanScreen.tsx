@@ -34,6 +34,7 @@ export function ScanScreen({
   const [checking, setChecking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const views = ["front", "left", "right", "back"];
+  const requiredCount = views.slice(0, 3).filter(view => captured.includes(view)).length;
   const capture = (view: string) => {
     if (!captured.includes(view)) {
       setCaptured([...captured, view]);
@@ -72,7 +73,7 @@ export function ScanScreen({
     <section className="page scan">
       <ShellTitle
         eyebrow="Step 2 of 3"
-        title="Capture hair photos"
+        title="Scan"
         copy={
           <span>
             Scanning <b>{consultation.guestName}</b> · keep the camera at eye
@@ -83,7 +84,7 @@ export function ScanScreen({
         onBack={onBack}
       />
       {analyzing && (
-        <section className="panel analysis-progress">
+        <section className="panel analysis-progress" role="status">
           <div className="analysis-spinner">
             <Sparkles size={20} />
           </div>
@@ -116,8 +117,9 @@ export function ScanScreen({
           </small>
         </section>
       )}
-      <div className={analyzing ? "scan-grid is-analyzing" : "scan-grid"}>
+      <div className={analyzing ? "halo-consultation-grid is-analyzing" : "halo-consultation-grid"}>
         <section className="panel camera-panel">
+          <h2 className="halo-consultation-title">Photo capture</h2>
           <div className="camera">
             <div className="camera-top">
               <span>
@@ -149,9 +151,7 @@ export function ScanScreen({
                 </p>
               </div>
             )}
-            <small className="camera-note">
-              Images are sent to the protected AI quality API.
-            </small>
+          </div>
             <button
               className="capture"
               disabled={analyzing}
@@ -160,7 +160,6 @@ export function ScanScreen({
               <ClipboardList size={15} />
               Mark {views[active]} captured
             </button>
-          </div>
           <div className="image-actions">
             <label className="soft">
               <Upload size={15} />
@@ -203,13 +202,32 @@ export function ScanScreen({
             </div>
           )}
         </section>
-        <aside>
+        <div className="halo-consultation-stack">
+          <section className="panel">
+            <h2 className="halo-consultation-title">Consent and privacy</h2>
+            <p>Ask the guest for permission before taking or uploading a photo. Images are sent to the protected AI service for quality checks.</p>
+          </section>
+          <section className="panel quality">
+            <h2 className="halo-consultation-title">Photo guidelines</h2>
+            {[
+              "Face centred in the guide",
+              "Even natural light",
+              "Hair visible at the sides",
+            ].map((x) => (
+              <p key={x}>
+                <i />
+                <span>{x}</span>
+              </p>
+            ))}
+          </section>
+        </div>
+        <div className="halo-consultation-stack">
           <section className="panel progress">
-            <label>CAPTURE PROGRESS</label>
-            <h2>Three angles, one optional back.</h2>
+            <h2 className="halo-consultation-title">Scan progress</h2>
+            <strong aria-live="polite">{requiredCount} of 3 required views captured</strong>
             <div className="progress-line">
               <i
-                style={{ width: `${Math.min(captured.length / 3, 1) * 100}%` }}
+                style={{ width: `${(requiredCount / 3) * 100}%` }}
               />
             </div>
             {views.map((view, i) => (
@@ -238,19 +256,8 @@ export function ScanScreen({
               </button>
             ))}
           </section>
-          <section className="panel quality">
-            <label>QUALITY CHECKLIST</label>
-            {[
-              "Face centred in the guide",
-              "Even natural light",
-              "Hair visible at the sides",
-            ].map((x) => (
-              <p key={x}>
-                <i />
-                <span>{x}</span>
-              </p>
-            ))}
-          </section>{" "}
+          <section className="panel halo-consultation-review">
+            <h2 className="halo-consultation-title">Consultation report</h2>
           <button
             className="primary wide"
             aria-busy={analyzing}
@@ -269,7 +276,8 @@ export function ScanScreen({
             This is a visual estimate to support a stylist conversation. It is
             not a diagnosis.
           </small>
-        </aside>
+          </section>
+        </div>
       </div>
     </section>
   );

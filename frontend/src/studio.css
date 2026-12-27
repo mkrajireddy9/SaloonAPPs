@@ -1,0 +1,150 @@
+.halo-studio-stack, .halo-studio-team-layout, .app .halo-studio-cards {
+  display:grid;
+  gap:18px;
+  align-content:start;
+  min-width:0;
+}
+.app .halo-studio-cards { grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); }
+.halo-studio-heading, .app .halo-studio-tools, .halo-studio-save, .halo-studio-tabs {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.halo-studio-heading, .halo-studio-save { justify-content:space-between; }
+.halo-studio-heading > div { flex:1 1 320px; }
+.halo-studio-heading p, .halo-studio-team article p, .halo-studio-empty, .halo-studio-save {
+  color:var(--muted);
+  line-height:1.55;
+  font-size:14px;
+}
+.app .halo-studio-tools, .halo-studio-empty { padding:16px; margin-bottom:18px; }
+.app .halo-studio-tools > input, .app .halo-studio-tools .catalog-search { flex:1 1 210px; min-width:0; }
+.app .halo-studio-tools > :is(input,select) {
+  width:auto;
+  max-width:100%;
+  color:var(--ink);
+  background:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:11px 14px;
+  font:inherit;
+  font-size:14px;
+}
+.halo-studio-pill, .halo-studio-initial {
+  display:inline-grid;
+  place-items:center;
+  background:var(--sage);
+  color:var(--rust);
+  padding:6px 11px;
+  font-size:12px;
+  font-weight:650;
+  border-radius:30px;
+}
+.halo-studio-initial { width:44px; height:44px; padding:0; font:400 22px/1 var(--display); }
+.halo-studio-team-layout { grid-template-columns:minmax(240px,30%) minmax(0,1fr); }
+.halo-studio-team .halo-studio-tools { margin:0; }
+.app .halo-studio-team form, .halo-studio-team article {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+  align-content:start;
+  margin:0;
+  overflow-wrap:anywhere;
+}
+.halo-studio-team form label { display:grid; gap:7px; }
+.halo-studio-team article .halo-studio-heading { border-bottom:1px solid var(--line); padding-bottom:14px; }
+.app .halo-studio-team :is(article,form) h2 { margin:0; font:400 24px/1.2 var(--display); color:var(--ink); }
+.halo-studio-team article p { margin:0; }
+.app .halo-studio-team article button { background:white; color:var(--ink); border:1px solid var(--line); }
+.app .halo-studio-team article button:hover { background:var(--sage); }
+.app .halo-studio-setup { grid-template-columns:minmax(0,2fr) minmax(260px,1fr); }
+.app .halo-studio-setup .section-label {
+  padding-bottom:15px;
+  border-bottom:1px solid var(--line);
+  letter-spacing:normal;
+  color:var(--ink);
+}
+.app .halo-studio-setup .form-panel { max-height:none; overflow:visible; min-width:0; }
+.app .halo-studio-setup .setup-item:not(.has-validation-error) { border-color:var(--line); background:white; }
+.app .halo-studio-setup .round-icon, .halo-studio-thumb { color:var(--rust); background:var(--sage); }
+.halo-studio-save { padding:14px 18px; position:sticky; bottom:12px; z-index:3; }
+.app .halo-studio-save .setup-save { margin:0; }
+.app .salon-setup-tabs { max-width:100%; background:white; flex-wrap:wrap; }
+.halo-studio-product {
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:12px;
+  padding:16px 0;
+  border-top:1px solid var(--line);
+}
+.halo-studio-thumb { display:grid; place-items:center; width:48px; height:48px; border-radius:10px; }
+.halo-studio-product .product-editor-fields { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto; min-width:0; }
+.halo-studio-product:focus-within { border-color:var(--rust); }
+.halo-studio-product .product-editor-fields input { color:var(--ink); border-color:var(--line); }
+.halo-studio-product .product-editor-fields input:not([type=checkbox]) { min-width:0; width:100%; background:white; font-size:14px; }
+.halo-studio-product .product-upload:focus-within { outline:2px solid var(--rust); }
+.halo-studio-service { border-top:1px solid var(--line); }
+.halo-studio-service summary {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0,1fr) auto auto 18px;
+  gap:16px;
+  padding:18px 4px;
+  cursor:pointer;
+  overflow-wrap:anywhere;
+}
+.halo-studio-service summary::-webkit-details-marker { display:none; }
+.halo-studio-service summary::after { content:""; width:7px; height:7px; border:solid var(--rust); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.halo-studio-service[open] summary::after { transform:rotate(225deg); }
+.halo-studio-service summary b { font:400 21px/1.25 var(--display); }
+.halo-studio-service summary strong { color:var(--rust); font-variant-numeric:tabular-nums; }
+.halo-studio-service summary small { display:block; color:var(--muted); margin-top:5px; font-size:13px; }
+.halo-studio-service summary:hover b, .halo-studio-service[open] b { color:var(--rust); }
+.halo-studio-edit { display:flex; gap:12px; align-items:start; padding:16px; background:var(--sage); border-radius:12px; margin-bottom:16px; }
+.halo-studio-edit .price-editor-main { min-width:0; flex:1; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); }
+.halo-studio-edit .price-editor-main > input { grid-column:1/-1; }
+.halo-studio-edit :is(input,label) { min-width:0; }
+.halo-studio-tabs { gap:6px; margin-bottom:20px; border-bottom:1px solid var(--line); }
+.halo-studio-tabs button { background:transparent; color:var(--muted); border:0; border-bottom:3px solid transparent; font:inherit; font-size:14px; font-weight:600; padding:12px; cursor:pointer; }
+.halo-studio-tabs button:is(:hover,[aria-pressed=true]) { color:var(--rust); border-color:currentColor; }
+.studio-data .analytics-row { display:grid; grid-template-columns:minmax(0,1fr) auto; overflow-wrap:anywhere; }
+.halo-studio-bar { grid-column:1/-1; height:6px; border-radius:6px; background:var(--sage); }
+.app .studio-data .data-stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:16px; }
+.app .studio-data .panel.data-stat { border:1px solid var(--line); padding:22px; background:white; }
+.app .studio-data .data-stat strong { font:400 clamp(29px,2.5vw,38px)/1.15 var(--display); letter-spacing:-.025em; color:var(--ink); }
+.app .studio-data .data-stat :is(svg,small) { color:var(--rust); }
+.app .studio-data .analytics-row { gap:12px; padding-block:16px; }
+.app .studio-data .analytics-row strong { font-size:15px; color:var(--rust); }
+.studio-data .status-pie-content { flex-wrap:wrap; justify-content:center; }
+.studio-data .status-pie::after { background:white; }
+.studio-data .status-pie span { font:400 28px/1 var(--display); }
+.studio-data .status-pie-legend { flex:1 1 150px; }
+.studio-data .status-pie-legend :is(div,b) { font-size:13px; }
+.studio-data .staff-report-row { flex-wrap:wrap; }
+.studio-data .staff-report-row > div { flex-basis:135px; }
+.halo-studio-bar i { display:block; height:100%; border-radius:inherit; background:var(--rust); }
+.app .studio-data .analytics-report-grid { grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); }
+.app .studio-data > :is(.customer-table,.catalog) { padding:22px; max-height:none; }
+@media (max-width:1150px) {
+  .halo-studio-product .product-editor-fields { grid-template-columns:minmax(0,1fr); }
+  .app .halo-studio-setup, .halo-studio-team-layout { grid-template-columns:minmax(0,1fr); }
+  .salon-setup > .setup-grid.halo-studio-setup > aside { position:static; grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); }
+}
+@media (max-width:760px) {
+  .halo-studio-product { grid-template-columns:48px minmax(0,1fr) auto; }
+  .halo-studio-product .product-editor-fields { grid-column:1/-1; grid-row:2; }
+  .halo-studio-product .product-upload { grid-column:2; }
+  .halo-studio-product .icon-button { grid-column:3; grid-row:1; }
+  .halo-studio-service summary { gap:8px; font-size:14px; grid-template-columns:minmax(0,1fr) auto 12px; }
+  .halo-studio-service summary .halo-studio-pill { grid-row:2; justify-self:start; }
+  .halo-studio-service summary::after { grid-column:3; grid-row:1; }
+  .halo-studio-edit { flex-direction:column; }
+  .halo-studio-edit .price-editor-main { width:100%; }
+  .app .halo-studio-setup .form-panel { padding:15px; }
+  .app .halo-studio-setup :is(.form-two,.add-row) { display:grid; grid-template-columns:minmax(0,1fr); }
+  .halo-studio-save { position:static; }
+  .halo-studio-save button { width:100%; }
+  .app .studio-data .panel-head { flex-wrap:wrap; }
+}

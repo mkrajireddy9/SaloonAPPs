@@ -73,8 +73,14 @@ export function ProductsScreen({
       );
     }
   };
-  const visible =
+  const [query, setQuery] = useState("");
+  const [visibility, setVisibility] = useState("all");
+  const catalog =
     role === "admin" ? draft : products.filter((item) => item.active !== false);
+  const visible = catalog.filter(item =>
+    (role !== "admin" || visibility === "all" || (visibility === "public") === (item.active !== false)) &&
+    [item.name, item.description].some(text => (text || "").toLowerCase().includes(query.trim().toLowerCase()))
+  );
   return (
     <section className="page products-page">
       <ShellTitle
@@ -105,6 +111,28 @@ export function ProductsScreen({
           ) : null
         }
       />
+      <div className="panel halo-studio-tools">
+        <input type="search" aria-label="Search products" placeholder="Search products or brands"
+          value={query} onChange={event => setQuery(event.target.value)} />
+        {role === "admin" && (
+          <select aria-label="Product visibility" value={visibility} onChange={event => setVisibility(event.target.value)}>
+            <option value="all">All products</option>
+            <option value="public">Guest menu</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        )}
+        <span className="halo-studio-pill">{visible.length} of {catalog.length}</span>
+        {role === "admin" && (
+          <button
+            className="soft"
+            onClick={() => { setQuery(""); setVisibility("all"); setDraft((items) => [...items, newProduct()]); }}
+          >
+            <Plus size={15} />
+            Add product
+          </button>
+        )}
+      </div>
+      {!!catalog.length && !visible.length && <p className="panel halo-studio-empty">No products match these filters.</p>}
       {role === "admin" ? (
         <section className="panel product-editor">
           <div className="section-label">
@@ -117,9 +145,20 @@ export function ProductsScreen({
             </div>
           </div>
           {visible.map((item) => (
-            <div className="product-editor-row" key={item.id}>
+            <div className="halo-studio-product" key={item.id}>
+              <div className="halo-studio-thumb">
+                {item.imageUrl && (
+                  <img
+                    className="product-thumb"
+                    src={authenticatedImageUrl(item.imageUrl)}
+                    alt={`${item.name} product`}
+                  />
+                )}
+                {!item.imageUrl && <Package size={22} />}
+              </div>
               <div className="product-editor-fields">
                 <input
+                  aria-label="Brand or product name"
                   value={item.name}
                   placeholder="Brand or product name"
                   onChange={(event) =>
@@ -127,6 +166,7 @@ export function ProductsScreen({
                   }
                 />
                 <input
+                  aria-label="Short description"
                   value={item.description || ""}
                   placeholder="Short description"
                   onChange={(event) =>
@@ -143,13 +183,6 @@ export function ProductsScreen({
                   />
                   Show to guests
                 </label>
-                {item.imageUrl && (
-                  <img
-                    className="product-thumb"
-                    src={authenticatedImageUrl(item.imageUrl)}
-                    alt={`${item.name} product`}
-                  />
-                )}
               </div>
               <label className="soft product-upload">
                 <ImagePlus size={15} />
@@ -175,13 +208,6 @@ export function ProductsScreen({
               </button>
             </div>
           ))}
-          <button
-            className="soft"
-            onClick={() => setDraft((items) => [...items, newProduct()])}
-          >
-            <Plus size={15} />
-            Add product
-          </button>
           {!draft.length && (
             <p className="empty-appointments">
               No products yet. Add the brands your salon uses.
@@ -189,7 +215,7 @@ export function ProductsScreen({
           )}
         </section>
       ) : (
-        <section className="product-grid">
+        <section className="halo-studio-cards">
           {visible.map((item) => (
             <article className="panel product-card" key={item.id}>
               {item.imageUrl ? (
@@ -211,7 +237,7 @@ export function ProductsScreen({
               </div>
             </article>
           ))}
-          {!visible.length && (
+          {!catalog.length && (
             <section className="panel empty-appointments">
               <Package size={20} />
               <p>The salon has not published its product list yet.</p>

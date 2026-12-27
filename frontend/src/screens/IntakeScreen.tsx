@@ -53,12 +53,12 @@ export function IntakeScreen({
     <section className="page intake">
       <ShellTitle
         eyebrow="Step 1 of 3"
-        title="New consultation"
-        copy="Start with what you hear. Halo uses this context to make the scan feel more like a second opinion than a verdict."
+        title="Consultation"
+        copy="Record the guest’s styling goals and preferences before taking photos."
         back="Back to today"
         onBack={onBack}
       />
-      <div className="intake-grid">
+      <div className="halo-consultation-grid">
         <section className="panel form-panel">
           <div className="section-label">
             <span className="round-icon peach">
@@ -66,12 +66,13 @@ export function IntakeScreen({
             </span>
             <div>
               <b>Guest details</b>
-              <small>The basics, not a biography.</small>
+              <small>Enter the guest’s details and choose a stylist.</small>
             </div>
           </div>
           <div className={`field full${nameError ? " has-error" : ""}`}>
-            <label>Guest name</label>
+            <label htmlFor="halo-consultation-name">Guest name</label>
             <input
+              id="halo-consultation-name"
               placeholder="e.g. Ananya Rao"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -84,10 +85,11 @@ export function IntakeScreen({
           </div>
           <div className="form-two">
             <div className={`field${phoneError ? " has-error" : ""}`}>
-              <label>
+              <label htmlFor="halo-consultation-phone">
                 Phone number <span className="field-optional">optional</span>
               </label>
               <input
+                id="halo-consultation-phone"
                 placeholder="+91 98450 12345"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -112,19 +114,19 @@ export function IntakeScreen({
               />
             </div>
           </div>
-          <hr />
+        </section>
+        <section className="panel form-panel">
           <div className="section-label">
             <span className="round-icon butter">
               <Sparkles size={16} />
             </span>
             <div>
-              <b>The styling conversation</b>
+              <b>Hair goals</b>
               <small>
-                Choose what is closest; your notes can add the nuance.
+                Choose the closest match.
               </small>
             </div>
           </div>
-          <label className="sub-label">What would feel like a win?</label>
           <div className="choice-grid">
             {[
               "A cut that feels like me",
@@ -134,6 +136,7 @@ export function IntakeScreen({
             ].map((x) => (
               <button
                 type="button"
+                aria-pressed={goal === x}
                 className={goal === x ? "choice selected" : "choice"}
                 onClick={() => setGoal(x)}
                 key={x}
@@ -142,6 +145,9 @@ export function IntakeScreen({
               </button>
             ))}
           </div>
+        </section>
+        <section className="panel form-panel">
+          <h2 className="halo-consultation-title">Hair preferences</h2>
           <div className="option-cols">
             <div>
               <label className="sub-label">Preferred length</label>
@@ -149,7 +155,8 @@ export function IntakeScreen({
                 {["Chin length", "Shoulder length", "Long"].map((x) => (
                   <button
                     type="button"
-                    className={length === x ? "chip selected" : "chip"}
+                    aria-pressed={length === x}
+                className={length === x ? "chip selected" : "chip"}
                     onClick={() => setLength(x)}
                     key={x}
                   >
@@ -164,7 +171,8 @@ export function IntakeScreen({
                 {["Straight", "Wavy", "Curly", "Coily"].map((x) => (
                   <button
                     type="button"
-                    className={texture === x ? "chip selected" : "chip"}
+                    aria-pressed={texture === x}
+                className={texture === x ? "chip selected" : "chip"}
                     onClick={() => setTexture(x)}
                     key={x}
                   >
@@ -175,12 +183,8 @@ export function IntakeScreen({
             </div>
           </div>
         </section>
-        <aside>
-          <section className="panel promise">
-            <label>
-              <Check size={15} /> A CLEAR PROMISE
-            </label>
-            <h2>Visual estimate, not a diagnosis.</h2>
+          <section className="panel halo-consultation-advice">
+            <h2 className="halo-consultation-title"><Check size={16} /> Scan guidance</h2>
             <p>
               The scan helps you talk about shape, texture and visible
               condition. It does not assess health, prescribe treatments, or
@@ -193,7 +197,7 @@ export function IntakeScreen({
             </div>
           </section>
           <section className="panel checklist">
-            <label>BEFORE WE SCAN</label>
+            <h2 className="halo-consultation-title">Reference photo checklist</h2>
             {[
               "Hair is dry and free of heavy styling product",
               "Guest is comfortable with their likeness being captured",
@@ -205,10 +209,16 @@ export function IntakeScreen({
               </p>
             ))}
           </section>
+          <section className="panel halo-consultation-review">
+            <h2 className="halo-consultation-title">Consultation summary</h2>
+            <strong>{name.trim() || "Guest name required"}</strong>
+            <p>{goal}</p>
+            <p>{length} · {texture}</p>
+            <p>Stylist · {stylist}</p>
           <button className="primary wide" disabled={!valid} onClick={start}>
             Continue to guided scan <ArrowRight size={17} />
           </button>
-        </aside>
+          </section>
       </div>
     </section>
   );

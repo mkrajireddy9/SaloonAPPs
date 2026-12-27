@@ -120,7 +120,7 @@ export function PassportScreen({
       <ShellTitle
         eyebrow="Client history"
         title="Hair Passport"
-        copy="A living record of what makes a guest feel most like themselves. Bring it into every future conversation."
+        copy="Review previous visits, saved styles and hair preferences."
         back="Back to today"
         onBack={onBack}
         action={
@@ -131,8 +131,7 @@ export function PassportScreen({
         }
       />
       {message && <p className="save-error passport-message">{message}</p>}
-      <div className="passport-grid">
-        <div>
+      <div className="halo-consultation-grid">
           <section className="panel guest-card">
             <div className="guest-hero">
               <span className="avatar large yellow">
@@ -267,25 +266,9 @@ export function PassportScreen({
               )}
             </div>
           </section>
-          <section className="panel memory">
-            <label>NOTES THAT STAY</label>
-            <h2>Stylist memory</h2>
-            <FileText size={19} />
-            <textarea
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-            <button
-              className="soft wide"
-              disabled={saving}
-              onClick={() => void save({ notes }, "Note saved.")}
-            >
-              <Check size={15} />
-              Save note
-            </button>
-          </section>
+
           <section className="panel before-after">
-            <label>THE JOURNEY</label>
+            <label>PHOTO RECORD</label>
             <h2>Before & after</h2>
             <p className="image-hint">
               Click either image to view it full size.
@@ -307,12 +290,10 @@ export function PassportScreen({
               Add final look
             </button>
           </section>
-        </div>
-        <div>
           <section className="panel favourites">
             <div className="panel-head">
               <div>
-                <label>A POINT OF VIEW</label>
+                <label>STYLE LIBRARY</label>
                 <h2>Favourite styles</h2>
               </div>
               <button className="soft" onClick={onNew}>
@@ -333,7 +314,8 @@ export function PassportScreen({
                     </div>
                     <button
                       className="style-favorite"
-                      title="Toggle favorite"
+                      aria-label={`Favourite ${style.name}`}
+                      aria-pressed={favorites.includes(style.name)}
                       onClick={() => toggleFavorite(style.name)}
                     >
                       <Heart
@@ -357,15 +339,15 @@ export function PassportScreen({
           <section className="panel history">
             <div className="panel-head">
               <div>
-                <label>THE RECORD</label>
-                <h2>Complete appointment history</h2>
+                <label>VISIT TIMELINE</label>
+                <h2>Treatment history</h2>
               </div>
               <span className="history-count">
                 {passport.history.length} visits
               </span>
             </div>
             {passport.history.length ? (
-              passport.history.map((item) => (
+              <div className="halo-consultation-timeline">{passport.history.map((item) => (
                 <div
                   className="history-row"
                   key={`${item.date}-${item.service}-${item.appointmentId || ""}`}
@@ -377,14 +359,30 @@ export function PassportScreen({
                   </div>
                   <Check size={15} />
                 </div>
-              ))
+              ))}</div>
             ) : (
               <p className="empty-appointments">
                 No appointments recorded yet.
               </p>
             )}
           </section>
-        </div>
+          <section className="panel memory">
+            <label>NOTES AND PREFERENCES</label>
+            <h2>Stylist notes</h2>
+            <FileText size={19} />
+            <textarea aria-label="Stylist notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+            />
+            <button
+              className="soft wide"
+              disabled={saving}
+              onClick={() => void save({ notes }, "Note saved.")}
+            >
+              <Check size={15} />
+              Save note
+            </button>
+          </section>
       </div>
       {expandedImage && (
         <div

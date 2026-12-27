@@ -1,0 +1,62 @@
+.halo-operations-box[hidden], .halo-operations-stats[hidden] { display:none !important }
+.halo-operations-tabs, .halo-operations-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0 }
+.halo-operations-tabs { border-bottom:1px solid var(--line); padding-bottom:10px }
+.halo-operations-tabs button { background:transparent; color:var(--muted); border:0; border-radius:10px; padding:12px 16px; font-weight:600 }
+.halo-operations-tabs button[aria-pressed=true], .halo-operations-tag, .halo-operations-note { background:var(--sage); color:var(--rust) }
+.halo-operations-tools { justify-content:space-between; align-items:end; gap:14px }
+.halo-operations-tools label, .halo-operations-form label { display:grid; gap:7px; min-width:0; color:var(--muted); font-size:13px }
+.halo-operations-tools label { flex:1 1 160px }
+.halo-operations-tools label:first-child { flex-grow:3 }
+.halo-operations-tools input, .halo-operations-tools select, .halo-operations-form :is(input,select) { min-width:0; max-width:100% }
+.halo-operations-grid, .halo-operations-box, .halo-operations-stats, .halo-operations-form, .halo-operations-charts, .halo-operations-provider, .halo-operations-request {
+  display:grid; gap:16px; min-width:0; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere;
+}
+.halo-operations-grid, .halo-operations-form { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start }
+.halo-operations-stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)) }
+.halo-operations-stats article, .halo-operations-provider, .halo-operations-box.panel, .halo-operations-request, .halo-operations-form, .halo-operations-note { padding:20px; border-radius:16px }
+.halo-operations-provider, .halo-operations-request, .halo-operations-form { background:white; border:1px solid var(--line); text-align:left }
+.halo-operations-provider[aria-pressed=true] { border-color:var(--rust); background:var(--sage) }
+.halo-operations-stats span, .halo-operations-provider b { display:flex; gap:9px; align-items:center; padding-bottom:13px; border-bottom:1px solid var(--line); font-size:14px; color:var(--ink) }
+.halo-operations-stats svg, .halo-operations-provider strong { color:var(--rust) }
+.halo-operations-stats strong { display:block; margin-top:12px; font-size:clamp(20px,2vw,30px); font-variant-numeric:tabular-nums }
+.halo-operations-provider span, .halo-operations-request p, .halo-operations-box small { color:var(--muted); font-size:13px }
+.halo-operations-box small { display:block; margin-top:5px }
+.halo-operations-box :is(h2,h3), .halo-operations-form h3 { font-size:17px; margin:0; color:var(--ink) }
+.halo-operations-form { align-items:end }
+.halo-operations-form h3 { grid-column:1/-1 }
+.halo-operations-setting { display:flex; gap:12px; justify-content:space-between; align-items:center; border-top:1px solid var(--line); padding-top:14px; font-size:14px }
+.halo-operations-setting input[type=number] { width:96px; flex:none }
+.halo-operations-setting input[type=checkbox], .halo-operations-form input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:var(--rust) }
+.halo-operations-scroll { min-width:0; max-width:100%; overflow:auto; border-radius:12px; border:1px solid var(--line) }
+.halo-operations-scroll table { width:100%; min-width:610px; border-collapse:collapse; font-size:14px; color:var(--ink); text-align:left; font-variant-numeric:tabular-nums }
+.halo-operations-scroll :is(th,td) { padding:14px; text-align:left; max-width:280px }
+.halo-operations-scroll th { background:var(--sage); font-size:12px }
+.halo-operations-scroll td { border-top:1px solid var(--line) }
+.halo-operations-scroll button { white-space:nowrap }
+.halo-operations-tag { display:inline-block; padding:5px 10px; border-radius:20px; font-weight:600; font-size:12px }
+.halo-operations-tag[data-failed=true] { background:#fff1ef; color:#a12b30 }
+.page:not(.platform-overview-page) .halo-operations-stats strong {
+  font:400 clamp(28px,2.4vw,36px)/1.15 var(--display);
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.page:not(.platform-overview-page) :is(.halo-operations-box,.halo-operations-form) :is(h2,h3),
+.page:not(.platform-overview-page) .halo-operations-provider b {
+  font:400 23px/1.2 var(--display);
+  letter-spacing:-.02em;
+}
+.page:not(.platform-overview-page) .halo-operations-provider strong { font-size:18px; }
+.page:not(.platform-overview-page) button.halo-operations-provider:hover { border-color:var(--rust); }
+.page:not(.platform-overview-page) .halo-operations-setting { line-height:1.5; }
+.page:not(.platform-overview-page) .halo-operations-tag[data-failed=true] { background:var(--rust); color:white; }
+.halo-operations-charts > * { min-width:0; overflow:auto }
+#halo-operations-record, #halo-operations-term { scroll-margin-top:100px }
+@media (min-width:1000px) {
+  .halo-operations-charts { grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
+  .halo-operations-charts .revenue-chart-card { grid-column:1/-1 }
+}
+@media (max-width:600px) {
+  .halo-operations-tabs button { flex:auto; padding:10px; font-size:13px }
+  .halo-operations-box.panel, .halo-operations-request, .halo-operations-form, .halo-operations-stats article { padding:13px }
+  .halo-operations-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+}

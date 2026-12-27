@@ -1,6 +1,6 @@
+import { ShellTitle } from "../components/ShellTitle";
 import { useEffect, useState } from "react";
 import {
-  ArrowLeft,
   Camera,
   Check,
   Image as ImageIcon,
@@ -185,22 +185,20 @@ export function HairstyleAiScreen({
   };
 
   return (
-    <section className="page ai-hairstyle-page">
-      <div className="ai-hairstyle-heading">
-        <button className="back-link" onClick={onBack}>
-          <ArrowLeft size={16} /> Back
-        </button>
-        <span className="ai-eyebrow">
-          <Sparkles size={14} /> HALO AI STUDIO
-        </span>
-        <h1>Find your next look.</h1>
-        <p>
-          Explore five salon-ready hairstyle ideas from one private photo, then
-          see one selected look on you.
-        </p>
-      </div>
-      <div className="ai-hairstyle-grid">
-        <section className="panel ai-photo-panel">
+    <section className="page halo-directory">
+      <ShellTitle eyebrow="Halo AI Studio" title="AI Hairstyle"
+        copy="Explore five ideas and preview your favourite on your photo."
+        back="Back" onBack={onBack}/>
+      <ol className="halo-directory-steps">
+        {["Photo", "Analysis", "Style ideas", "Preview", "Save or share"].map((name, index) =>
+          <li key={name} aria-current={index === (result ? 4 : session ? selected ? 3 : 2 : file ? 1 : 0) ? "step" : undefined}>
+            {index + 1}. {name}
+          </li>
+        )}
+      </ol>
+      <div className="halo-directory-studio">
+        <section className="panel halo-directory-stack">
+          <h3>{result ? "Your preview" : "Your photo"}</h3>
           {result || preview ? (
             <img
               src={result || preview}
@@ -226,6 +224,12 @@ export function HairstyleAiScreen({
               />
             </label>
           )}
+          {error && <p role="alert" className="ai-error">{error}</p>}
+        </section>
+        <section className="panel halo-directory-stack">
+          {!session && <h3><Sparkles size={16}/> Hair and face analysis</h3>}
+          {!file && <><p>Choose a front-facing photo in even light. Keep your hair and face in frame.</p>
+            <p className="halo-directory-note">You’ll review how your photo is used before analysis begins. You can delete the session and photos after your preview.</p></>}
           {file && !session && (
             <div className="ai-consent">
               <strong>Before we begin</strong>
@@ -268,25 +272,12 @@ export function HairstyleAiScreen({
               <small>This may take a moment.</small>
             </div>
           )}
-          {error && <p className="ai-error">{error}</p>}
-        </section>
-        <section className="ai-recommendations">
-          {!session && !busy && (
-            <div className="ai-intro">
-              <span className="ai-number">01</span>
-              <h2>Upload a clear photo</h2>
-              <p>
-                We’ll look at visible face and hair characteristics only. Your
-                preferences are always part of the conversation.
-              </p>
-            </div>
-          )}
           {session && !result && (
             <>
               <div className="ai-section-heading">
-                <span className="ai-number">02</span>
+
                 <div>
-                  <h2>Choose your direction</h2>
+                  <h2>Choose a hairstyle</h2>
                   <p>Five distinct options, ready for a salon conversation.</p>
                 </div>
               </div>
@@ -294,6 +285,7 @@ export function HairstyleAiScreen({
                 {session.recommendations.map((item) => (
                   <button
                     key={item.id}
+                    aria-pressed={selected?.id === item.id}
                     className={
                       selected?.id === item.id
                         ? "ai-recommendation selected"
@@ -323,10 +315,10 @@ export function HairstyleAiScreen({
             </>
           )}
           {result && (
-            <div className="ai-result">
-              <span className="ai-number">03</span>
+            <div className="halo-directory-stack">
+              <h3>Save or share</h3>
               <h2>{selected?.name}</h2>
-              <p>Preview generated from your uploaded photo.</p>
+              <p>{selected?.description}</p>
               <button
                 className="primary"
                 onClick={() => onFindSalon(selected?.name)}

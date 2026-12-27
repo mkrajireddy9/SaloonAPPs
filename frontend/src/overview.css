@@ -1,0 +1,88 @@
+.platform-overview-page.page {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  container-type: inline-size;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.platform-overview-page {
+  & .panel { min-width: 0; margin: 0; }
+  & .platform-overview-filters {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px 24px;
+  }
+  & .platform-filter-controls { margin: 0; grid-row: span 2; justify-content: end; }
+  & .platform-filter-heading { align-self: end; }
+  & .platform-filter-heading small { display: none; }
+  & .platform-filter-result { margin: 0; align-self: start; font-size: 12px; }
+  & .platform-filter-controls label { min-width: 0; color: var(--muted); }
+  & .platform-filter-controls :is(input, select, .platform-filter-search) {
+    background: white;
+    min-width: 0;
+    border-color: var(--line);
+    max-width: 100%;
+  }
+  & .platform-filter-search { flex: 1 1 150px; }
+  & .platform-filter-search:focus-within, & select:focus { outline: 2px solid var(--rust); }
+  & .halo-operations-tabs { padding: 0; gap: 24px; }
+  & .halo-operations-tabs button {
+    padding: 10px 0;
+    background: transparent;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+  }
+  & .halo-operations-tabs button[aria-pressed=true] { border-color: var(--rust); color: var(--rust); }
+  & .halo-operations-charts { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+  & .revenue-chart-card { grid-column: 1/-1; }
+  & .chart-heading b { font: 400 25px/1.2 var(--display); letter-spacing: -.025em; }
+  & .chart-heading small, & .bar-label { font-size: 13px; }
+  & .health-chart { flex-direction: column; justify-content: center; }
+  & .health-legend { width: 100%; }
+  & .health-legend span { font-size: 14px; }
+  & .legend-dot.inactive { background: var(--sage); border-color: var(--line); }
+  & .bar-track { height: 10px; background: var(--cream); }
+  & .bar-track i { background: color-mix(in srgb,var(--rust) 28%,var(--sage)); }
+  & .bar-track em { display: block; height: 100%; border-radius: inherit; background: var(--rust); }
+  & .bar-label b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  & .revenue-bars { overflow-x: auto; border: 0; justify-content: start; }
+  & .revenue-bar-item { min-width: 106px; flex: 1 0 106px; }
+  & .revenue-bar-value { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  & .revenue-bar-track { background: var(--sage); width: 54px; border-radius: 30px 30px 4px 4px; }
+  & .revenue-bar-track i { min-height: 0; border-radius: inherit; }
+  & .revenue-bar-value { color: var(--ink); font-weight: 700; }
+  & tbody tr:hover { background: var(--cream); }
+}
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.35fr);
+  gap: 14px;
+}
+.overview-metrics article {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.overview-metrics span { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.overview-metrics svg { color: var(--rust); flex: none; }
+.overview-metrics strong { font: 400 clamp(30px,3.7cqw,52px)/1.1 var(--display); letter-spacing: -.04em; }
+.overview-metrics small { font-size: 12px; color: var(--muted); }
+.overview-metrics article.panel:last-child { background: var(--rust); border-color: var(--rust); color: white; }
+.overview-metrics article:last-child :is(svg,span,strong,small) { color: white; }
+.overview-gauge { position: relative; width: min(100%,240px); text-align: center; }
+.overview-gauge svg { display: block; width: 100%; fill: none; stroke: var(--sage); stroke-width: 19; }
+.overview-gauge path + path { stroke: var(--rust); }
+.overview-gauge b { position: absolute; inset: auto 0 0; font: 400 clamp(32px,5cqw,48px)/1 var(--display); }
+@container (max-width: 800px) {
+  .overview-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .platform-overview-page .halo-operations-charts,
+  .platform-overview-page .platform-overview-filters { grid-template-columns: minmax(0,1fr); }
+  .platform-overview-page .platform-filter-controls { flex-direction: row; justify-content: start; align-items: end; }
+  .platform-overview-page .platform-filter-controls label { flex: 1 1 160px; }
+  .platform-overview-page .platform-filter-controls select { width: 100%; }
+  .overview-metrics article.panel { padding: 14px; }
+}

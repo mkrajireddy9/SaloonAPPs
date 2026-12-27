@@ -1,5 +1,5 @@
 import {request} from "../api";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, ShieldCheck, Store } from "lucide-react";
 import { target } from "../target";
 import { signIn } from "../../../halo-app";
@@ -97,8 +97,7 @@ export function LoginScreen({
   useEffect(() => {
     if (error) showToast(error, error.startsWith("Enter the six-digit")?"success":"error");
   }, [error]);
-  const cssVars = { "--dark": page.color, "--rust": page.color } as CSSProperties;
-  const logo = <span className="brand-mark"><Icon aria-hidden size={24} /></span>;
+  const logo = <span className="auth-mark"><Icon aria-hidden size={24} /></span>;
   const googleConfigured = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
   const missing = {
     name: registering && !name.trim(),
@@ -121,36 +120,22 @@ export function LoginScreen({
     }
   };
   return (
-    <main className={`login-page login-${target.id}`} style={cssVars}>
-      <section className="login-art">
-        <div className="login-brand">
-          {logo}
-          <div>
-            <strong>{target.name}</strong>
-
-          </div>
+    <main className={`auth-page auth-${target.id}`}>
+      <section className="auth-card">
+        <div className="auth-photo" aria-hidden="true">
+          <span>{page.headline}</span>
         </div>
-        <div className="login-message">
-          <span className="halo-monogram" aria-hidden="true">H</span>
-          <h1>{page.headline}</h1>
-          <p>{role === "user" ? "Choose a stylist, compare services and keep track of your next appointment."
-            : role === "admin" ? "Plan appointments, manage services and keep track of payments."
-            : "Review access requests and manage salon accounts across Halo."}</p>
-        </div>
-      </section>
-      <section className="login-panel">
-        <form className="login-form" noValidate onSubmit={event => { event.preventDefault(); void submitForm(); }}>
-          <div className="mobile-login-brand">
+        <form className="auth-form" noValidate onSubmit={event => { event.preventDefault(); void submitForm(); }}>
+          <div className="auth-identity">
             {logo}
             <b>{target.name}</b>
           </div>
-          <label className="eyebrow">{page.label}</label>
-          <h2>
+          <h1>
             {registering
-              ? `Register with ${target.name}`
+              ? role === "admin" ? "Request access" : "Create an account"
               : role === "user" ? "Sign in" : page.title}
-          </h2>
-          <p className="login-copy">
+          </h1>
+          <p className="auth-copy">
             {registering
               ? role === "admin"
                 ? "Admin registrations require approval."
@@ -160,15 +145,15 @@ export function LoginScreen({
           </p>
           {!registering && role === "admin" && (
             <>
-              <label className="login-label" htmlFor="salon-code">Salon code</label>
+              <label className="auth-label" htmlFor="salon-code">Salon code</label>
               <input id="salon-code" value={tenantCode} onChange={event => setTenantCode(event.target.value)}
                 placeholder="Enter your salon code" autoCapitalize="none" />
             </>
           )}
           {registering && (
             <>
-              <label className="login-label">Full name</label>
-              <input
+              <label className="auth-label" htmlFor="full-name">Full name</label>
+              <input id="full-name"
                 className={submitted && missing.name ? "has-error" : ""}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -179,16 +164,16 @@ export function LoginScreen({
           )}
           {registering && role === "admin" && (
             <>
-              <label className="login-label">Salon name</label>
-              <input
+              <label className="auth-label" htmlFor="salon-name">Salon name</label>
+              <input id="salon-name"
                 className={submitted && missing.salonName ? "has-error" : ""}
                 value={salonName}
                 onChange={(event) => setSalonName(event.target.value)}
                 placeholder="Enter your salon name"
                 type="text"
               />
-              <label className="login-label">Salon location</label>
-              <input
+              <label className="auth-label" htmlFor="salon-location">Salon location</label>
+              <input id="salon-location"
                 className={submitted && missing.salonLocation ? "has-error" : ""}
                 value={salonLocation}
                 onChange={(event) => setSalonLocation(event.target.value)}
@@ -197,7 +182,7 @@ export function LoginScreen({
               />
             </>
           )}
-          <label className="login-label" htmlFor="email">Email address</label>
+          <label className="auth-label" htmlFor="email">Email address</label>
           <input
             className={submitted && missing.email ? "has-error" : ""}
             id="email" value={email}
@@ -205,9 +190,14 @@ export function LoginScreen({
             placeholder="Enter your email"
             type="email"
           />
-          {!registering && role!=="user" && (loginCode||error?.includes("code")) && <label className="login-label">Email sign-in code<input autoComplete="one-time-code" inputMode="numeric" placeholder="Leave blank to resend" value={loginCode} maxLength={6} onChange={e=>setLoginCode(e.target.value)}/></label>}
-          {coded?<>{sent&&<label className="login-label">Email code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><button type="button" disabled={busy} onClick={()=>void send()}>Resend</button></label>}<p role="status">{notice}</p></>:<>
-          <label className="login-label" htmlFor="password">Password</label>
+          {!registering && role!=="user" && (loginCode||error?.includes("code")) && <label className="auth-label">Email sign-in code<input autoComplete="one-time-code" inputMode="numeric" placeholder="Leave blank to resend" value={loginCode} maxLength={6} onChange={e=>setLoginCode(e.target.value)}/></label>}
+          {coded?<>{sent&&<label className="auth-label">Email code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/><button type="button" disabled={busy} onClick={()=>void send()}>Resend</button></label>}<p className="auth-status" role="status">{notice}</p></>:<>
+          <div className="auth-password">
+            <label className="auth-label" htmlFor="password">Password</label>
+            {role === "user" && <button type="button" className="auth-link" aria-controls="password" onClick={() => setShowPassword(value => !value)}>
+              {showPassword ? "Hide password" : "Show password"}
+            </button>}
+          </div>
           <input
             className={submitted && missing.password ? "has-error" : ""}
             id="password" value={password}
@@ -216,11 +206,8 @@ export function LoginScreen({
             type={showPassword ? "text" : "password"}
             autoComplete={registering ? "new-password" : "current-password"}
           />
-          {role === "user" && <button type="button" className="text-button" aria-controls="password" onClick={() => setShowPassword(value => !value)}>
-            {showPassword ? "Hide password" : "Show password"}
-          </button>}
           {!registering && (
-            <div className="login-row">
+            <div className="auth-forgot">
               <button
                 type="button"
                 onClick={() => {
@@ -234,7 +221,7 @@ export function LoginScreen({
           )}
           </>}
           <button
-            className="primary wide login-submit"
+            className="primary wide auth-submit"
             type="submit" disabled={busy} aria-busy={busy}
           >
             {registering
@@ -244,13 +231,13 @@ export function LoginScreen({
               : coded?sent?"Verify code":"Send code":page.action}{" "}
             <ArrowRight size={17} />
           </button>
-          {error && <p className="login-error">{error}</p>}
-          <div className="login-secondary">
+          {error && <p role="alert" className="auth-error">{error}</p>}
+          <div className="auth-links">
           {role==="admin"&&!registering&&<a href="/pricing">Explore plans or request a demo</a>}
           {role==="admin"&&!registering&&<a href="/team">Staff sign in</a>}
           {(role === "admin" || error?.toLowerCase().includes("verify your email")) && email.trim() && (
             <button
-              className="text-button verification-resend"
+              className="auth-link verification-resend"
               type="button"
               onClick={() => void onResendVerification(email.trim())}
             >
@@ -258,7 +245,7 @@ export function LoginScreen({
             </button>
           )}
           {role !== "platform_admin" && <button
-            className="text-button"
+            className="auth-link"
             type="button"
             onClick={() => {
               setRegistering((value) => !value);
@@ -273,7 +260,7 @@ export function LoginScreen({
             {registering ? "Back to sign in" : role === "admin" ? "Request salon access" : "New to Halo? Create an account"}
           </button>}
           {role === "user" && !registering && (options.emailOtp || (options.google && googleConfigured)) && (
-            <button type="button" className="text-button" aria-expanded={showAlternatives} onClick={() => setShowAlternatives(value => !value)}>
+            <button type="button" className="auth-link" aria-expanded={showAlternatives} onClick={() => setShowAlternatives(value => !value)}>
               {showAlternatives ? "Hide sign-in options" : "Other sign-in options"}
             </button>
           )}
@@ -281,7 +268,7 @@ export function LoginScreen({
           {showAlternatives && !registering && role === "user" && options.google && googleConfigured && (
             <div className="google-login" aria-label="Continue with Google" />
           )}
-          {role !== "platform_admin" && <a className="text-button" href="/delete-account">
+          {role !== "platform_admin" && <a className="auth-link" href="/delete-account">
             {role === "admin" ? "Transfer salon or delete account" : "Delete account"}
           </a>}
           </div>

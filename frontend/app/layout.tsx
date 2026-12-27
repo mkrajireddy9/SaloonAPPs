@@ -2,12 +2,18 @@ import { target } from "../src/target";
 import type { Metadata } from "next";
 import "../src/styles.css";
 import "../src/design.css";
-import { design, geometry } from "../../halo-app";
-const p=design[target.role];
+import "../src/workspace.css";
+import "../src/schedule.css";
+import "../src/booking.css";
+import "../src/directory.css";
+import "../src/operations.css";
+import "../src/studio.css";
+import "../src/consultation.css";
+import "../src/secondary.css";
+import "../src/overview.css";
+import "../src/auth.css";
+import { geometry } from "../../halo-app";
 const tokens={
- "--dark":p.primary,"--rust":p.accentDark,"--cream":p.background,"--ink":p.text,
- "--muted":p.textMuted,"--line":p.border,"--sage":p.accentSoft,"--halo-accent":p.accent,
- "--halo-subtle":p.surfaceSubtle,"--halo-on-dark":p.textMutedOnDark,"--halo-alt":p.primarySoft,
  "--halo-control":geometry.control+"px","--halo-card":geometry.card+"px",
  "--halo-gutter":geometry.gutter+"px","--halo-touch":geometry.touch+"px"
 } as React.CSSProperties;

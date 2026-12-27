@@ -1,0 +1,190 @@
+.halo-directory { color:var(--ink); overflow-wrap:anywhere }
+.halo-directory .panel, .halo-directory input, .halo-directory-stack > *, .halo-directory-scroll { min-width:0; max-width:100% }
+.halo-directory-grid, .halo-directory-studio {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:18px;
+  margin:20px 0;
+}
+.halo-directory-stack { display:flex; flex-direction:column; gap:14px; min-width:0 }
+.halo-directory-stack.panel { padding:20px }
+.halo-directory-stack h2, .halo-directory-dialog h2 { margin:0; font-size:21px }
+.halo-directory h3 { font-size:16px; margin:0 0 6px; padding-bottom:13px; border-bottom:1px solid var(--line) }
+.halo-directory h3 svg, .halo-directory p svg { color:var(--rust); vertical-align:middle }
+.halo-directory-stack p, .halo-directory-dialog p { margin:0; color:var(--muted); line-height:1.55; font-size:14px }
+.halo-directory-stack .form-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); gap:12px }
+.halo-directory-stack input[type=file] { display:block; width:100%; margin-top:10px }
+.halo-directory-stack input::file-selector-button { background:var(--sage); color:var(--rust); padding:9px; border:0; border-radius:8px }
+.halo-directory-bar, .halo-directory-line, .halo-directory-tags { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between }
+.halo-directory-bar.panel { padding:16px 20px }
+.halo-directory-bar .search-field { flex:1 1 250px; min-width:0 }
+.halo-directory-bar strong { color:var(--rust); font-size:14px }
+.halo-directory-cover {
+  position:relative; display:grid; place-items:center; height:165px;
+  background:linear-gradient(130deg,var(--sage),white,var(--sage));
+  color:var(--rust); border-radius:12px; overflow:hidden; font-size:58px; font-weight:700;
+}
+.halo-directory-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.halo-directory-tags { justify-content:flex-start; gap:6px }
+.halo-directory-tags span, .halo-directory-initial { border-radius:24px; padding:7px 11px; font-size:13px; background:var(--sage); color:var(--rust) }
+.halo-directory:has(> .discover-banner) { container-type:inline-size }
+.discover-banner {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:24px;
+  padding:clamp(32px,4vw,66px) clamp(22px,4vw,60px);
+  background:var(--sage);
+}
+.discover-banner::before {
+  content:"";
+  position:absolute;
+  inset:0 0 0 38%;
+  z-index:-1;
+  background:linear-gradient(90deg,var(--sage),transparent 55%),
+    url("../../marketing/public/stylist.webp") center 42% / cover;
+}
+.discover-banner h1 {
+  margin:0;
+  color:var(--ink);
+  font:400 clamp(42px,6cqi,80px)/1.06 var(--display);
+  letter-spacing:-.05em;
+}
+.discover-banner em { color:var(--rust) }
+.discover-banner p { margin:14px 0 28px; max-width:46%; color:var(--ink); font-size:15px; line-height:1.55 }
+.discover-search {
+  display:flex; align-items:center; gap:12px; padding:0 20px; width:min(56%,520px);
+  background:white; color:var(--rust); border:1px solid var(--line); border-radius:40px;
+  box-shadow:0 8px 25px #48212612; cursor:text;
+}
+.discover-search:focus-within { outline:2px solid var(--rust); outline-offset:2px }
+.discover-search input[type=search] {
+  min-width:0; flex:1; height:54px; padding:0; border:0; outline:none; box-shadow:none;
+  background:transparent; color:var(--ink); font:500 16px var(--font-sans);
+}
+.discover-search input::placeholder { color:var(--muted); opacity:1 }
+.discover-results { display:flex; align-items:flex-start; gap:24px; margin-top:34px }
+.discover-results > div { flex:1; min-width:0; container-type:inline-size }
+.discover-results h2, .discover-info h3, .discover-details h2, .discover-details .halo-directory-scroll h3 {
+  margin:0; padding:0; border:0; color:var(--ink);
+  font:400 30px/1.15 var(--display); letter-spacing:-.035em;
+}
+.discover-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:18px }
+.discover-results .discover-count { display:flex; gap:12px; align-items:center }
+.discover-toolbar .saved-filter, .discover-place .save-salon {
+  display:inline-flex; gap:8px; align-items:center; justify-content:center; border:1px solid var(--line);
+  background:white; color:var(--rust); height:42px; border-radius:24px; padding:0 16px; font-size:14px; font-weight:650;
+}
+.discover-place .save-salon { position:absolute; top:14px; right:14px; width:42px; padding:0; box-shadow:var(--card-shadow) }
+.discover-info h3 { padding-right:34px }
+.discover-toolbar .saved-filter[aria-pressed=true] { background:var(--rust); color:white }
+.halo-directory :is(.saved-filter,.save-salon)[aria-pressed=true] svg { fill:currentColor }
+.saved-note { color:var(--muted); margin:0 0 18px; font-size:14px }
+.discover-count span, .discover-selected {
+  font:700 12px/1.4 var(--font-sans); letter-spacing:0; color:var(--rust);
+  background:var(--sage); padding:5px 10px; border-radius:24px;
+}
+.discover-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:20px }
+.discover-place.panel {
+  position:relative; display:flex; flex-direction:column; overflow:hidden; padding:0; gap:0;
+  border:1px solid var(--line); background:white; border-radius:20px;
+}
+.discover-place .halo-directory-cover, .discover-details .halo-directory-cover {
+  height:clamp(176px,25cqi,252px); border-radius:0;
+  background:var(--cream) url("../../marketing/public/studio.webp") center / cover;
+}
+.discover-place .halo-directory-cover img[hidden], .discover-details img[hidden] { display:none }
+.discover-selected {
+  position:absolute; top:14px; left:14px; display:flex; align-items:center; gap:6px; background:white;
+}
+.discover-info { display:flex; flex:1; flex-direction:column; align-items:start; gap:8px; padding:24px; min-width:0 }
+.discover-info h3 { font-size:27px }
+.discover-info p, .discover-ai p { margin:0; font-size:14px; line-height:1.55; color:var(--muted) }
+.discover-info .halo-directory-tags { margin:6px 0 }
+.discover-info .halo-directory-tags span {
+  background:var(--cream); border:1px solid var(--line); color:var(--ink); padding:5px 10px; font-size:12px;
+}
+.discover-info button.primary { margin-top:auto; width:100%; justify-content:space-between }
+.discover-info p:last-of-type { padding-bottom:6px }
+@container (min-width:580px) {
+  .discover-place.panel:only-child { display:grid; grid-template-columns:42% minmax(0,1fr) }
+  .discover-place:only-child .halo-directory-cover { height:100%; min-height:300px }
+  .discover-place:only-child .discover-info { padding:clamp(24px,4cqi,46px); gap:12px; justify-content:center }
+  .discover-place:only-child h3 { font-size:clamp(32px,4cqi,46px) }
+  .discover-place:only-child button.primary { width:auto; gap:24px; margin-top:8px }
+}
+.discover-ai {
+  width:clamp(250px,23vw,328px); padding:24px; border-radius:20px;
+  margin-top:52.5px; background:var(--sage); overflow:hidden;
+}
+.discover-ai::before {
+  content:""; display:block; margin:-24px -24px 22px; height:135px;
+  background:url("../../marketing/public/detail.webp") center / cover;
+}
+.discover-ai > span, .discover-ai button { display:flex; gap:8px; align-items:center; color:var(--rust); font-weight:800 }
+.discover-ai > span { font-size:11px; letter-spacing:.12em }
+.discover-ai h2 { margin:14px 0 8px; font-style:italic }
+.discover-ai button { padding:12px 0 4px; margin-top:8px; font-size:14px }
+.discover-ai button:hover { text-decoration:underline }
+@container (max-width:890px) {
+  .discover-results { flex-direction:column }
+  .discover-results > div, .discover-ai { width:100%; margin-top:0 }
+  .discover-ai::before { float:right; width:36%; height:220px; margin:-24px -24px -24px 18px }
+}
+@container (max-width:660px) {
+  .discover-banner { padding:140px 18px 20px }
+  .discover-banner::before {
+    inset:0 0 auto; height:180px;
+    background:linear-gradient(transparent 40%,var(--sage)),url("../../marketing/public/stylist.webp") center 38% / cover;
+  }
+  .discover-banner h1 { font-size:clamp(34px,10cqi,50px) }
+  .discover-banner p { max-width:none; margin:8px 0 16px; font-size:14px }
+  .discover-search { width:100%; padding:0 14px; gap:8px }
+  .discover-search input[type=search] { height:48px }
+  .discover-results { margin-top:24px }
+  .discover-results .discover-count { font-size:26px }
+  .discover-info { padding:20px }
+  .discover-ai::before { float:none; width:auto; height:120px; margin:-24px -24px 20px }
+}
+.halo-directory-dialog.discover-details { background:white; padding:clamp(16px,3vw,30px); border-radius:24px }
+.discover-details .halo-directory-bar { flex-shrink:0 }
+.discover-details h2 { flex:1 1 200px }
+.discover-details .halo-directory-cover { height:clamp(145px,25dvh,240px); border-radius:14px }
+.discover-details .halo-directory-scroll h3 { font-size:24px; margin:26px 0 12px }
+.discover-details .halo-directory-note { background:var(--cream); border:1px solid var(--line) }
+.discover-details .halo-directory-line span { color:var(--muted); font-variant-numeric:tabular-nums }
+.discover-details .halo-directory-line strong { color:var(--rust) }
+.discover-details > button.primary { flex-shrink:0 }
+.halo-directory-dialog.discover-details::backdrop { background:#28212180; backdrop-filter:blur(4px) }
+.halo-directory-note { padding:14px; background:var(--sage); border-radius:12px; font-size:14px; margin-block:10px }
+.halo-directory-dialog {
+  width:min(640px,96vw); max-width:100%; max-height:94dvh;
+  border:1px solid var(--line); padding:22px; border-radius:20px; color:var(--ink);
+  box-shadow:0 20px 70px #23164433; margin:auto;
+}
+.halo-directory-dialog[open] { display:flex; flex-direction:column; gap:18px }
+.halo-directory-dialog::backdrop { background:#21193e66 }
+.halo-directory-dialog.halo-directory-drawer { width:min(510px,100vw); margin:0 0 0 auto; height:100dvh; max-height:100dvh; border-radius:0 }
+.halo-directory-scroll { overflow:auto; overscroll-behavior:contain; padding-right:6px }
+.halo-directory-scroll h3 { margin:22px 0 12px }
+.halo-directory-line { padding:12px 0; border-bottom:1px solid var(--line); font-size:14px }
+.halo-directory-table { overflow:auto; margin-top:20px; max-width:100% }
+.halo-directory-table table { width:100%; min-width:720px; border-collapse:collapse; font-size:14px; text-align:left }
+.halo-directory-table :is(th,td) { padding:15px 12px; border-bottom:1px solid var(--line); overflow-wrap:break-word }
+.halo-directory-table th, .halo-directory-table tbody tr:hover { background:var(--sage) }
+.halo-directory-table tbody tr { cursor:pointer }
+.halo-directory-table button { display:flex; gap:9px; align-items:center; text-align:left }
+.halo-directory-steps { display:flex; flex-wrap:wrap; gap:8px; padding:0; list-style:none }
+.halo-directory-steps li { flex:1 1 110px; padding:12px; border-radius:10px; background:white; border:1px solid var(--line); font-size:14px; color:var(--muted) }
+.halo-directory-steps [aria-current] { background:var(--sage); color:var(--rust); border-color:var(--rust); font-weight:700 }
+.halo-directory-studio { align-items:start; grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
+.halo-directory .ai-photo { object-fit:contain; background:var(--sage) }
+.halo-directory .ai-recommendation-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)) }
+.halo-directory .ai-recommendation { background:white; padding-right:32px }
+.halo-directory .ai-recommendation.selected { background:var(--sage) }
+.halo-directory .ai-recommendation strong { color:var(--ink) }
+@media (max-width:780px) {
+  .halo-directory-studio { grid-template-columns:minmax(0,1fr) }
+  .halo-directory-dialog { padding:16px }
+  .halo-directory .ai-photo-empty, .halo-directory .ai-photo { min-height:190px; max-height:42dvh }
+}

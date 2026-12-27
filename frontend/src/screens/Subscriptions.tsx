@@ -1,3 +1,4 @@
+import { ShellTitle } from "../components/ShellTitle";
 import {pdf} from "../documents";import {termDoc} from "../../../halo-documents"
 import {Renew} from "./Renew";
 import { useEffect, useState } from "react";
@@ -43,6 +44,9 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   const [busy, setBusy] = useState(false);
   const [editing, edit] = useState<Plan>();
   const [filter, show] = useState("");
+  const [section, navigate] = useState("Coverage");
+  const [planFilter, filterPlan] = useState("");
+  const [month, setMonth] = useState("");
   const reload = async () =>
     setData(await request<Statement>("/subscriptions"));
   useEffect(() => {
@@ -73,25 +77,27 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   const current = salons.find((s) => s.id === salon);
   const selected = plans.find((p) => p.name === plan && p.enabled);
   const price = cycle === "trial" ? 0 : selected?.[cycle];
-  const receipts = history.filter((r) => !salon || r.salon === salon);
+  const receipts = history.filter((r) => (!salon || r.salon === salon) && (!month || r.starts.startsWith(month)));
   const active = salons.filter((s) => s.active && s.status === "Active");
   const recurring = active.reduce(
     (sum, s) => sum + s.amount / (s.cycle === "annual" ? 12 : 1),
     0,
   );
   return (
-    <section className="business-page">
-      <h1>{platform ? "Salon subscriptions" : "My subscription"}</h1>
-      <p>
-        Coverage ends at the start of the date shown, India time. An expired
-        subscription pauses new bookings after the grace period. Existing
-        appointments remain accessible.
-      </p>
-      <p role="status">{message}</p>
-      {!platform&&<Renew plans={plans}/>}
+    <section className="page halo-operations-billing">
+      <ShellTitle eyebrow={platform ? "Platform admin" : "Salon admin"} title={platform ? "Subscriptions" : "My subscription"}
+        copy="Coverage ends at the start of the date shown, India time. After the grace period, new bookings pause. Existing appointments remain accessible."/>
+      <nav className="halo-operations-tabs" aria-label="Billing">
+        {["Coverage", platform ? "Plans" : "Manage renewal", "Statements"].map(name =>
+          <button key={name} aria-pressed={section === name} onClick={() => navigate(name)}>{name}</button>)}
+      </nav>
+      <span role="status">{message}</span>
+      {!platform && <div className="halo-operations-box panel" hidden={section !== "Manage renewal"}><Renew plans={plans}/>
+        <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>
+      </div>}
       {platform && (
         <>
-          <div className="business-grid subscription-metrics subscription-metrics-modern">
+          <div className="halo-operations-stats" hidden={section !== "Coverage"}>
             {[
               ["Active plans", active.length],
               ["Trials", salons.filter((s) => s.status === "Trial").length],
@@ -101,23 +107,22 @@ export function Subscriptions({ platform }: { platform: boolean }) {
                 money(history.reduce((s, r) => s + r.amount, 0)),
               ],
             ].map(([label, value]) => (
-              <article key={label}>
-                <small>{label}</small>
-                <h2>{value}</h2>
+              <article className="panel" key={label}>
+                <span>{label}</span>
+                <strong>{value}</strong>
               </article>
             ))}
           </div>
-          <details open={!plans.length}>
-            <summary>Manage plans</summary>
-            <div className="business-grid">
-              {plans.map((p) => (
-                <button key={p.name} onClick={() => edit(p)}>
-                  {p.name} · {money(p.monthly)} / month · {money(p.annual)} /
-                  year {p.enabled ? "" : "(disabled)"}
-                </button>
-              ))}
+          <section hidden={section !== "Plans"} className="halo-operations-box">
+            <h2>Plan catalogue</h2>
+            <div className="halo-operations-grid">
+              {plans.map(p => <button className="panel halo-operations-provider" key={p.name} aria-pressed={editing?.name === p.name} onClick={() => edit(p)}>
+                <b>{p.name} · {p.enabled ? "Available" : "Disabled"}</b>
+                <span>{money(p.monthly)} / month · {money(p.annual)} / year</span>
+                <strong>Edit plan</strong>
+              </button>)}
             </div>
-            <form
+            <form className="panel halo-operations-form"
               key={editing?.name || "new"}
               onSubmit={(e) => {
                 e.preventDefault();
@@ -130,6 +135,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
                 });
               }}
             >
+              <h3>{editing ? "Edit " + editing.name : "Create plan"}</h3>
               <label>
                 Plan name
                 <input
@@ -175,51 +181,41 @@ export function Subscriptions({ platform }: { platform: boolean }) {
                 </button>
               )}
             </form>
-          </details>
-          <label>
-            Find a salon
-            <input
-              type="search"
-              placeholder="Name, status or code"
-              onChange={(e) => show(e.target.value.toLowerCase())}
-            />
-          </label>
+          </section>
         </>
       )}
-      <div className="business-grid subscription-salon-grid">
-        {salons
-          .filter((s) =>
-            [s.name, s.tenantCode, s.status]
-              .join(" ")
-              .toLowerCase()
-              .includes(filter),
-          )
-          .map((s) => (
-            <article key={s.id} className="subscription-salon-card">
-              <small>
-                {s.tenantCode} · {s.active ? s.status : "Inactive"}
-              </small>
-              <h3>{s.name}</h3>
-              <p>
-                {s.plan || "No subscription assigned"}{" "}
-                {s.ends && " · ends " + s.ends}
-              </p>
-              {s.coveredUntil !== s.ends && (
-                <p>Renewed until {s.coveredUntil}</p>
-              )}
-              {platform && (
-                <button
-                  aria-pressed={salon === s.id}
-                  onClick={() => select(salon === s.id ? "" : s.id)}
-                >
-                  {salon === s.id ? "Show all" : "Manage"}
-                </button>
-              )}
-            </article>
-          ))}
-      </div>
+      <section className="panel halo-operations-box" hidden={section !== "Coverage"}>
+        {platform && <div className="halo-operations-tools">
+          <label>Find a salon<input type="search" placeholder="Name, status or code" onChange={e => show(e.target.value.toLowerCase())}/></label>
+          <label>Plan<select value={planFilter} onChange={e => filterPlan(e.target.value)}>
+            <option value="">All plans</option>{plans.map(p => <option key={p.name}>{p.name}</option>)}
+          </select></label>
+        </div>}
+        {platform ? <div className="halo-operations-scroll"><table>
+          <thead><tr><th>Salon</th><th>Plan</th><th>Status</th><th>Ends</th><th>Subscription</th></tr></thead>
+          <tbody>{salons.filter(s => (!planFilter || planFilter === s.plan) &&
+            [s.name,s.tenantCode,s.status].join(" ").toLowerCase().includes(filter)).map(s =>
+            <tr key={s.id}><td><b>{s.name}</b><small>{s.tenantCode}</small></td>
+              <td>{s.plan || "Unassigned"}<small>{s.cycle}</small></td>
+              <td><span className="halo-operations-tag">{s.active ? s.status : "Inactive"}</span></td>
+              <td>{s.ends || "—"}{s.coveredUntil !== s.ends && <small>Renewed until {s.coveredUntil}</small>}</td>
+              <td><button className="soft" aria-pressed={salon === s.id} onClick={() => {
+                select(salon === s.id ? "" : s.id);
+                if (salon !== s.id) requestAnimationFrame(() => document.getElementById("halo-operations-term")?.focus());
+              }}>{salon === s.id ? "Show all" : "Manage"}</button></td>
+            </tr>)}</tbody>
+        </table></div> : salons.map(s => <div key={s.id} className="halo-operations-box">
+          <h2>{s.name} · {s.tenantCode}</h2>
+          <div className="halo-operations-grid">
+            <article className="halo-operations-provider"><b>Current plan</b>{s.plan || "No subscription assigned"} · {s.active ? s.status : "Inactive"}</article>
+            <article className="halo-operations-provider"><b>Billing cycle</b>{s.cycle || "—"} {s.plan && money(s.amount)}</article>
+            <article className="halo-operations-provider"><b>Coverage ends</b>{s.ends || "—"}{s.coveredUntil !== s.ends && <small>Renewed until {s.coveredUntil}</small>}</article>
+          </div>
+        </div>)}
+        {!salons.length && <p>No salons available.</p>}
+        {platform && current && !current.active && <p>{current.name} is inactive. Statements are filtered to this salon.</p>}
       {platform && current?.active && (
-        <form className="subscription-term-form"
+        <form className="halo-operations-form" id="halo-operations-term" tabIndex={-1}
           key={salon}
           onSubmit={(e) => {
             e.preventDefault();
@@ -297,25 +293,27 @@ export function Subscriptions({ platform }: { platform: boolean }) {
           </button>
         </form>
       )}
-      <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>
-      <div className="subscription-statement-heading">
+      </section>
+      {platform && section === "Coverage" && <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>}
+      <section className="panel halo-operations-box" hidden={section !== "Statements"}>
+      <div className="halo-operations-tools">
+        <label>Term starts in<input type="month" value={month} onChange={e => setMonth(e.target.value)}/></label>
         <div><span className="eyebrow">FINANCIAL RECORD</span><h2>Statement {current?.name || "Overview"}</h2></div>
         <span>{receipts.length} {receipts.length === 1 ? "entry" : "entries"}</span>
       </div>
       {!receipts.length && <p>No terms recorded.</p>}
-      {receipts.map((r) => (
-        <article key={r.id} className="subscription-receipt">
-          <button onClick={()=>pdf(termDoc(r,salons.find(s=>s.id===r.salon)?.name))}>Print / save PDF</button>
-          <strong>
-            {money(r.amount)} · {r.plan} · {r.cycle}
-          </strong>{" "}
-          · {salons.find((s) => s.id === r.salon)?.name}
-          <p>
-            {r.starts} to {r.ends} · {r.reference || "Trial"} · Recorded{" "}
-            {new Date(r.recorded).toLocaleDateString("en-IN")}
-          </p>
-        </article>
-      ))}
+      <div className="halo-operations-scroll"><table>
+        <thead><tr><th>Salon</th><th>Coverage</th><th>Amount</th><th>Reference</th><th>Statement</th></tr></thead>
+        <tbody>{receipts.map(r => {
+          const name = salons.find(s => s.id === r.salon)?.name;
+          return <tr key={r.id}><td>{name}<small>{r.plan} · {r.cycle}</small></td>
+            <td>{r.starts} to {r.ends}</td><td>{money(r.amount)}</td>
+            <td>{r.reference || "Trial"}<small>Recorded {new Date(r.recorded).toLocaleDateString("en-IN")}</small></td>
+            <td><button className="soft" onClick={() => pdf(termDoc(r,name))}>Print / save PDF</button></td>
+          </tr>
+        })}</tbody>
+      </table></div>
+      </section>
     </section>
   );
 }

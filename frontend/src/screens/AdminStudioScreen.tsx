@@ -44,6 +44,8 @@ function ReportTable({
   items: DashboardGroup[];
   value: "revenue" | "bookings";
 }) {
+  const shown = items.slice(0, 8);
+  const maximum = Math.max(1, ...shown.map(item => item[value]));
   return (
     <section className="panel analytics-report">
       <div className="panel-head">
@@ -52,7 +54,7 @@ function ReportTable({
           <h2>{title}</h2>
         </div>
       </div>
-      {items.slice(0, 8).map((item) => (
+      {shown.map((item) => (
         <div className="analytics-row" key={item.name}>
           <div>
             <b>{item.date || item.name}</b>
@@ -65,6 +67,9 @@ function ReportTable({
               ? `₹${item.revenue.toLocaleString("en-IN")}`
               : item.bookings}
           </strong>
+          <div className="halo-studio-bar" aria-hidden="true">
+            <i style={{ width: `${100 * item[value] / maximum}%` }} />
+          </div>
         </div>
       ))}
       {!items.length && (
@@ -134,6 +139,8 @@ export function AdminStudioScreen({
   onOpenSalon: () => void;
   onFilterChange: (filters: DashboardFilters) => void;
 }) {
+  const sections = ["Performance", "Consultations", "Customers", "Services"];
+  const [section, setSection] = useState(sections[0]);
   const [query, setQuery] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
   const [serviceCategory, setServiceCategory] =
@@ -181,16 +188,22 @@ export function AdminStudioScreen({
         onBack={onBack}
         action={
           <button className="soft" onClick={onOpenSalon}>
-            Set up salon <Settings2 size={15} />
+            {section === "Services" ? "Edit catalog" : "Set up salon"} <Settings2 size={15} />
           </button>
         }
       />
 
+      <nav className="halo-studio-tabs" aria-label="Studio sections">
+        {sections.map(name => (
+          <button key={name} aria-pressed={section === name} onClick={() => setSection(name)}>
+            {name}
+          </button>
+        ))}
+      </nav>
       <section className="panel analytics-filter-panel">
         <div className="panel-head">
           <div>
-            <label>OPERATING REPORT FILTERS</label>
-            <h2>Find the useful view</h2>
+            <h2>Report filters</h2>
           </div>
           <Filter size={18} />
         </div>
@@ -272,6 +285,7 @@ export function AdminStudioScreen({
         </div>
       </section>
 
+      {section === "Performance" && <>
       <div className="data-stats">
         <div className="panel data-stat">
           <Users size={18} />
@@ -367,7 +381,8 @@ export function AdminStudioScreen({
         </section>
       </div>
 
-      <section className="panel consultation-log">
+      </>}
+      {section === "Consultations" && <section className="panel consultation-log">
         <div className="panel-head">
           <div>
             <label>THE CONSULTATION BOOK</label>
@@ -404,14 +419,13 @@ export function AdminStudioScreen({
             saved.
           </p>
         )}
-      </section>
+      </section>}
 
-      <div className="data-grid">
-        <section className="panel customer-table">
+      {section === "Customers" && <section className="panel customer-table">
           <div className="panel-head">
             <div>
               <label>THE CLIENT BOOK</label>
-              <h2>Customer search</h2>
+              <h2>Customer directory</h2>
             </div>
             <div className="search-field">
               <Search size={15} />
@@ -452,17 +466,15 @@ export function AdminStudioScreen({
               No database customers match that search.
             </p>
           )}
-        </section>
+        </section>}
 
-        <section className="panel catalog">
+        {section === "Services" && <section className="panel catalog">
           <div className="panel-head">
             <div>
               <label>SERVICE CATALOG</label>
               <h2>What guests choose</h2>
             </div>
-            <button className="soft" onClick={onOpenSalon}>
-              Edit catalog
-            </button>
+
           </div>
           <div className="studio-catalog-filter">
             <div className="search-field">
@@ -503,8 +515,7 @@ export function AdminStudioScreen({
               <p className="catalog-empty">No services match this filter.</p>
             )}
           </div>
-        </section>
-      </div>
+        </section>}
     </section>
   );
 }

@@ -207,15 +207,15 @@ export function ReportScreen({
           <span className="ready-pill">ESTIMATE READY · REVIEW TOGETHER</span>
         }
       />
-      <div className="report-grid">
-        <div>
+      <div className="halo-consultation-grid">
           <section className="panel visible">
-            <label>VISIBLE PROFILE</label>
-            <h2>What we can see</h2>
+            <h2 className="halo-consultation-title">Hair condition summary</h2>
+            {consultation.beforeImage && (
+              <img className="halo-consultation-source" alt="Consultation photo" src={`data:image/jpeg;base64,${consultation.beforeImage}`} />
+            )}
             <div className="feature-box">
               <label>FACE SHAPE ESTIMATE</label>
               <strong>{report.faceShape}</strong>
-              <p>Balanced proportions with a gently rounded jawline.</p>
             </div>
             <div className="metrics">
               {[
@@ -232,8 +232,7 @@ export function ReportScreen({
             </div>
           </section>
           <section className="panel signals">
-            <label>CONDITION SIGNALS</label>
-            <h2>Worth discussing</h2>
+            <h2 className="halo-consultation-title">Observed concerns</h2>
             {report.signals.map((signal) => (
               <div className="signal" key={signal.label}>
                 <i />
@@ -247,8 +246,7 @@ export function ReportScreen({
             ))}
           </section>
           <section className="panel service-recommendations">
-            <label>RECOMMENDED SERVICES</label>
-            <h2>Good next steps</h2>
+            <h2 className="halo-consultation-title">Suggested services</h2>
             {report.services.map((service) => (
               <button
                 className={
@@ -256,6 +254,7 @@ export function ReportScreen({
                     ? "service-option selected"
                     : "service-option"
                 }
+                aria-pressed={services.includes(service.name)}
                 key={service.name}
                 onClick={() =>
                   setServices(
@@ -277,18 +276,18 @@ export function ReportScreen({
               </button>
             ))}
           </section>
-        </div>
-        <div>
+
           <section className="panel recommendations">
             <div className="panel-head">
               <div>
                 <label>RANKED RECOMMENDATIONS</label>
-                <h2>Five directions to explore</h2>
+                <h2>AI hairstyle suggestions</h2>
               </div>
               <small>
                 Based on goal: <b>{consultation.goal}</b>
               </small>
             </div>
+            <div className="halo-consultation-gallery">
             {report.recommendations.map((recommendation, i) => (
               <div
                 className="recommendation selectable"
@@ -320,12 +319,14 @@ export function ReportScreen({
                 </strong>
               </div>
             ))}
+            </div>
           </section>
+          <div className="halo-consultation-stack">
           <section className="panel tryon">
             <div className="panel-head">
               <div>
                 <label>AI SEE-ON-ME PREVIEW</label>
-                <h2>See the direction</h2>
+                <h2>Preview hairstyle</h2>
               </div>
               <ImagePlus size={20} />
             </div>
@@ -334,7 +335,7 @@ export function ReportScreen({
               from the consultation photo.
             </p>
             <div className="tryon-controls">
-              <select
+              <select aria-label="Hairstyle to preview"
                 value={selectedStyle}
                 onChange={(event) => setSelectedStyle(event.target.value)}
               >
@@ -416,15 +417,10 @@ export function ReportScreen({
               <small className="save-error">{previewError}</small>
             )}
           </section>
-          <section className="panel override">
-            <label>
-              <Sparkles size={15} /> SAVE RESULT
-            </label>
-            <h2>Keep this consultation</h2>
-            <p>
-              Save the report, selected services, and before-and-after view to
-              the database.
-            </p>
+          <section className="panel halo-consultation-review">
+            <h2 className="halo-consultation-title"><Sparkles size={15} /> Save consultation</h2>
+            <strong>{selectedStyle}</strong>
+            <p>{services.length ? services.join(" · ") : "No services selected"}</p>
             <button
               className="primary wide"
               onClick={() => void saveResult()}
@@ -439,8 +435,8 @@ export function ReportScreen({
             </button>
             {saveError && <small className="save-error">{saveError}</small>}
           </section>
+          </div>
         </div>
-      </div>
     </section>
   );
 }

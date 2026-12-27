@@ -37,7 +37,7 @@ export function RegisterScreen({setup}:{setup:(target:"salon"|"prices"|"team-acc
   }, [r]);
   return (
     <section className="business-page register-page">
-      <h1>Salon register</h1>
+      <div className="register-heading"><h1>Salon register</h1>
       <div className="register-buttons">
         {sections.map((s) => (
           <button
@@ -49,7 +49,7 @@ export function RegisterScreen({setup}:{setup:(target:"salon"|"prices"|"team-acc
             {s}
           </button>
         ))}
-      </div>
+      </div></div>
       <div role="status">{r.busy ? "Working…" : r.message}</div>
       {r.pending ? (
         <article>

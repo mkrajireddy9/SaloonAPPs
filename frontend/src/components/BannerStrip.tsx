@@ -11,7 +11,9 @@ type Banner = {
 };
 export function BannerStrip({
   onNavigate,
+  collapsible = false,
 }: {
+  collapsible?: boolean;
   onNavigate?: (path: string) => void;
 }) {
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -23,16 +25,16 @@ export function BannerStrip({
   }, []);
   const visible = banners.filter((item) => !dismissed.includes(item.id));
   if (!visible.length) return null;
-  return (
+  const offers = (
     <section className="promo-banners" aria-label="Salon offers">
       <div className="promo-banner-track">
         {visible.map((banner) => (
           <article className="promo-banner" key={banner.id}>
-            <img
+            {banner.imageUrl && <img
               className="promo-banner-image"
-              src={banner.imageUrl || "/images/halo-promo-hair.png"}
+              src={banner.imageUrl}
               alt=""
-            />
+            />}
             <div className="promo-banner-overlay">
               <span className="promo-eyebrow">
                 <Tag size={13} /> Featured offer
@@ -68,4 +70,10 @@ export function BannerStrip({
       </div>
     </section>
   );
+  return collapsible ? (
+    <details className="visit-promos">
+      <summary><Tag size={17}/> Salon offers <span>{visible.length}</span></summary>
+      {offers}
+    </details>
+  ) : offers;
 }

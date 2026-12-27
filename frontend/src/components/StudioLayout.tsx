@@ -1,8 +1,12 @@
 import {authenticatedImageUrl} from "../api";
 import {LaunchPanel} from "./LaunchPanel"
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BarChart3,
+  Settings2,
+  Search,
+  PanelLeft,
+  ChevronDown,
   Bell,
   BookOpen,
   Building2,
@@ -70,6 +74,34 @@ export function StudioLayout({
   guestSalonSelected?: boolean;
   children: ReactNode;
 }) {
+  const finder = useRef<HTMLDialogElement>(null);
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    if (role !== "admin" && !platformAdmin) return;
+    function openFinder(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k" ||
+          document.querySelector("dialog[open], [aria-modal=true]")) return;
+      event.preventDefault();
+      finder.current?.showModal();
+    }
+    window.addEventListener("keydown", openFinder);
+    return () => window.removeEventListener("keydown", openFinder);
+  }, [role, platformAdmin]);
+  const [compact, setCompact] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!profileOpen) return;
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !profileRef.current?.contains(event.target)) setProfileOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [profileOpen]);
   const [mobileNav, setMobileNav] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -181,13 +213,47 @@ export function StudioLayout({
   const go = (next: View) => {
     setView(next);
     setMobileNav(false);
+    setProfileOpen(false);
   };
-  const cssVars = {
+  const workspace = platformAdmin ? "Platform Admin" : role === "admin" ? "Salon Admin" : "Customer";
+  type Item = [View, string, typeof Home];
+  const groups: [string, Item[]][] = platformAdmin ? [
+    ["Network", [["studio", "Overview", BarChart3], ["platform-salons", "Salon management", Building2]]],
+    ["Operations", [["subscriptions", "Subscriptions", CreditCard], ["integrations", "Notifications and integrations", Bell]]],
+  ] : role === "admin" ? [
+    ["Workspace", [["today", "Today", Home], ["register-sales", "Salon register", Receipt], ["customers", "Customers", Users], ["studio", "Studio data", BarChart3]]],
+    ["Consultations", [["new", "New consultation", Plus], ["passport", "Hair Passports", BookOpen]]],
+    ["Salon management", [["salon", "Salon setup", Settings2], ["price-list", "Services & prices", Tag], ["products", "Products", Package], ["team-access", "Team access", Users], ["subscriptions", "My subscription", CreditCard], ["integrations", "Notifications and integrations", Bell]]],
+  ] : [
+    ["Explore", [["salons", "Discover", MapPin]]],
+    ["My salon", [
+      ...(guestSalonSelected ? [
+        ["appointments", "Appointments", CalendarDays],
+        ["tools", "Reviews & payments", CreditCard],
+        ["price-list", "Prices & offers", Tag],
+        ["products", "Products", Package],
+        ...(aiEnabled ? [["ai-hairstyle", "AI hairstyle", Sparkles]] : []),
+      ] as Item[] : []),
+      ["account", "Profile", UserRound],
+    ]],
+  ];
+  const destinations = groups.flatMap(([group, items]) => items
+    .filter(([, label]) => (label + " " + group).toLowerCase().includes(term.trim().toLowerCase())));
+  function jumpTo(id: View) {
+    finder.current?.close();
+    go(id);
+  }
+  const current = view === "scan" || view === "report" ? "new" : view;
+  const section = groups.flatMap(([, items]) => items).find(([id]) => id === current)?.[1];
+  // Use the web palette for uncustomized salons without rewriting stored theme values.
+  const custom = branding && (theme.sidebar !== "#20352d" || theme.primary !== "#b9533a" ||
+    theme.surface !== "#f7f5f0" || theme.ink !== "#25372f");
+  const cssVars = custom ? {
     "--rust": theme.primary,
     "--dark": theme.sidebar,
     "--cream": theme.surface,
     "--ink": theme.ink,
-  } as CSSProperties;
+  } as CSSProperties : undefined;
   const dateLabel = now.toLocaleDateString(undefined, {
     weekday: "long",
     day: "numeric",
@@ -204,7 +270,7 @@ export function StudioLayout({
     .slice(0, 2)
     .toUpperCase();
   return (
-    <div className="app" style={cssVars}>
+    <div className="app workspace" data-customer={role === "user" || undefined} data-compact={compact || undefined} data-custom={custom || undefined} style={cssVars} onKeyDown={event => { if (event.key === "Escape") { setMobileNav(false); setProfileOpen(false); } }}>
       {mobileNav && (
         <button
           className="mobile-nav-backdrop"
@@ -212,8 +278,8 @@ export function StudioLayout({
           onClick={() => setMobileNav(false)}
         />
       )}
-      <aside className={mobileNav ? "sidebar open" : "sidebar"}>
-        <div className="brand">
+      <aside id="workspace-nav" className={mobileNav ? "sidebar open" : "sidebar"}>
+        <button className="brand" onClick={() => go(platformAdmin ? "studio" : role === "admin" ? "today" : "salons")}>
           {theme.logoUrl ? (
             <img
               className="brand-image"
@@ -224,186 +290,55 @@ export function StudioLayout({
             <span className="brand-mark">{theme.logoMark}</span>
           )}
           <div>
-            <strong>{theme.brandName}</strong>
-            <small>{platformAdmin?"Platform Admin":role==="admin"?"Salon Admin":"Salon bookings"}</small>
+            <strong>{theme.brandName.toLowerCase() === "halo" ? "Halo" : theme.brandName}</strong>
+            <small>{workspace}</small>
           </div>
-        </div>
-        <nav>
-          <p>
-            {platformAdmin
-              ? "PLATFORM WORKSPACE"
-              : role === "admin"
-                ? "STUDIO WORKSPACE"
-                : "YOUR SPACE"}
-          </p>
-          {role==="admin"&&<Nav active={view==="integrations"} icon={<BarChart3 size={16}/>} label="Notifications and integrations" onClick={()=>go("integrations")}/>}
-          {platformAdmin && (
-            <Nav active={view === "subscriptions"} icon={<BarChart3 size={16} />} label="Subscriptions" onClick={() => go("subscriptions")} />
-          )}
-          {role === "admin" ? (
-            platformAdmin ? (
-              <>
-                <Nav
-                  active={view === "studio"}
-                  icon={<BarChart3 size={16} />}
-                  label="Platform overview"
-                  onClick={() => go("studio")}
-                />
-                <Nav
-                  active={view === "platform-salons"}
-                  icon={<Building2 size={16} />}
-                  label="Salons"
-                  onClick={() => go("platform-salons")}
-                />
-              </>
-            ) : (
-              <>
-                <Nav
-                  active={view === "today"}
-                  icon={<Home size={16} />}
-                  label="Today"
-                  onClick={() => go("today")}
-                />
-                <Nav
-                  active={view === "register-sales"}
-                  icon={<Receipt size={16} />}
-                  label="Salon register"
-                  onClick={() => go("register-sales")}
-                />
-                <Nav
-                  active={view === "studio"}
-                  icon={<BarChart3 size={16} />}
-                  label="Studio data"
-                  onClick={() => go("studio")}
-                />
-                <Nav
-                  active={view === "customers"}
-                  icon={<Users size={16} />}
-                  label="Customers"
-                  onClick={() => go("customers")}
-                />
-                <Nav
-                  active={view === "price-list"}
-                  icon={<Tag size={16} />}
-                  label="Prices & offers"
-                  onClick={() => go("price-list")}
-                />
-                <Nav
-                  active={view === "products"}
-                  icon={<Package size={16} />}
-                  label="Products used"
-                  onClick={() => go("products")}
-                />
-                {platformAdmin && (
-                  <Nav
-                    active={view === "platform-salons"}
-                    icon={<Building2 size={16} />}
-                    label="Platform salons"
-                    onClick={() => go("platform-salons")}
-                  />
-                )}
-                <Nav
-                  active={
-                    view === "new" || view === "scan" || view === "report"
-                  }
-                  icon={<Plus size={17} />}
-                  label="New consultation"
-                  onClick={() => go("new")}
-                />
-                <Nav
-                  active={view === "passport"}
-                  icon={<BookOpen size={16} />}
-                  label="Hair Passports"
-                  onClick={() => go("passport")}
-                />
-                <p>Salon management</p>
-                <Nav
-                  active={view === "team-access"}
-                  icon={<Users size={16} />}
-                  label="Team access"
-                  onClick={() => go("team-access")}
-                />
-                <Nav
-                  active={view === "subscriptions"}
-                  icon={<CreditCard size={16} />}
-                  label="My subscription"
-                  onClick={() => go("subscriptions")}
-                />
-              </>
-            )
-          ) : (
-            <>
-              <Nav
-                active={view === "salons"}
-                icon={<MapPin size={16} />}
-                label="Find a salon"
-                onClick={() => go("salons")}
-              />
-              {guestSalonSelected && (
-                <>
-                  {aiEnabled && (
-                    <Nav
-                      active={view === "ai-hairstyle"}
-                      icon={<Sparkles size={16} />}
-                      label="AI hairstyle studio"
-                      onClick={() => go("ai-hairstyle")}
-                    />
-                  )}
-                  <Nav
-                    active={view === "appointments"}
-                    icon={<CalendarDays size={16} />}
-                    label="My appointments"
-                    onClick={() => go("appointments")}
-                  />
-                  <Nav
-                    active={view === "account"}
-                    icon={<UserRound size={16} />}
-                    label="My profile"
-                    onClick={() => go("account")}
-                  />
-                  <Nav
-                    active={view === "price-list"}
-                    icon={<Tag size={16} />}
-                    label="Prices & offers"
-                    onClick={() => go("price-list")}
-                  />
-                  <Nav
-                    active={view === "products"}
-                    icon={<Package size={16} />}
-                    label="Products used"
-                    onClick={() => go("products")}
-                  />
-                </>
-              )}
-            </>
-          )}
+        </button>
+        <nav aria-label={workspace}>
+          {groups.map(([name, items]) => (
+            <div key={name} className="workspace-group">
+              <p>{name}</p>
+              {items.map(([id, label, Icon]) => (
+                <Nav key={id} active={current === id} icon={<Icon size={18} />} label={label} onClick={() => go(id)} />
+              ))}
+            </div>
+          ))}
         </nav>
         <div className="halo-note">
-          <b>{dateLabel}</b>
-          <p>{timeLabel}</p>
+          <MapPin size={16} /><span>{currentLocation}</span>
         </div>
       </aside>
       <main>
         <header>
           <button
-            className="icon-button menu"
+            className="icon-button menu" aria-label="Toggle navigation" aria-expanded={mobileNav} aria-controls="workspace-nav"
             onClick={() => setMobileNav(!mobileNav)}
           >
             <Menu size={20} />
           </button>
-          <div className="crumb" title="Based on your browser location">
-            <MapPin size={15} />
-            <span>{currentLocation}</span>
-            <i>/</i> {theme.brandName}
-          </div>
+          {role === "admin" && <button className="rail-toggle" aria-label="Compact sidebar" aria-pressed={compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button>}
+          <div className="crumb"><span>{workspace}</span><i>/</i><strong>{section}</strong></div>
           <div className="top-actions">
-            <button
-              className="quick-guide-trigger"
-              onClick={() => setGuideOpen(true)}
-            >
-              <CircleHelp size={16} />
-              <span>Quick guide</span>
-            </button>
+            {(role === "admin" || platformAdmin) && <>
+              <button className="find-page" aria-label="Find a page" title="Find a page (⌘K or Ctrl K)"
+                onClick={() => finder.current?.showModal()}><Search size={17}/></button>
+              <dialog className="page-finder" aria-label="Find a page" ref={finder} onClose={() => setTerm("")}>
+                <div>
+                  <Search size={19}/>
+                  <input aria-label="Search pages" placeholder="Jump to a page…" value={term}
+                    onChange={event => setTerm(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" && destinations.length && !event.nativeEvent.isComposing)
+                        jumpTo(destinations[0][0]);
+                    }}/>
+                  <button aria-label="Close page search" onClick={() => finder.current?.close()}><X size={18}/></button>
+                </div>
+                {!destinations.length && <p>No matching pages</p>}
+                {destinations.map(([id, label, Icon]) => (
+                  <button key={id} onClick={() => jumpTo(id)}><Icon size={17}/>{label}</button>
+                ))}
+              </dialog>
+            </>}
             <LaunchPanel/>
             <button
               className="notification-trigger"
@@ -415,25 +350,21 @@ export function StudioLayout({
                 <em>{notifications.length}</em>
               )}
             </button>
-            {branding && <button
-              className="settings-trigger"
-              title="Customize theme and logo"
-              onClick={() => setSettingsOpen(!settingsOpen)}
-            >
-              <Palette size={17} />
-            </button>}
-            <i></i>
-            <b>
-              Welcome, {displayName}
-              <small>{dateLabel}</small>
-            </b>
-            <button
-              className="header-logout"
-              title="Sign out"
-              onClick={onLogout}
-            >
-              <LogOut size={15} />
-            </button>
+            <div className="profile-control" ref={profileRef}>
+              <button className="profile-trigger" aria-label="Account menu" aria-expanded={profileOpen}
+                onClick={() => setProfileOpen(!profileOpen)}>
+                <span className="workspace-avatar">{initials}</span>
+                <ChevronDown size={14}/>
+              </button>
+              {profileOpen && <div className="profile-popover" onClick={() => setProfileOpen(false)}>
+                <strong>{displayName}</strong>
+                <small>{dateLabel} · {timeLabel}</small>
+                <small><MapPin size={14}/> {currentLocation}</small>
+                <button onClick={() => setGuideOpen(true)}><CircleHelp size={16}/>Quick guide</button>
+                {branding && <button onClick={() => setSettingsOpen(true)}><Palette size={16}/>Customize theme and logo</button>}
+                <button onClick={onLogout}><LogOut size={16}/>Sign out</button>
+              </div>}
+            </div>
           </div>
         </header>
         {settingsOpen && (
@@ -482,6 +413,8 @@ function Nav({
   return (
     <button
       className={active ? "nav-item active" : "nav-item"}
+      title={label} aria-label={label}
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
     >
       {icon}

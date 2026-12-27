@@ -70,7 +70,7 @@ export function SalonSetupScreen({
       margin: 2,
       color: { dark: "#20352d", light: "#fffdfa" },
     });
-  }, [publicSalonUrl]);
+  }, [publicSalonUrl, activeTab]);
   const details = draft.serviceDetails || draft.services.map(emptyDetail);
   const numericValue = (
     name: string,
@@ -314,7 +314,7 @@ export function SalonSetupScreen({
     <section className="page salon-setup">
       <ShellTitle
         eyebrow="STUDIO SETUP"
-        title="Booking settings"
+        title="Salon setup"
         copy="Manage branches, services, prices, stylist profiles, schedules, leave, and private media."
         back="Back to studio data"
         onBack={onBack}
@@ -332,7 +332,7 @@ export function SalonSetupScreen({
           className={activeTab === "setup" ? "soft" : "text-button"}
           onClick={() => setActiveTab("setup")}
         >
-          Salon setup
+          Profile & scheduling
         </button>
         <button
           type="button"
@@ -345,14 +345,15 @@ export function SalonSetupScreen({
         </button>
       </div>
       {activeTab === "setup" ? (
-        <div className="setup-grid">
+        <div className="setup-grid halo-studio-setup">
+          <div className="halo-studio-stack">
           <section className="panel form-panel">
             <div className="section-label">
               <span className="round-icon peach">
                 <MapPin size={16} />
               </span>
               <div>
-                <b>Branches and hours</b>
+                <b>Salon profile & hours</b>
                 <small>
                   Guests choose a branch before selecting a service and stylist.
                 </small>
@@ -440,6 +441,13 @@ export function SalonSetupScreen({
                   </button>
                 ))}
               </div>
+            </div>
+          </section>
+          <section className="panel form-panel">
+            <div className="section-label">
+              <span className="round-icon sage"><MapPin size={16} /></span>
+              <div><b>Branch locations</b><small>Set hours, services and staff for each location.</small></div>
+              <span className="halo-studio-pill">{branches.length}</span>
             </div>
             <div className="setup-list branch-list">
               {branches.map((branch) => (
@@ -681,7 +689,8 @@ export function SalonSetupScreen({
                 Add branch
               </button>
             </div>
-            <hr />
+          </section>
+          <section className="panel form-panel">
             <div className="section-label">
               <span className="round-icon butter">
                 <Scissors size={16} />
@@ -789,7 +798,8 @@ export function SalonSetupScreen({
                 Add
               </button>
             </div>
-            <hr />
+          </section>
+          <section className="panel form-panel">
             <div className="section-label">
               <span className="round-icon sage">
                 <UserRound size={16} />
@@ -903,11 +913,15 @@ export function SalonSetupScreen({
                 Add
               </button>
             </div>
-            <button className="primary wide setup-save" onClick={save}>
+          </section>
+          <div className="panel halo-studio-save">
+            <span>{draft.services.length} services · {draft.stylists.length} stylists</span>
+            <button className="primary setup-save" onClick={save}>
               <Check size={16} />
               Save salon details
             </button>
-          </section>
+          </div>
+          </div>
           <aside>
             <section className="panel setup-preview">
               <label>GUEST PREVIEW</label>

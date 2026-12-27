@@ -509,7 +509,7 @@ main {
   min-width: 0;
   flex: 1;
 }
-header {
+.workspace > main > header {
   height: 71px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -4868,14 +4868,17 @@ select:focus {
 }
 .promo-banner {
   position: relative;
-  flex: 0 0 min(78vw, 620px);
-  height: 218px;
+  flex: 1 0 calc(50% - 7px);
+  min-height: 180px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--ink);
+  background: var(--ink) url("/images/halo-promo-hair.png") center / cover;
   color: var(--halo-subtle);
   scroll-snap-align: start;
+}
+.promo-banner:nth-child(even) {
+  background-image: url("../../marketing/public/detail.webp");
 }
 .promo-banner-image {
   position: absolute;
@@ -4883,17 +4886,17 @@ select:focus {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.72;
 }
 .promo-banner-overlay {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
   padding: 24px 26px;
-  background: rgba(20, 39, 32, 0.76);
+  background: linear-gradient(100deg, #301921ef, #301921b8 58%, #30192129);
+  overflow-wrap: anywhere;
 }
 .promo-eyebrow {
   display: inline-flex;
@@ -4908,8 +4911,7 @@ select:focus {
 .promo-banner h2 {
   max-width: 430px;
   margin: 8px 0 4px;
-  font-family: var(--font-sans);
-  font-size: 28px;
+  font: 400 30px var(--display);
   line-height: 1.05;
 }
 .promo-banner p {
@@ -4945,7 +4947,7 @@ select:focus {
 @media (max-width: 680px) {
   .promo-banner {
     flex-basis: calc(100vw - 76px);
-    height: 190px;
+    min-height: 190px;
   }
   .promo-banner-overlay {
     padding: 20px;
