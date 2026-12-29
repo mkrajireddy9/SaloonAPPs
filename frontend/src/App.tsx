@@ -1,3 +1,4 @@
+import { Memberships } from "./screens/Memberships";
 import { sessionRole, target } from "./target";
 import { useEffect, useState } from "react";
 import {RegisterScreen} from "./screens/RegisterScreen";
@@ -175,7 +176,7 @@ function AppContent() {
       "passport",
       "appointments",
       "salons",
-      "studio",
+      "studio", "reviews", "memberships", "billing",
       "salon",
       "price-list",
       "products",
@@ -702,7 +703,7 @@ function AppContent() {
       >
         {role==="admin"&&!platformAdmin&&view==="register-sales"&&<RegisterScreen setup={target=>navigate(target==="prices"?"price-list":target)}/>}
         {role==="admin"&&!platformAdmin&&view==="team-access"&&<Team/>}
-        {role==="admin"&&view==="integrations"&&<Integrations/>}
+        {role==="admin"&&view==="integrations"&&<Integrations salonAdmin={!platformAdmin}/>}
         {role==="admin"&&view==="subscriptions"&&<Subscriptions platform={platformAdmin}/>}
         {role === "admin" && !platformAdmin && view === "today" && (
           <TodayScreen
@@ -720,7 +721,6 @@ function AppContent() {
           />
         )}
         {role === "admin" && !platformAdmin && view === "studio" && (
-          <>
             <AdminStudioScreen
               data={dashboard}
               onBack={() => navigate("today")}
@@ -728,8 +728,10 @@ function AppContent() {
               onOpenSalon={() => navigate("salon")}
               onFilterChange={refreshDashboard}
             />
-            <ToolsScreen role="admin" appointments={appointments} />
-          </>
+        )}
+        {role === "admin" && !platformAdmin && view === "memberships" && <Memberships />}
+        {role === "admin" && !platformAdmin && (view === "reviews" || view === "billing") && (
+          <ToolsScreen key={view} role="admin" section={view} appointments={appointments} />
         )}{" "}
         {role === "admin" && !platformAdmin && view === "customers" && (
           <CustomersScreen

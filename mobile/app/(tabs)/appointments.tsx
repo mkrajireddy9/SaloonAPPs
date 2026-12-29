@@ -190,6 +190,7 @@ export default function Appointments() {
   const [salons, setSalons] = useState<Salon[]>([]);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [appointmentFilter, setAppointmentFilter] = useState<AppointmentFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedSalon, setSelectedSalon] = useState<Salon | null>(null);
   const [openSelector, setOpenSelector] = useState<Selector>(null);
   const [branchId, setBranchId] = useState("");
@@ -288,9 +289,19 @@ export default function Appointments() {
   }, [hairstyle]);
   const service = selectedServices.join(", ");
   useEffect(()=>{if(focusBooking){setAppointmentFilter("all");setBookingOpen(false)}},[focusBooking]);
-  const filteredItems = focusBooking&&items.some(i=>i.id===focusBooking)?[...items].sort((a,b)=>Number(b.id===focusBooking)-Number(a.id===focusBooking)):appointmentFilter === "all"
+  const query = searchQuery.trim().toLowerCase();
+  const baseItems = focusBooking&&items.some(i=>i.id===focusBooking)?[...items].sort((a,b)=>Number(b.id===focusBooking)-Number(a.id===focusBooking)):appointmentFilter === "all"
     ? items
     : items.filter((item) => appointmentGroup(item) === appointmentFilter);
+  const filteredItems = query
+    ? baseItems.filter((item) =>
+        [item.service, item.stylist, item.date, item.time, item.status, (item as Appointment & { guestName?: string }).guestName]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
+    : baseItems;
   useEffect(() => {
     if (!selectedSalon || !service || !stylist || !date) return;
     api<string[]>(
@@ -490,20 +501,38 @@ export default function Appointments() {
           </View>
         ) : null}
         {!bookingOpen ? (
-          <View style={s.appointmentFilters}>
-            {(["all", "upcoming", "completed", "rejected"] as AppointmentFilter[]).map((filter) => {
-              const label = filter === "all" ? "All" : filter === "rejected" ? "Rejected" : filter[0].toUpperCase() + filter.slice(1);
-              return (
-                <Pressable
-                  key={filter}
-                  style={[s.appointmentFilter, appointmentFilter === filter && s.appointmentFilterActive]}
-                  onPress={() => setAppointmentFilter(filter)}
-                >
-                  <Text style={[s.appointmentFilterText, appointmentFilter === filter && s.appointmentFilterTextActive]}>{label}</Text>
+          <>
+            <View style={s.searchBox}>
+              <Ionicons name="search-outline" size={17} color={palette.textMuted} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search service, stylist, date or status..."
+                placeholderTextColor={palette.textSubtle}
+                style={s.searchInput}
+                returnKeyType="search"
+              />
+              {searchQuery ? (
+                <Pressable onPress={() => setSearchQuery("")} accessibilityLabel="Clear appointment search">
+                  <Ionicons name="close-circle" size={18} color={palette.textMuted} />
                 </Pressable>
-              );
-            })}
-          </View>
+              ) : null}
+            </View>
+            <View style={s.appointmentFilters}>
+              {(["all", "upcoming", "completed", "rejected"] as AppointmentFilter[]).map((filter) => {
+                const label = filter === "all" ? "All" : filter === "rejected" ? "Rejected" : filter[0].toUpperCase() + filter.slice(1);
+                return (
+                  <Pressable
+                    key={filter}
+                    style={[s.appointmentFilter, appointmentFilter === filter && s.appointmentFilterActive]}
+                    onPress={() => setAppointmentFilter(filter)}
+                  >
+                    <Text style={[s.appointmentFilterText, appointmentFilter === filter && s.appointmentFilterTextActive]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
         ) : null}
         {!bookingOpen ? filteredItems.map((item) => (
           <AppointmentCard
@@ -514,8 +543,8 @@ export default function Appointments() {
         )) : null}
         {!bookingOpen && !loading && !error && !filteredItems.length ? (
           <View style={s.empty}>
-            <Text style={s.cardTitle}>{appointmentFilter === "all" ? "No appointments yet" : `No ${appointmentFilter} appointments`}</Text>
-            <Text style={s.muted}>{appointmentFilter === "all" ? "Your next good hair day can start here." : "Try another appointment filter."}</Text>
+            <Text style={s.cardTitle}>{query ? "No matching appointments" : appointmentFilter === "all" ? "No appointments yet" : `No ${appointmentFilter} appointments`}</Text>
+            <Text style={s.muted}>{query ? "Try a different name, service or date." : appointmentFilter === "all" ? "Your next good hair day can start here." : "Try another appointment filter."}</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -525,6 +554,19 @@ export default function Appointments() {
 const s = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: palette.background },
   screen: { flex: 1, backgroundColor: palette.background },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    marginTop: 12,
+    gap: 8,
+  },
+  searchInput: { flex: 1, color: palette.text, fontSize: 14, paddingVertical: 8 },
   content: { padding: 18, paddingBottom: 40 },
   headingRow: { paddingVertical: 12, flexDirection: "row", alignItems: "flex-start", gap: 12 },
   headingCopy: { flex: 1 },

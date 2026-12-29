@@ -41,6 +41,7 @@ export function InvoicePanel() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [selected, setSelected] = useState("");
   const [coupon, setCoupon] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(true);
   const running = useRef(false);
@@ -77,21 +78,33 @@ export function InvoicePanel() {
   useEffect(() => {
     void run();
   }, [run]);
-  const history = payments.map((item) => {
-    const visit = visits.find((v) => v.id === item.appointmentId);
-    const due =
-      item.paymentMethod === "PAY_AT_SALON" && item.status === "Pending";
-    const cancelled = visit && ["Cancelled", "Rejected"].includes(visit.status);
-    return {
-      ...item,
-      description: visit ? label(visit) : item.description,
-      status: due ? (cancelled ? "Cancelled" : "Due at salon") : item.status,
-    };
-  });
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const history = payments
+    .map((item, sourceIndex) => {
+      const visit = visits.find((v) => v.id === item.appointmentId);
+      const due =
+        item.paymentMethod === "PAY_AT_SALON" && item.status === "Pending";
+      const cancelled = visit && ["Cancelled", "Rejected"].includes(visit.status);
+      return {
+        ...item,
+        sourceIndex,
+        description: visit ? label(visit) : item.description,
+        status: due ? (cancelled ? "Cancelled" : "Due at salon") : item.status,
+      };
+    })
+    .filter((item) => {
+      if (!normalizedQuery) return true;
+      return [item.description, item.invoiceNumber, item.status]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(normalizedQuery);
+    });
   const available = visits.filter(
     (v) =>
       ["Requested", "Confirmed", "Completed"].includes(v.status) &&
-      !payments.some((p) => p.appointmentId === v.id && p.status !== "Failed"),
+      !payments.some((p) => p.appointmentId === v.id && p.status !== "Failed") &&
+      (!normalizedQuery || label(v).toLowerCase().includes(normalizedQuery)),
   );
   const create = (visit = selected) =>
     run(async () => {
@@ -182,6 +195,22 @@ export function InvoicePanel() {
         </Pressable>
       </View>
       <Text style={s.body}>{policy}</Text>
+      <View style={s.searchBox}>
+        <TextInput
+          style={s.searchInput}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search guest, service, date or invoice #..."
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="search"
+          accessibilityLabel="Search invoices"
+        />
+        {searchQuery ? (
+          <Pressable onPress={() => setSearchQuery("")} accessibilityLabel="Clear invoice search">
+            <Text style={s.clearLink}>Clear</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {ready && available.length > 0 && (
         <>
           <Text style={s.body}>Choose a visit to create an invoice.</Text>
@@ -238,8 +267,8 @@ export function InvoicePanel() {
           )}
         </>
       )}
-      {history.map((item, i) => {
-        const p = payments[i],
+      {history.map((item) => {
+        const p = payments[item.sourceIndex],
           paid = p.received || 0,
           balance = (p.total || 0) - paid;
         return (
@@ -335,7 +364,11 @@ export function InvoicePanel() {
       )}
       {!history.length && (
         <Text style={s.body}>
-          {busy ? "Loading invoices…" : "No invoices yet."}
+          {busy
+            ? "Loading invoices…"
+            : normalizedQuery
+              ? "No invoices match your search."
+              : "No invoices yet."}
         </Text>
       )}
     </View>
@@ -344,6 +377,19 @@ export function InvoicePanel() {
 
 const s = StyleSheet.create({
   panel: { gap: 12 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    gap: 8,
+  },
+  searchInput: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 8 },
+  clearLink: { color: colors.accentDark, fontWeight: "700", fontSize: 13 },
   title: { color: colors.text, fontSize: 24, fontWeight: "700" },
   row: {
     flexDirection: "row",

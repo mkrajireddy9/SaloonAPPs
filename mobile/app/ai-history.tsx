@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,6 +24,7 @@ type HistoryItem = {
 
 export default function AiHistoryScreen() {
   const [items, setItems] = useState<HistoryItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -35,6 +37,23 @@ export default function AiHistoryScreen() {
       .finally(() => setLoading(false));
   }, []);
 
+  const query = searchQuery.trim().toLowerCase();
+  const filteredItems = query
+    ? items.filter((item) => {
+        const recs = (item.recommendations || []).map((r) => r.name).join(" ");
+        return [
+          item.profile?.currentStyle,
+          item.status,
+          recs,
+          new Date(item.createdAt).toLocaleDateString(),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      })
+    : items;
+
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
@@ -46,6 +65,23 @@ export default function AiHistoryScreen() {
         <Text style={s.copy}>
           Your private hairstyle sessions and preview history.
         </Text>
+        {items.length > 0 ? (
+          <View style={s.searchBox}>
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search hairstyle, look or status..."
+              placeholderTextColor={palette.textSubtle}
+              style={s.searchInput}
+              returnKeyType="search"
+            />
+            {searchQuery ? (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <Text style={s.clearText}>Clear</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         {loading ? <ActivityIndicator color={palette.text} /> : null}
         {error ? <Text style={s.error}>{error}</Text> : null}
         {!loading && !items.length ? (
@@ -62,7 +98,13 @@ export default function AiHistoryScreen() {
             </Pressable>
           </View>
         ) : null}
-        {items.map((item) => (
+        {!loading && items.length > 0 && !filteredItems.length ? (
+          <View style={s.empty}>
+            <Text style={s.cardTitle}>No matching sessions</Text>
+            <Text style={s.muted}>Try another hairstyle name or status.</Text>
+          </View>
+        ) : null}
+        {filteredItems.map((item) => (
           <View key={item.id} style={s.card}>
             <Text style={s.cardTitle}>
               {item.profile?.currentStyle || "Hairstyle preview"}
@@ -103,7 +145,21 @@ const s = StyleSheet.create({
     letterSpacing: 0.35,
   },
   title: { color: palette.text, fontSize: 29, ...displayFace, marginTop: 6 },
-  copy: { color: palette.textMuted, lineHeight: 20, marginTop: 8, marginBottom: 18 },
+  copy: { color: palette.textMuted, lineHeight: 20, marginTop: 8, marginBottom: 14 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    marginBottom: 8,
+    gap: 8,
+  },
+  searchInput: { flex: 1, color: palette.text, fontSize: 14, paddingVertical: 8 },
+  clearText: { color: palette.accentDark, fontWeight: "700", fontSize: 13 },
   empty: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 20, padding: 22 },
   card: {
     backgroundColor: palette.surface,

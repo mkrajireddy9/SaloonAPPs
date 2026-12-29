@@ -1,9 +1,10 @@
+import { ToolsScreen } from "./ToolsScreen";
 import { ShellTitle } from "../components/ShellTitle";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { labels, overview, type Overview } from "../../../halo-integrations";
 import { request } from "../api";
-export function Integrations() {
+export function Integrations({ salonAdmin }: { salonAdmin: boolean }) {
   const [data, set] = useState<Overview>();
   const [message, status] = useState("");
   const [section, navigate] = useState("Integrations");
@@ -34,17 +35,18 @@ export function Integrations() {
   );
   return (
     <section className="page">
-      <ShellTitle eyebrow="Notifications" title={section} copy="Manage notification channels, spending limits and delivery logs."/>
+      <ShellTitle eyebrow="Notifications" title={section} copy={section === "My reminders" ? "Choose how you receive booking updates." : "Manage notification channels, spending limits and delivery logs."}/>
       <nav className="halo-operations-tabs" aria-label="Notifications">
-        {["Integrations", "Delivery history"].map(name => <button key={name} aria-pressed={section === name} onClick={() => navigate(name)}>{name}</button>)}
+        {["Integrations", "Delivery history", ...(salonAdmin ? ["My reminders"] : [])].map(name => <button key={name} aria-pressed={section === name} onClick={() => navigate(name)}>{name}</button>)}
       </nav>
-      {(!data || message) && (
+      {section === "My reminders" && salonAdmin && <ToolsScreen role="admin" section="reminders" appointments={[]} />}
+      {section !== "My reminders" && (!data || message) && (
         <div className="integration-heading">
           <span role="status">{message || "Loading settings…"}</span>
           {!data && refresh}
         </div>
       )}
-      {data && (
+      {section !== "My reminders" && data && (
         <>
           <div className="halo-operations-box" hidden={section !== "Integrations"}>
           <div className="integration-heading">

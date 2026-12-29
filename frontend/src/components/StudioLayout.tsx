@@ -20,6 +20,8 @@ import {
   Palette,
   Plus,
   Receipt,
+  Star,
+  BadgeCheck,
   CreditCard,
   Sparkles,
   Tag,
@@ -45,6 +47,9 @@ export type View =
   | "integrations"
   | "subscriptions"
   | "studio"
+  | "reviews"
+  | "memberships"
+  | "billing"
   | "salon"
   | "price-list"
   | "products"
@@ -222,6 +227,7 @@ export function StudioLayout({
     ["Operations", [["subscriptions", "Subscriptions", CreditCard], ["integrations", "Notifications and integrations", Bell]]],
   ] : role === "admin" ? [
     ["Workspace", [["today", "Today", Home], ["register-sales", "Salon register", Receipt], ["customers", "Customers", Users], ["studio", "Studio data", BarChart3]]],
+    ["Guest services", [["reviews", "Reviews", Star], ["memberships", "Memberships", BadgeCheck], ["billing", "Billing", CreditCard]]],
     ["Consultations", [["new", "New consultation", Plus], ["passport", "Hair Passports", BookOpen]]],
     ["Salon management", [["salon", "Salon setup", Settings2], ["price-list", "Services & prices", Tag], ["products", "Products", Package], ["team-access", "Team access", Users], ["subscriptions", "My subscription", CreditCard], ["integrations", "Notifications and integrations", Bell]]],
   ] : [

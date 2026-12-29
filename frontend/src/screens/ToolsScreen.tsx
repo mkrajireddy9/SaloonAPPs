@@ -2,10 +2,12 @@ import { useQuestion } from "../components/ActionDialog";
 import { policy } from "../../../halo-launch";
 import { pdf } from "../documents";
 import { visitDoc, type Invoice } from "../../../halo-documents";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   Download,
   FileText,
@@ -13,6 +15,7 @@ import {
   MessageSquare,
   Printer,
   Save,
+  Search,
   Star,
   X,
 } from "lucide-react";
@@ -80,6 +83,7 @@ export function ToolsScreen({
   const ask = useQuestion();
   const { showToast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewSearch, setReviewSearch] = useState("");
   const [online, setOnline] = useState(false);
   useEffect(() => {
     void request<{ onlinePayments: boolean }>("/auth/features")
@@ -348,6 +352,95 @@ export function ToolsScreen({
     );
   const downloadInvoice = (payment: Payment) =>
     pdf(visitDoc(payment, invoiceAppointment(payment)?.service), ask);
+
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState<
+    "all" | "invoiced" | "uninvoiced" | "balance" | "paid"
+  >("all");
+  const [invoicePage, setInvoicePage] = useState(1);
+  const [invoicePageSize, setInvoicePageSize] = useState(10);
+
+  const invoiceRows = useMemo(() => {
+    const mappedAppointments = appointments
+      .filter((appointment) => appointment.status !== "Cancelled")
+      .map((appointment) => {
+        const payment = payments.find(
+          (item) => item.appointmentId === appointment.id,
+        );
+        return { kind: "appointment" as const, id: appointment.id, appointment, payment };
+      });
+    const orphanPayments =
+      payments.length > appointments.length
+        ? payments
+            .filter((payment) => !invoiceAppointment(payment))
+            .map((payment) => ({
+              kind: "payment" as const,
+              id: payment.id,
+              appointment: undefined,
+              payment,
+            }))
+        : [];
+    return [...mappedAppointments, ...orphanPayments];
+  }, [appointments, payments]);
+
+  const invoiceStats = useMemo(() => {
+    let invoiced = 0;
+    let paid = 0;
+    let balanceDue = 0;
+    let balanceCount = 0;
+    for (const row of invoiceRows) {
+      if (row.payment) {
+        invoiced += 1;
+        if (row.payment.status === "Paid") paid += 1;
+        if (row.payment.status === "Pending") {
+          const bal = Math.max(0, row.payment.total - (row.payment.received || 0));
+          balanceDue += bal;
+          if (bal > 0) balanceCount += 1;
+        }
+      }
+    }
+    return { total: invoiceRows.length, invoiced, paid, balanceDue, balanceCount };
+  }, [invoiceRows]);
+
+  const filteredInvoiceRows = useMemo(() => {
+    const q = invoiceSearch.trim().toLowerCase();
+    return invoiceRows.filter((row) => {
+      if (invoiceFilter === "invoiced" && !row.payment) return false;
+      if (invoiceFilter === "uninvoiced" && row.payment) return false;
+      if (invoiceFilter === "paid" && row.payment?.status !== "Paid") return false;
+      if (invoiceFilter === "balance") {
+        if (!row.payment || row.payment.status !== "Pending") return false;
+        if (row.payment.total - (row.payment.received || 0) <= 0) return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        row.appointment?.service,
+        row.appointment?.date,
+        row.appointment?.status,
+        row.payment?.invoiceNumber,
+        row.payment?.status,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [invoiceRows, invoiceFilter, invoiceSearch]);
+
+  const totalInvoicePages = Math.max(
+    1,
+    Math.ceil(filteredInvoiceRows.length / invoicePageSize),
+  );
+  const currentInvoicePage = Math.min(invoicePage, totalInvoicePages);
+  const visibleInvoiceRows = useMemo(() => {
+    const start = (currentInvoicePage - 1) * invoicePageSize;
+    return filteredInvoiceRows.slice(start, start + invoicePageSize);
+  }, [filteredInvoiceRows, currentInvoicePage, invoicePageSize]);
+
+  useEffect(() => {
+    setInvoicePage(1);
+  }, [invoiceSearch, invoiceFilter, invoicePageSize]);
+
   return (
     <section className="page tools">
       {paymentAction && (
@@ -399,35 +492,79 @@ export function ToolsScreen({
             </div>
           </div>
           {role === "admin" ? (
-            reviews.map((review) => (
-              <div className="review-row" key={review.id}>
-                <div>
-                  <b>
-                    {review.guestName} · {"★".repeat(review.rating)}
-                  </b>
-                  <p>{review.comment}</p>
-                  <small>{review.status}</small>
-                </div>
-                {review.status === "Pending" && (
-                  <span>
+            <>
+              {reviews.length > 0 && (
+                <label className="invoice-search" style={{ maxWidth: "none", marginBottom: 10 }}>
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={reviewSearch}
+                    onChange={(event) => setReviewSearch(event.target.value)}
+                    placeholder="Filter by guest name, comment or status..."
+                    aria-label="Filter reviews"
+                  />
+                  {reviewSearch && (
                     <button
-                      className="icon-button"
-                      title="Publish review"
-                      onClick={() => void updateReview(review.id, "Published")}
+                      type="button"
+                      className="invoice-search-clear"
+                      aria-label="Clear review filter"
+                      onClick={() => setReviewSearch("")}
                     >
-                      <Check size={16} />
+                      <X size={13} />
                     </button>
-                    <button
-                      className="icon-button"
-                      title="Reject review"
-                      onClick={() => void updateReview(review.id, "Rejected")}
-                    >
-                      <X size={16} />
-                    </button>
-                  </span>
-                )}
+                  )}
+                </label>
+              )}
+              <div style={{ maxHeight: 320, overflowY: "auto", paddingRight: 4 }}>
+                {reviews
+                  .filter((review) => {
+                    const q = reviewSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${review.guestName} ${review.comment} ${review.status}`
+                      .toLowerCase()
+                      .includes(q);
+                  })
+                  .map((review) => (
+                    <div className="review-row" key={review.id}>
+                      <div>
+                        <b>
+                          {review.guestName} · {"★".repeat(review.rating)}
+                        </b>
+                        <p>{review.comment}</p>
+                        <small>{review.status}</small>
+                      </div>
+                      {review.status === "Pending" && (
+                        <span>
+                          <button
+                            className="icon-button"
+                            title="Publish review"
+                            onClick={() => void updateReview(review.id, "Published")}
+                          >
+                            <Check size={16} />
+                          </button>
+                          <button
+                            className="icon-button"
+                            title="Reject review"
+                            onClick={() => void updateReview(review.id, "Rejected")}
+                          >
+                            <X size={16} />
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  ))}
               </div>
-            ))
+              {reviews.length > 0 &&
+                !reviews.some((review) => {
+                  const q = reviewSearch.trim().toLowerCase();
+                  return (
+                    !q ||
+                    `${review.guestName} ${review.comment} ${review.status}`
+                      .toLowerCase()
+                      .includes(q)
+                  );
+                }) && <p className="no-results">No reviews match that filter.</p>}
+            </>
           ) : (
             <>
               <div className="rating-picker">
@@ -458,8 +595,7 @@ export function ToolsScreen({
             </>
           )}
         </section>
-        <div className="service-tools-finance">
-          <section className="panel form-panel">
+        <section className="panel form-panel">
             <div className="section-label">
               <span className="round-icon sage">
                 <Bell size={16} />
@@ -565,162 +701,364 @@ export function ToolsScreen({
               </div>
             )}
           </section>
-          <section className="panel form-panel invoice-panel">
-            <div className="section-label">
-              <span className="round-icon butter">
-                <CreditCard size={16} />
-              </span>
-              <div>
-                <b>Payments and invoices</b>
-                <p>{policy}</p>
-                <small>
-                  {online
-                    ? "Secure payments powered by Razorpay."
-                    : "Online payments are disabled. Guests can pay at the salon."}
-                </small>
-              </div>
+      </div>
+      <section className="panel form-panel invoice-panel invoice-panel-full">
+        <div className="invoice-header">
+          <div className="section-label">
+            <span className="round-icon butter">
+              <CreditCard size={16} />
+            </span>
+            <div>
+              <b>Payments and invoices</b>
+              <p>{policy}</p>
+              <small>
+                {online
+                  ? "Secure payments powered by Razorpay."
+                  : "Online payments are disabled. Guests can pay at the salon."}
+              </small>
             </div>
-            {appointments
-              .filter((appointment) => appointment.status !== "Cancelled")
-              .map((appointment) => {
-                const payment = payments.find(
-                  (item) => item.appointmentId === appointment.id,
-                );
-                return (
-                  <div className="invoice-row" key={appointment.id}>
-                    <div>
-                      <b>{appointment.service}</b>
-                      <small>
-                        {appointment.date} · {appointment.status} ·{" "}
-                        {payment ? payment.invoiceNumber : "No invoice yet"}
-                      </small>
-                    </div>
-                    {payment ? (
-                      <span
-                        className={`payment-status ${payment.status.toLowerCase()}`}
-                      >
-                        {payment.status === "Pending" &&
-                        payment.paymentMethod === "PAY_AT_SALON"
-                          ? "Pay at salon"
-                          : payment.status}{" "}
-                        · ₹{payment.total.toLocaleString("en-IN")}
-                        {payment.refundPending && <small>Refund pending</small>}
-                        {payment.status === "Pending" && (
-                          <small>
-                            Balance ₹{payment.total - (payment.received || 0)}
-                          </small>
-                        )}
-                        {payment.status === "Pending" &&
-                          payment.paymentMethod === "ONLINE" &&
-                          appointment.status !== "Cancelled" && (
-                            <button
-                              className="soft"
-                              onClick={() =>
-                                void createPayment(appointment)
-                              }
-                            >
-                              Resume checkout
-                            </button>
-                          )}
-                        {role === "admin" &&
-                          !isPlatformAdmin() &&
-                          !!payment.received && (
-                            <>
-                              {payment.received >
-                                (payment.orderAmount || 0) && (
-                                <button
-                                  className="soft"
-                                  onClick={() => setPaymentAction({ kind: "correct", invoice: payment })}
-                                >
-                                  Correct
-                                </button>
-                              )}
-                              <button
-                                className="soft"
-                                onClick={() => setPaymentAction({ kind: "refund", invoice: payment })}
-                              >
-                                Refund
-                              </button>
-                            </>
-                          )}
-                        {role === "admin" &&
-                          !isPlatformAdmin() &&
-                          payment.status === "Pending" &&
-                          payment.paymentMethod === "PAY_AT_SALON" &&
-                          ["Confirmed", "Completed"].includes(
-                            appointment.status,
-                          ) && (
-                            <button
-                              className="soft"
-                              onClick={() => setPaymentAction({ kind: "collect", invoice: payment })}
-                            >
-                              Record payment
-                            </button>
-                          )}
+          </div>
+          <div className="invoice-summary-grid">
+            <div className="invoice-stat">
+              <span>Records</span>
+              <strong>{invoiceStats.total}</strong>
+            </div>
+            <div className="invoice-stat">
+              <span>Invoiced</span>
+              <strong>{invoiceStats.invoiced}</strong>
+            </div>
+            <div className="invoice-stat">
+              <span>Paid</span>
+              <strong>{invoiceStats.paid}</strong>
+            </div>
+            <div className="invoice-stat is-accent">
+              <span>Balance due</span>
+              <strong>₹{invoiceStats.balanceDue.toLocaleString("en-IN")}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="invoice-toolbar">
+          <label className="invoice-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={invoiceSearch}
+              onChange={(event) => setInvoiceSearch(event.target.value)}
+              placeholder="Search service, date or invoice #..."
+              aria-label="Search payments and invoices"
+            />
+            {invoiceSearch && (
+              <button
+                type="button"
+                className="invoice-search-clear"
+                aria-label="Clear search"
+                onClick={() => setInvoiceSearch("")}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </label>
+          <div className="invoice-filters" role="group" aria-label="Filter invoices">
+            {(
+              [
+                ["all", `All (${invoiceStats.total})`],
+                ["invoiced", `Invoiced (${invoiceStats.invoiced})`],
+                ["uninvoiced", `No invoice (${invoiceStats.total - invoiceStats.invoiced})`],
+                ["balance", `Balance due (${invoiceStats.balanceCount})`],
+                ["paid", `Paid (${invoiceStats.paid})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`invoice-filter-chip ${invoiceFilter === key ? "is-active" : ""}`}
+                onClick={() => setInvoiceFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="invoice-table-wrap">
+          {visibleInvoiceRows.length > 0 ? (
+            <div className="invoice-table">
+              <div className="invoice-table-head" aria-hidden="true">
+                <span>Service & visit</span>
+                <span>Invoice</span>
+                <span>Status & amount</span>
+                <span>Actions</span>
+              </div>
+              {visibleInvoiceRows.map((row) => {
+                if (row.kind === "payment") {
+                  const payment = row.payment;
+                  return (
+                    <div className="invoice-row-v2" key={payment.id}>
+                      <div className="invoice-cell-service">
+                        <b>{payment.invoiceNumber}</b>
+                        <small>Payment record</small>
+                      </div>
+                      <div className="invoice-cell-id">
+                        <span className="invoice-code">{payment.invoiceNumber}</span>
+                      </div>
+                      <div className="invoice-cell-status">
+                        <span
+                          className={`invoice-badge is-${payment.status.toLowerCase()}`}
+                        >
+                          {payment.status}
+                        </span>
+                        <strong className="invoice-amount">
+                          ₹{payment.total.toLocaleString("en-IN")}
+                        </strong>
+                      </div>
+                      <div className="invoice-cell-actions">
                         <button
                           className="icon-button"
                           title="Download invoice"
                           onClick={() => downloadInvoice(payment)}
                         >
-                          <Download size={13} />
+                          <Download size={14} />
                         </button>
                         <button
                           className="icon-button"
                           title="Print invoice"
                           onClick={() => downloadInvoice(payment)}
                         >
-                          <Printer size={13} />
+                          <Printer size={14} />
                         </button>
-                      </span>
-                    ) : (
-                      <button
-                        className="soft invoice-pay"
-                        onClick={() => online
-                          ? setPaymentAction({ kind: "checkout", appointment })
-                          : void createPayment(appointment)}
-                      >
-                        <FileText size={14} />
-                        {online ? "Pay online" : "Pay at salon / invoice"}
-                      </button>
-                    )}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const { appointment, payment } = row;
+                const balance = payment
+                  ? Math.max(0, payment.total - (payment.received || 0))
+                  : 0;
+                const statusLabel = payment
+                  ? payment.status === "Pending" &&
+                    payment.paymentMethod === "PAY_AT_SALON"
+                    ? "Pay at salon"
+                    : payment.status
+                  : "Unbilled";
+                return (
+                  <div className="invoice-row-v2" key={appointment.id}>
+                    <div className="invoice-cell-service">
+                      <b>{appointment.service}</b>
+                      <small>
+                        {appointment.date} · {appointment.status}
+                      </small>
+                    </div>
+                    <div className="invoice-cell-id">
+                      {payment ? (
+                        <span className="invoice-code">{payment.invoiceNumber}</span>
+                      ) : (
+                        <span className="invoice-none">No invoice yet</span>
+                      )}
+                    </div>
+                    <div className="invoice-cell-status">
+                      {payment ? (
+                        <>
+                          <span
+                            className={`invoice-badge is-${payment.status.toLowerCase()}`}
+                          >
+                            {statusLabel}
+                          </span>
+                          <strong className="invoice-amount">
+                            ₹{payment.total.toLocaleString("en-IN")}
+                          </strong>
+                          {payment.status === "Pending" && (
+                            <span className="invoice-balance">
+                              Balance ₹{balance.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                          {payment.refundPending && (
+                            <span className="invoice-balance">Refund pending</span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="invoice-none">—</span>
+                      )}
+                    </div>
+                    <div className="invoice-cell-actions">
+                      {payment ? (
+                        <>
+                          {payment.status === "Pending" &&
+                            payment.paymentMethod === "ONLINE" &&
+                            appointment.status !== "Cancelled" && (
+                              <button
+                                className="soft invoice-action-btn"
+                                onClick={() => void createPayment(appointment)}
+                              >
+                                Resume checkout
+                              </button>
+                            )}
+                          {role === "admin" &&
+                            !isPlatformAdmin() &&
+                            payment.status === "Pending" &&
+                            payment.paymentMethod === "PAY_AT_SALON" &&
+                            ["Confirmed", "Completed"].includes(
+                              appointment.status,
+                            ) && (
+                              <button
+                                className="soft invoice-action-btn"
+                                onClick={() =>
+                                  setPaymentAction({
+                                    kind: "collect",
+                                    invoice: payment,
+                                  })
+                                }
+                              >
+                                Record payment
+                              </button>
+                            )}
+                          {role === "admin" &&
+                            !isPlatformAdmin() &&
+                            !!payment.received && (
+                              <>
+                                {payment.received >
+                                  (payment.orderAmount || 0) && (
+                                  <button
+                                    className="soft invoice-action-btn"
+                                    onClick={() =>
+                                      setPaymentAction({
+                                        kind: "correct",
+                                        invoice: payment,
+                                      })
+                                    }
+                                  >
+                                    Correct
+                                  </button>
+                                )}
+                                <button
+                                  className="soft invoice-action-btn"
+                                  onClick={() =>
+                                    setPaymentAction({
+                                      kind: "refund",
+                                      invoice: payment,
+                                    })
+                                  }
+                                >
+                                  Refund
+                                </button>
+                              </>
+                            )}
+                          <button
+                            className="icon-button"
+                            title="Download invoice"
+                            onClick={() => downloadInvoice(payment)}
+                          >
+                            <Download size={14} />
+                          </button>
+                          <button
+                            className="icon-button"
+                            title="Print invoice"
+                            onClick={() => downloadInvoice(payment)}
+                          >
+                            <Printer size={14} />
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          className="soft invoice-pay invoice-action-btn"
+                          onClick={() =>
+                            online
+                              ? setPaymentAction({
+                                  kind: "checkout",
+                                  appointment,
+                                })
+                              : void createPayment(appointment)
+                          }
+                        >
+                          <FileText size={14} />
+                          {online ? "Pay online" : "Pay at salon / invoice"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
-            {!appointments.length && <p>No appointment invoices yet.</p>}
-            {payments.length > appointments.length &&
-              payments
-                .filter((payment) => !invoiceAppointment(payment))
-                .map((payment) => (
-                  <div className="invoice-row" key={payment.id}>
-                    <div>
-                      <b>{payment.invoiceNumber}</b>
-                      <small>Payment record</small>
-                    </div>
-                    <span
-                      className={`payment-status ${payment.status.toLowerCase()}`}
-                    >
-                      {payment.status} · ₹
-                      {payment.total.toLocaleString("en-IN")}
-                      <button
-                        className="icon-button"
-                        title="Download invoice"
-                        onClick={() => downloadInvoice(payment)}
-                      >
-                        <Download size={13} />
-                      </button>
-                      <button
-                        className="icon-button"
-                        title="Print invoice"
-                        onClick={() => downloadInvoice(payment)}
-                      >
-                        <Printer size={13} />
-                      </button>
-                    </span>
-                  </div>
-                ))}
-          </section>
+            </div>
+          ) : (
+            <div className="invoice-empty">
+              <p>
+                {invoiceRows.length === 0
+                  ? "No appointment invoices yet."
+                  : "No matching invoices found."}
+              </p>
+              {invoiceRows.length > 0 && (
+                <button
+                  type="button"
+                  className="soft"
+                  onClick={() => {
+                    setInvoiceSearch("");
+                    setInvoiceFilter("all");
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+
+        {filteredInvoiceRows.length > 0 && (
+          <div className="invoice-pagination">
+            <div className="invoice-pagination-info">
+              <span>
+                Showing{" "}
+                <strong>
+                  {(currentInvoicePage - 1) * invoicePageSize + 1}–
+                  {Math.min(
+                    currentInvoicePage * invoicePageSize,
+                    filteredInvoiceRows.length,
+                  )}
+                </strong>{" "}
+                of <strong>{filteredInvoiceRows.length}</strong>
+              </span>
+              <label className="invoice-page-size">
+                <span>Rows</span>
+                <select
+                  value={invoicePageSize}
+                  onChange={(event) =>
+                    setInvoicePageSize(Number(event.target.value))
+                  }
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </label>
+            </div>
+            <div className="invoice-pagination-controls">
+              <button
+                type="button"
+                className="soft"
+                disabled={currentInvoicePage <= 1}
+                onClick={() => setInvoicePage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                Prev
+              </button>
+              <span className="invoice-page-indicator">
+                Page {currentInvoicePage} of {totalInvoicePages}
+              </span>
+              <button
+                type="button"
+                className="soft"
+                disabled={currentInvoicePage >= totalInvoicePages}
+                onClick={() =>
+                  setInvoicePage((p) => Math.min(totalInvoicePages, p + 1))
+                }
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
       {isPlatformAdmin() && adminRequests.length > 0 && (
         <section className="panel form-panel">
           <div className="section-label">
