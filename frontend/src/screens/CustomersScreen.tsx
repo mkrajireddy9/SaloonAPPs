@@ -69,6 +69,7 @@ function CustomerAccount({
   const { showToast } = useToast();
   const [profile, setProfile] = useState<CustomerProfile>(emptyProfile);
   const [draft, setDraft] = useState<CustomerProfile>(emptyProfile);
+  const pendingEdits = useRef<Partial<CustomerProfile>>({});
   const [history, setHistory] = useState<PaginatedHistory>({
     items: [],
     total: 0,
@@ -89,7 +90,7 @@ function CustomerAccount({
     void request<CustomerProfile>("/customers/me")
       .then((saved) => {
         setProfile(saved);
-        setDraft(saved);
+        setDraft({ ...saved, ...pendingEdits.current });
       })
       .catch(() => showToast("Could not load your customer profile.", "error"));
   }, []);
@@ -100,8 +101,10 @@ function CustomerAccount({
       .then(setHistory)
       .catch(() => undefined);
   }, [filters]);
-  const update = (key: keyof CustomerProfile, value: string) =>
-    setDraft((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof CustomerProfile, value: string) => {
+    pendingEdits.current = { ...pendingEdits.current, [key]: value };
+    setDraft(current => ({ ...current, [key]: value }));
+  };
   const save = async () => {
     setSaving(true);
     try {
@@ -118,7 +121,7 @@ function CustomerAccount({
         }),
       });
       setProfile(saved);
-      setDraft(saved);
+      setDraft(current => current === draft ? saved : current);
       showToast("Customer profile saved.");
     } catch (error) {
       showToast(

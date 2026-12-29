@@ -15,7 +15,7 @@ export function SalonMediaUploadPanel({
 }) {
   const { showToast } = useToast();
   const [kind, setKind] = useState<"service" | "stylist">("service");
-  const [name, setName] = useState(config.services[0] || "");
+  const [name, setName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
@@ -37,9 +37,7 @@ export function SalonMediaUploadPanel({
   const names = kind === "service" ? config.services : config.stylists;
   const changeKind = (next: "service" | "stylist") => {
     setKind(next);
-    setName(
-      next === "service" ? config.services[0] || "" : config.stylists[0] || "",
-    );
+    setName("");
   };
   const saveImage = async (file: File | undefined) => {
     if (!file || !name) return;
@@ -167,6 +165,7 @@ export function SalonMediaUploadPanel({
       </label>
       <div className="media-upload-row">
         <Dropdown
+          placeholder={kind === "service" ? "Choose service" : "Choose stylist"}
           value={name}
           options={names.map((item) => ({ value: item, label: item }))}
           onChange={setName}

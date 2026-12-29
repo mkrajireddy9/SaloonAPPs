@@ -1,3 +1,4 @@
+import { servicePrice } from "../servicePricing";
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Heart, MapPin, Search, Sparkles } from "lucide-react";
 import { request, authenticatedImageUrl } from "../api";
@@ -174,7 +175,7 @@ function SalonDetails({ salon, close, book }: { salon: PublicSalon; close: () =>
         {(config?.services ?? salon.services).map(name => {
           const item = config?.serviceDetails?.find(service => service.name === name && service.active !== false);
           return <div className="halo-directory-line" key={name}><b>{name}</b>
-            {item && <span>{item.durationMinutes} min · <strong>₹{(item.discountPrice ?? item.price).toLocaleString("en-IN")}</strong></span>}
+            {item && <span>{item.durationMinutes} min · <strong>₹{servicePrice(item).toLocaleString("en-IN")}</strong></span>}
           </div>;
         })}
         <h3>Team</h3>

@@ -1,3 +1,4 @@
+import { servicePrice } from "../servicePricing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -78,7 +79,7 @@ function BookingSelect({
       <Dropdown
         ariaLabel={label}
         value={value}
-        placeholder="Select an option"
+        placeholder={options.length ? (label === "Preferred stylist" ? "Choose stylist" : label) : "No options available"}
         options={options.map(item => ({ value: item, label: getLabel ? getLabel(item) : item }))}
         onChange={onChange}
       />
@@ -144,18 +145,15 @@ export function AppointmentsScreen({
       ).filter((branch) => branch.active !== false),
     [salon],
   );
-  const [month, setMonth] = useState(
-    () => new Date(today.getTime() + 7 * 86400000),
-  );
-  const [branchId, setBranchId] = useState(branches[0]?.id || "main");
+  const [month, setMonth] = useState(() => new Date());
+  const [branchId, setBranchId] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [date, setDate] = useState(
-    toDateValue(new Date(today.getTime() + 7 * 86400000)),
-  );
+  const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [availableTimes, setAvailableTimes] = useState<string[]>([]);
   const [stylist, setStylist] = useState("");
   const [notes, setNotes] = useState("");
+  const phoneEdited = useRef(false);
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
@@ -170,12 +168,12 @@ export function AppointmentsScreen({
     () => calendarDays(rescheduleMonth),
     [rescheduleMonth],
   );
-  const branch = branches.find((item) => item.id === branchId) || branches[0];
+  const branch = branches.find((item) => item.id === branchId);
   const services = branch?.services?.length ? branch.services : salon.services;
   const stylists = branch?.stylists?.length ? branch.stylists : salon.stylists;
   const stylistSchedule = salon.stylistSchedules?.[stylist];
   const rescheduleBranch = rescheduling
-    ? branches.find((item) => item.id === rescheduling.branchId) || branch
+    ? branches.find((item) => item.id === rescheduling.branchId) || branch || branches[0]
     : branch;
   const rescheduleSchedule = rescheduling
     ? salon.stylistSchedules?.[rescheduling.stylist]
@@ -183,32 +181,25 @@ export function AppointmentsScreen({
 
   useEffect(() => {
     if (!branches.some((item) => item.id === branchId))
-      setBranchId(branches[0]?.id || "main");
+      setBranchId("");
   }, [branchId, branches]);
   useEffect(() => {
     void request<{ phone?: string }>("/customers/me")
-      .then((profile) => setPhone(profile.phone || ""))
+      .then(profile => { if (!phoneEdited.current) setPhone(profile.phone || ""); })
       .catch(() => undefined);
   }, []);
   const service = selectedServices.join(", ");
   useEffect(() => {
-    setSelectedServices((current) =>
-      current.filter((item) => services.includes(item)).length
-        ? current.filter((item) => services.includes(item))
-        : services[0]
-          ? [services[0]]
-          : [],
-    );
-    setStylist((current) =>
-      stylists.includes(current) ? current : stylists[0] || "",
-    );
+    setSelectedServices(current => current.every(name => services.includes(name))
+      ? current : current.filter(name => services.includes(name)));
+    setStylist(current => stylists.includes(current) ? current : "");
   }, [branchId, services, stylists]);
   useEffect(() => {
     let active = true;
     setSlotError("");
     setAvailableTimes([]);
-    setLoading(Boolean(branch && service && stylist));
-    if (!branch || !service || !stylist) return undefined;
+    setLoading(Boolean(branch && service && stylist && date));
+    if (!branch || !service || !stylist || !date) return undefined;
     void request<string[]>(
       `/appointments/slots?date=${encodeURIComponent(date)}&salonId=${encodeURIComponent(salon.id || "")}&branchId=${encodeURIComponent(branch.id)}&stylist=${encodeURIComponent(stylist)}&service=${encodeURIComponent(service)}`,
     )
@@ -218,7 +209,7 @@ export function AppointmentsScreen({
         setLoading(false);
         setAvailableTimes(usable);
         setTime((current) =>
-          usable.includes(current) ? current : usable[0] || "",
+          usable.includes(current) ? current : "",
         );
       })
       .catch(() => {
@@ -249,7 +240,7 @@ export function AppointmentsScreen({
         setMoving(false);
         setRescheduleTimes(usable);
         setRescheduleTime((current) =>
-          usable.includes(current) ? current : usable[0] || "",
+          usable.includes(current) ? current : "",
         );
       })
       .catch(() => {
@@ -267,13 +258,27 @@ export function AppointmentsScreen({
 
   const selectDate = (value: string) => {
     setDate(value);
+    setTime("");
     const next = new Date(`${value}T00:00:00`);
     setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
   };
   const selectRescheduleDate = (value: string) => {
     setRescheduleDate(value);
+    setRescheduleTime("");
     const next = new Date(`${value}T00:00:00`);
     setRescheduleMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+  };
+  const startBooking = () => {
+    if (receipt) {
+      setBranchId("");
+      setSelectedServices([]);
+      setStylist("");
+      setDate("");
+      setTime("");
+      setReceipt(null);
+      resetFilters();
+    }
+    changeStep(0);
   };
   const submit = async () => {
     if (saving || !time || !branch || !availableTimes.includes(time)) return;
@@ -409,9 +414,9 @@ export function AppointmentsScreen({
             })}
           </div>
         </div>
-        <b className="visit-line"><Clock3 size={16}/> {formatDate(selected)}</b>
+        <b className="visit-line"><Clock3 size={16}/> {selected ? formatDate(selected) : "Choose a date"}</b>
         <div className="visit-slots" aria-live="polite">
-          {busy ? "Checking availability…" : error || (slots.length ? slots.map(slot => (
+          {!selected ? null : busy ? "Checking availability…" : error || (slots.length ? slots.map(slot => (
             <button key={slot} disabled={saving} aria-pressed={(move ? rescheduleTime : time) === slot}
               onClick={() => move ? setRescheduleTime(slot) : setTime(slot)}>{slot}</button>
           )) : "No slots available for this date.")}
@@ -422,8 +427,7 @@ export function AppointmentsScreen({
 
   const catalog = services.map(name => {
     const item = salon.serviceDetails?.find(entry => entry.active !== false && entry.name === name);
-    const price = item?.discountPrice && item.discountPrice > 0 && item.discountPrice < item.price
-      ? item.discountPrice : item?.price;
+    const price = item ? servicePrice(item) : undefined;
     return { name, price, savings: (item?.price ?? 0) - (price ?? 0), minutes: item?.durationMinutes, offer: item?.offerText };
   });
   const chosen = catalog.filter(item => selectedServices.includes(item.name));
@@ -438,7 +442,7 @@ export function AppointmentsScreen({
     ? money(chosen.reduce((sum, item) => sum + (item.price ?? 0), 0)) : null;
   const duration = chosen.every(item => item.minutes)
     ? chosen.reduce((sum, item) => sum + (item.minutes ?? 0), 0) : 0;
-  const ready = Boolean(branch && service && stylist && time && availableTimes.includes(time) && !loading);
+  const ready = Boolean(branch && service && stylist && date && time && availableTimes.includes(time) && !loading);
   const saved = receipt && appointments.find(item =>
     item.id === receipt.id || (item.date === receipt.date && item.time === receipt.time &&
       item.branchId === receipt.branchId && item.stylist === receipt.stylist &&
@@ -462,7 +466,7 @@ export function AppointmentsScreen({
             <CalendarDays size={16}/> My appointments
           </button>
         ) : step === 4 ? (
-          <button className="primary" onClick={() => changeStep(0)}><Plus size={16}/> Book a visit</button>
+          <button className="primary" onClick={startBooking}><Plus size={16}/> Book a visit</button>
         ) : undefined}
       />
       <BannerStrip onNavigate={onNavigate} collapsible />
@@ -485,12 +489,12 @@ export function AppointmentsScreen({
                   const item = branches.find(entry => entry.id === id);
                   return [item?.name, item?.location].filter(Boolean).join(" · ");
                 }}
-                onChange={id => { setBranchId(id); resetFilters(); }} />
+                onChange={id => { setBranchId(id); setSelectedServices([]); setStylist(""); setDate(""); setTime(""); resetFilters(); }} />
               <div className="visit-row visit-menu-head">
                 <h2>Service menu</h2>
                 <span className="visit-caption" aria-live="polite">{chosen.length} selected</span>
               </div>
-              {(catalog.length > 1 || search || budget || minutes) && <div className="service-finder">
+              {branch && (catalog.length > 1 || search || budget || minutes) && <div className="service-finder">
                 <label><Search size={16}/> Find a service
                   <input type="search" placeholder="Search by name" value={search} onChange={e => setSearch(e.target.value)}/>
                 </label>
@@ -505,13 +509,13 @@ export function AppointmentsScreen({
                 </label>
               </div>}
               <div className="visit-slots visit-filters" role="group" aria-label="Service category">
-                {new Set(services.map(category)).size > 1 && ["All", ...new Set(services.map(category))].map(name =>
+                {branch && new Set(services.map(category)).size > 1 && ["All", ...new Set(services.map(category))].map(name =>
                   <button key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}
               </div>
                 {(search || budget || minutes || filter !== "All") &&
                   <button onClick={resetFilters}>Clear filters <X size={14}/></button>}
               <div className="visit-menu">
-              {!branch || !catalog.length ? <p>No services available.</p> :
+              {!branch ? <p>Choose a branch to see its services.</p> : !catalog.length ? <p>No services available.</p> :
                 !filtered.length ? <p role="status">No services match these filters.</p> : filtered.map(item => {
                   const active = selectedServices.includes(item.name);
                   return (
@@ -530,9 +534,9 @@ export function AppointmentsScreen({
               </div>
             </>}
             {step === 1 && <>
-              <BookingSelect label="Preferred stylist" value={stylist} options={stylists} onChange={setStylist}/>
+              <BookingSelect label="Preferred stylist" value={stylist} options={stylists} onChange={name => { setStylist(name); setDate(""); setTime(""); }}/>
               {salon.stylistProfiles?.[stylist]?.bio && <p>{salon.stylistProfiles[stylist].bio}</p>}
-              {renderSchedule(false)}
+              {stylist && renderSchedule(false)}
             </>}
             {step === 2 && <>
               <h2>Visit details</h2>
@@ -545,6 +549,7 @@ export function AppointmentsScreen({
                 <input id="visit-phone" type="tel" disabled={saving}
                   value={phone}
                   onChange={(event) => {
+                    phoneEdited.current = true;
                     setPhone(event.target.value);
                     if (phoneError) setPhoneError("");
                   }}
@@ -580,9 +585,9 @@ export function AppointmentsScreen({
             </div>)}
             {savings > 0 && <span className="visit-saving">You save {money(savings)} on this visit</span>}
             {!chosen.length && <p>Select a service to continue.</p>}
-            {step > 0 && <div className="visit-itinerary">
+            {step > 0 && stylist && <div className="visit-itinerary">
               <div className="visit-line"><Scissors size={16}/> {stylist}</div>
-              <div className="visit-line"><CalendarDays size={16}/> {formatDate(date)} {ready && time}</div>
+              <div className="visit-line"><CalendarDays size={16}/> {date ? formatDate(date) : "Choose a date"} {ready && time}</div>
             </div>}
             {!!chosen.length && <div className="visit-row visit-total">
               <b>Estimate {duration > 0 && "· " + duration + " min"}</b>

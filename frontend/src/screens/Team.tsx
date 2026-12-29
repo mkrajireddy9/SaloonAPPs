@@ -71,15 +71,16 @@ export function Team() {
         <h2>Enable staff access</h2>
         <label>
           Name
-          <input name="name" required />
+          <input name="name" placeholder="Full name" required />
         </label>
         <label>
           Work email
-          <input type="email" required name="email" />
+          <input type="email" required name="email" placeholder="Work email" />
         </label>
         <label>
           Access
-          <select name="job">
+          <select name="job" defaultValue="" required>
+            <option value="" disabled>Choose access</option>
             <option value="stylist">Stylist</option>
             <option value="reception">Reception</option>
           </select>
@@ -89,7 +90,7 @@ export function Team() {
           <input
             type="number"
             name="commission"
-            defaultValue={0}
+            placeholder="Commission %"
             min={0}
             max={100}
             required

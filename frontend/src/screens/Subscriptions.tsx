@@ -39,7 +39,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   const [data, setData] = useState<Statement>();
   const [salon, select] = useState("");
   const [plan, choose] = useState("");
-  const [cycle, setCycle] = useState<"trial" | "monthly" | "annual">("trial");
+  const [cycle, setCycle] = useState<"" | "trial" | "monthly" | "annual">("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, edit] = useState<Plan>();
@@ -63,6 +63,8 @@ export function Subscriptions({ platform }: { platform: boolean }) {
       setMessage("Saved.");
       edit(undefined);
       select("");
+      choose("");
+      setCycle("");
       await reload().catch(() =>
         setMessage("Saved. Refresh to see the new statement."),
       );
@@ -76,7 +78,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   const { plans, salons, history } = data;
   const current = salons.find((s) => s.id === salon);
   const selected = plans.find((p) => p.name === plan && p.enabled);
-  const price = cycle === "trial" ? 0 : selected?.[cycle];
+  const price = !cycle ? undefined : cycle === "trial" ? 0 : selected?.[cycle];
   const receipts = history.filter((r) => (!salon || r.salon === salon) && (!month || r.starts.startsWith(month)));
   const active = salons.filter((s) => s.active && s.status === "Active");
   const recurring = active.reduce(
@@ -263,9 +265,10 @@ export function Subscriptions({ platform }: { platform: boolean }) {
           <label>
             Term
             <select
-              value={cycle}
+              required value={cycle}
               onChange={(e) => setCycle(e.target.value as typeof cycle)}
             >
+              <option value="" disabled>Choose term</option>
               <option value="trial">14-day trial</option>
               <option value="monthly">Monthly</option>
               <option value="annual">Annual</option>
@@ -279,17 +282,17 @@ export function Subscriptions({ platform }: { platform: boolean }) {
               required
               min={0}
               max={30}
-              defaultValue={3}
+              placeholder="Grace days"
             />
           </label>
-          {cycle !== "trial" && (
+          {cycle && cycle !== "trial" && (
             <label>
               Payment reference
               <input name="reference" required pattern="[A-Za-z0-9_\-]{4,80}" />
             </label>
           )}
-          <button disabled={!selected || busy}>
-            {cycle === "trial" ? "Start trial" : "Record " + money(price || 0)}
+          <button disabled={!selected || !cycle || busy}>
+            {!cycle || !selected ? "Record term" : cycle === "trial" ? "Start trial" : "Record " + money(price || 0)}
           </button>
         </form>
       )}

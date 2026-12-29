@@ -95,12 +95,6 @@ export function SalonSetupScreen({
       ),
     }));
   };
-  const finishNumeric = (name: string, field: "durationMinutes" | "price") =>
-    setNumericDraft((current) => {
-      const next = { ...current };
-      delete next[`${field}-${name}`];
-      return next;
-    });
   const schedules = draft.stylistSchedules || {};
   const profiles = draft.stylistProfiles || {};
   const branches = draft.branches?.length
@@ -133,6 +127,11 @@ export function SalonSetupScreen({
     });
   };
   const save = () => {
+    if (details.some(item => !Number.isInteger(item.durationMinutes) || item.durationMinutes < 1 ||
+        !Number.isInteger(item.price) || item.price < 0 || numericDraft["price-" + item.name] === "")) {
+      showToast("Enter a duration and regular price for each service.", "error");
+      return;
+    }
     const activeBranches = branches.filter((branch) => branch.active !== false);
     const names = activeBranches.map((branch) =>
       branch.name.trim().toLowerCase(),
@@ -233,9 +232,10 @@ export function SalonSetupScreen({
       services: [...current.services, name],
       serviceDetails: [
         ...(current.serviceDetails || current.services.map(emptyDetail)),
-        emptyDetail(name),
+        { ...emptyDetail(name), durationMinutes: 0 },
       ],
     }));
+    setNumericDraft(current => ({...current, ["price-" + name]: "", ["durationMinutes-" + name]: ""}));
     setService("");
   };
   const addStylist = () => {
@@ -735,7 +735,7 @@ export function SalonSetupScreen({
                               event.target.value,
                             )
                           }
-                          onBlur={() => finishNumeric(name, "durationMinutes")}
+                          placeholder="Minutes"
                         />
                         <input
                           type="number"
@@ -746,7 +746,7 @@ export function SalonSetupScreen({
                           onChange={(event) =>
                             updateNumeric(name, "price", event.target.value)
                           }
-                          onBlur={() => finishNumeric(name, "price")}
+                          placeholder="Price"
                         />
                       </div>
                       <input

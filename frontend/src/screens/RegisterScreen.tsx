@@ -82,6 +82,7 @@ export function RegisterScreen({setup}:{setup:(target:"salon"|"prices"|"team-acc
                     {label}
                     <input
                       disabled={r.busy}
+                      placeholder={label}
                       value={r.form[key] || ""}
                       inputMode={numeric ? "decimal" : "text"}
                       onChange={(e) => r.set(key, e.target.value)}

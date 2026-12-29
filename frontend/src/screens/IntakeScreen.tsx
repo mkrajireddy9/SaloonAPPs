@@ -13,18 +13,20 @@ import type { Consultation } from "../types";
 const phonePattern = /^\+?[0-9 ()-]{7,20}$/;
 
 export function IntakeScreen({
+  stylists,
   onBack,
   onStart,
 }: {
+  stylists: string[];
   onBack: () => void;
   onStart: (data: Partial<Consultation>) => void;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [stylist, setStylist] = useState("Meera Nair");
-  const [goal, setGoal] = useState("A cut that feels like me");
-  const [length, setLength] = useState("Shoulder length");
-  const [texture, setTexture] = useState("Wavy");
+  const [stylist, setStylist] = useState("");
+  const [goal, setGoal] = useState("");
+  const [length, setLength] = useState("");
+  const [texture, setTexture] = useState("");
   const [touched, setTouched] = useState({ name: false, phone: false });
   const nameError =
     touched.name && name.trim().length < 2
@@ -35,6 +37,7 @@ export function IntakeScreen({
       ? "Enter a valid phone number."
       : "";
   const valid =
+    Boolean(goal && length && texture && (!stylists.length || stylist)) &&
     name.trim().length >= 2 &&
     (!phone.trim() || phonePattern.test(phone.trim()));
   const start = () => {
@@ -106,7 +109,8 @@ export function IntakeScreen({
               <label>Stylist</label>
               <Dropdown
                 value={stylist}
-                options={["Meera Nair", "Arjun S.", "Nidhi Rao"].map(
+                placeholder={stylists.length ? "Choose stylist" : "No stylists available"}
+                options={stylists.map(
                   (item) => ({ value: item, label: item }),
                 )}
                 onChange={setStylist}
@@ -212,9 +216,9 @@ export function IntakeScreen({
           <section className="panel halo-consultation-review">
             <h2 className="halo-consultation-title">Consultation summary</h2>
             <strong>{name.trim() || "Guest name required"}</strong>
-            <p>{goal}</p>
-            <p>{length} · {texture}</p>
-            <p>Stylist · {stylist}</p>
+            <p>{goal || "Choose a hair goal"}</p>
+            <p>{length || "Select length"} · {texture || "Select texture"}</p>
+            <p>Stylist · {stylist || "Not selected"}</p>
           <button className="primary wide" disabled={!valid} onClick={start}>
             Continue to guided scan <ArrowRight size={17} />
           </button>

@@ -15,16 +15,7 @@ import { useToast } from "../components/Toast";
 import { authenticatedImageUrl } from "../api";
 import { Dropdown } from "../components/Dropdown";
 import type { PriceListItem, Role } from "../types";
-
-const blankItem = (): PriceListItem => ({
-  name: "",
-  durationMinutes: 60,
-  price: 0,
-  discountPercent: 0,
-  discountPrice: 0,
-  offerText: "",
-  active: true,
-});
+import { blankItem, editNumber, numericValue, servicePrice, type NumericField, type ServiceDraft } from "../servicePricing";
 
 export function PriceListScreen({
   role,
@@ -37,51 +28,31 @@ export function PriceListScreen({
   onBack: () => void;
   onSave?: (items: PriceListItem[]) => void | Promise<void>;
 }) {
-  const [draft, setDraft] = useState(items);
-  const [numericDraft, setNumericDraft] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState<ServiceDraft[]>(items);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
   const { showToast } = useToast();
   useEffect(() => {
     setDraft(items);
-    setNumericDraft({});
   }, [items]);
 
-  const update = (index: number, changes: Partial<PriceListItem>) =>
+  const update = (index: number, changes: Partial<ServiceDraft>) =>
     setDraft((current) =>
       current.map((item, itemIndex) =>
         itemIndex === index ? { ...item, ...changes } : item,
       ),
     );
-  const numericValue = (
-    index: number,
-    field: keyof Pick<PriceListItem, "durationMinutes" | "price" | "discountPercent" | "discountPrice">,
-    value?: number,
-  ) => numericDraft[`${field}-${index}`] ?? String(value ?? "");
-  const updateNumeric = (
-    index: number,
-    field: keyof Pick<PriceListItem, "durationMinutes" | "price" | "discountPercent" | "discountPrice">,
-    raw: string,
-  ) => {
-    setNumericDraft((current) => ({ ...current, [`${field}-${index}`]: raw }));
-    const other = field==="discountPercent"?"discountPrice":field==="discountPrice"?"discountPercent":null;
-    if(other) setNumericDraft(current=>({...current,[other+"-"+index]:""}));
-    update(index, { ...(other?{[other]:0}:{}),[field]: raw === "" ? 0 : Number(raw) });
-  };
-  const finishNumeric = (index: number, field: string) =>
-    setNumericDraft((current) => {
-      const next = { ...current };
-      delete next[`${field}-${index}`];
-      return next;
-    });
+  function updateNumeric(index: number, field: NumericField, raw: string) {
+    setDraft(current => current.map((item, i) => i === index ? editNumber(item, field, raw) : item));
+  }
   const pendingService = useRef<number | null>(null);
   const add = () => {
     pendingService.current = draft.length;
     setQuery("");
-    setCategory("All");
+    setCategory("");
     setDraft((current) => [...current, blankItem()]);
     setPage(Math.ceil((draft.length + 1) / pageSize));
   };
@@ -94,7 +65,10 @@ export function PriceListScreen({
     const invalid = draft.find(
       (item) =>
         !item.name.trim() ||
-        Number(item.durationMinutes) < 1 ||
+        item.inputs?.price === "" ||
+        !Number.isInteger(item.durationMinutes) || item.durationMinutes < 1 ||
+        !Number.isInteger(item.price) || !Number.isInteger(item.discountPrice ?? 0) ||
+        (item.discountPrice ?? 0) < 0 ||
         Number(item.price) < 0 ||
         Number(item.discountPercent || 0) < 0 ||
         Number(item.discountPercent || 0) > 100 ||
@@ -110,13 +84,13 @@ export function PriceListScreen({
     }
     const cleaned = draft
       .filter((item) => item.name.trim())
-      .map((item) => ({
+      .map(({ inputs, ...item }) => ({
         ...item,
         name: item.name.trim(),
         price: Number(item.price) || 0,
         durationMinutes: Number(item.durationMinutes) || 0,
         discountPercent: Number(item.discountPercent) || 0,
-        discountPrice: Number(item.discountPrice) || 0,
+        discountPrice: item.discountPercent ? 0 : Number(item.discountPrice) || 0,
       }));
     setSaving(true);
     setMessage("");
@@ -154,13 +128,13 @@ export function PriceListScreen({
     (!query.trim() ||
       item.name.toLowerCase().includes(query.trim().toLowerCase()) ||
       item.offerText?.toLowerCase().includes(query.trim().toLowerCase())) &&
-    (category === "All" || getCategory(item) === category);
+    (!category || category === "All" || getCategory(item) === category);
   const visibleDraft = draft.filter(matches);
   const visiblePublished = published.filter(matches);
   const pageSize = 6;
   const sourceItems = role === "admin" ? visibleDraft : visiblePublished;
   const pageCount = Math.max(1, Math.ceil(sourceItems.length / pageSize));
-  const pageItems = sourceItems.slice((page - 1) * pageSize, page * pageSize);
+  const pageItems: ServiceDraft[] = sourceItems.slice((page - 1) * pageSize, page * pageSize);
   useEffect(
     () => setPage((current) => Math.min(current, pageCount)),
     [pageCount],
@@ -210,6 +184,7 @@ export function PriceListScreen({
         <label className="catalog-category">
           <span>Category</span>
           <Dropdown
+            placeholder="Choose category"
             value={category}
             options={categories.map((item) => ({ value: item, label: item }))}
             onChange={(value) => { setPage(1); setCategory(value); }}
@@ -244,7 +219,7 @@ export function PriceListScreen({
             </span>
             <div>
               <b>Services and discounts</b>
-              <small>Only active services appear in the guest menu.</small>
+              <small>Enter a discount percentage or an offer price. The other field updates automatically.</small>
             </div>
           </div>
           {pageItems.map((item) => {
@@ -260,8 +235,8 @@ export function PriceListScreen({
                 }}
               >
                 <summary>
-                  <span><b>{item.name || "New service"}</b><small>{getCategory(item)} · {item.durationMinutes} min</small></span>
-                  <strong>₹{item.price.toLocaleString("en-IN")}</strong>
+                  <span><b>{item.name || "New service"}</b><small>{item.name ? getCategory(item) : "Service"}{item.durationMinutes > 0 && ` · ${item.durationMinutes} min`}</small></span>
+                  <strong>{item.inputs?.price === "" ? "Set price" : "₹" + item.price.toLocaleString("en-IN")}</strong>
                   <span className="halo-studio-pill">{item.active === false ? "Hidden" : "Active"}</span>
                 </summary>
                 <div className="halo-studio-edit">
@@ -281,11 +256,11 @@ export function PriceListScreen({
                       <input
                         type="number"
                         min="1"
-                        value={numericValue(index, "durationMinutes", item.durationMinutes)}
+                        placeholder="Minutes"
+                        value={numericValue(item, "durationMinutes")}
                         onChange={(event) =>
                           updateNumeric(index, "durationMinutes", event.target.value)
                         }
-                        onBlur={() => finishNumeric(index, "durationMinutes")}
                       />
                       <small>min</small>
                     </div>
@@ -295,11 +270,11 @@ export function PriceListScreen({
                     <input
                       type="number"
                       min="0"
-                      value={numericValue(index, "price", item.price)}
+                      placeholder="Price"
+                      value={numericValue(item, "price")}
                       onChange={(event) =>
                         updateNumeric(index, "price", event.target.value)
                       }
-                      onBlur={() => finishNumeric(index, "price")}
                     />
                   </label>
                   <label>
@@ -309,12 +284,12 @@ export function PriceListScreen({
                       <input
                         type="number"
                         min="0"
-                        max="100"
-                        value={numericValue(index, "discountPercent", item.discountPercent || 0)}
+                        max="100" step="any"
+                        placeholder="Optional"
+                        value={numericValue(item, "discountPercent")}
                         onChange={(event) =>
                           updateNumeric(index, "discountPercent", event.target.value)
                         }
-                        onBlur={() => finishNumeric(index, "discountPercent")}
                       />
                     </div>
                   </label>
@@ -323,11 +298,11 @@ export function PriceListScreen({
                     <input
                       type="number"
                       min="0"
-                      value={numericValue(index, "discountPrice", item.discountPrice || 0)}
+                      placeholder="Optional"
+                      value={numericValue(item, "discountPrice")}
                       onChange={(event) =>
                         updateNumeric(index, "discountPrice", event.target.value)
                       }
-                      onBlur={() => finishNumeric(index, "discountPrice")}
                     />
                   </label>
                   <input
@@ -374,14 +349,8 @@ export function PriceListScreen({
       ) : (
         <section className="price-grid halo-studio-cards">
           {pageItems.map((item) => {
-            const hasOffer = Boolean(
-              item.discountPrice &&
-                item.discountPrice > 0 &&
-                item.discountPrice < item.price,
-            );
-            const displayPrice = hasOffer
-              ? item.discountPrice || item.price
-              : item.price;
+            const displayPrice = servicePrice(item);
+            const hasOffer = displayPrice < item.price;
             return (
               <article className="panel price-card" key={item.name}>
                 <div className="price-card-media">

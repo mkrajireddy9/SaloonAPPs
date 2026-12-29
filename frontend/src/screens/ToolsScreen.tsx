@@ -84,7 +84,7 @@ export function ToolsScreen({
       .catch(() => setOnline(false));
   }, []);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [preferences, setPreferences] = useState({
@@ -158,6 +158,7 @@ export function ToolsScreen({
         ...items.filter((item) => item.id !== saved.id),
       ]);
       setComment("");
+      setRating(0);
       setMessage("");
       showToast("Review and rating saved for approval.");
     } catch {
@@ -492,7 +493,7 @@ export function ToolsScreen({
                 onChange={(event) => setComment(event.target.value)}
                 placeholder="Tell us about your visit..."
               />
-              <button className="primary" onClick={() => void submitReview()}>
+              <button className="primary" disabled={!rating} onClick={() => void submitReview()}>
                 <MessageSquare size={16} />
                 Submit review
               </button>

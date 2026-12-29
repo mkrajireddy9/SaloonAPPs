@@ -28,6 +28,7 @@ import type {
   DashboardSummary,
   Passport,
   PriceListItem,
+  ProductItem,
   PublicSalon,
   Report,
   Role,
@@ -46,6 +47,9 @@ import { HairstyleAiScreen } from "./screens/HairstyleAiScreen";
 
 const workspaceRole = (role: Role): Role =>
   role === "platform_admin" ? "admin" : role;
+
+// Keep the empty list stable when appointment polling refreshes the parent.
+const emptyProducts: ProductItem[] = [];
 
 function AppContent() {
   const { showToast } = useToast();
@@ -558,7 +562,7 @@ function AppContent() {
       serviceDetails: saved,
     }));
   };
-  const saveProducts = async (products: import("./types").ProductItem[]) => {
+  const saveProducts = async (products: ProductItem[]) => {
     const saved = await request<SalonConfig>("/salon/products", {
       method: "PUT",
       body: JSON.stringify({ products }),
@@ -755,13 +759,14 @@ function AppContent() {
         {role === "admin" && !platformAdmin && view === "products" && (
           <ProductsScreen
             role="admin"
-            products={salon.products || []}
+            products={salon.products ?? emptyProducts}
             onBack={() => navigate("studio")}
             onSave={saveProducts}
           />
         )}{" "}
         {role === "admin" && !platformAdmin && view === "new" && (
           <IntakeScreen
+            stylists={salon.stylists}
             onBack={() => navigate("today")}
             onStart={startConsultation}
           />
@@ -858,7 +863,7 @@ function AppContent() {
         {role === "user" && selectedSalonId && view === "products" && (
           <ProductsScreen
             role="user"
-            products={salon.products || []}
+            products={salon.products ?? emptyProducts}
             onBack={() => navigate("appointments")}
           />
         )}

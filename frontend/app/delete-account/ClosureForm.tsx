@@ -17,7 +17,7 @@ async function post(path: string, data: object) {
 
 export function ClosureForm() {
   const [token, setToken] = useState("");
-  const [action, setAction] = useState<SalonAction>("transfer");
+  const [action, setAction] = useState<SalonAction | "">("");
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState("");
@@ -31,7 +31,7 @@ export function ClosureForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (!customer && !token && !action)) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setMessage("");
@@ -74,16 +74,17 @@ export function ClosureForm() {
           <label>Your name<input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>
           <label>New password (12 or more characters)<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required /></label>
         </> : <>
-          <label>Choose an action<select value={action} onChange={e=>{setAction(e.target.value as SalonAction);setMessage("");}}>
+          <label>Choose an action<select required value={action} onChange={e=>{setAction(e.target.value as SalonAction);setMessage("");}}>
+            <option value="" disabled>Choose an action</option>
             {actionKeys.map(key=><option key={key} value={key}>{salonActions[key].label}</option>)}
           </select></label>
-          <p>{salonActions[action].description}</p>
+          {action && <p>{salonActions[action].description}</p>}
           <label>Your salon email<input type="email" name="email" required autoComplete="username" /></label>
           <label>Current password<input type="password" name="password" required autoComplete="current-password" /></label>
           {action === "transfer" && <label>New owner’s email (unused in Halo)<input type="email" name="successor" autoComplete="off" required /></label>}
-          {action !== "cancel-transfer" && confirmation}
+          {action && action !== "cancel-transfer" && confirmation}
         </>}
-        <button className="primary" type="submit">{busy ? "Please wait…" : customer ? sent ? "Permanently delete account" : "Send verification code" : token ? "Accept ownership and replace previous login" : salonActions[action].button}</button>
+        <button className="primary" type="submit">{busy ? "Please wait…" : customer ? sent ? "Permanently delete account" : "Send verification code" : token ? "Accept ownership and replace previous login" : action ? salonActions[action].button : "Choose an action"}</button>
       </fieldset>
     </form>}
     <p role="status">{message}</p>
