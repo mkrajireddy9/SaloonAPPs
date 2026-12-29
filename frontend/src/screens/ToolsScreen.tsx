@@ -75,9 +75,11 @@ function isPlatformAdmin() {
 
 export function ToolsScreen({
   role,
+  section,
   appointments,
 }: {
   role: Role;
+  section: "reviews" | "billing" | "reminders";
   appointments: Appointment[];
 }) {
   const ask = useQuestion();

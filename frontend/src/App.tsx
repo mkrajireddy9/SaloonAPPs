@@ -835,7 +835,11 @@ function AppContent() {
           />
         )}
         {role === "user" && view === "tools" && selectedSalonId && (
-          <ToolsScreen role="user" appointments={appointments} />
+         <ToolsScreen
+         role="user"
+         section="reviews"
+         appointments={appointments}
+       />
         )}{" "}
         {role === "user" &&
           view !== "salons" &&
