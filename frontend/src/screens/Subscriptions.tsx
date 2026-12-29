@@ -1,5 +1,8 @@
+import { useQuestion } from "../components/ActionDialog";
 import { ShellTitle } from "../components/ShellTitle";
-import {pdf} from "../documents";import {termDoc} from "../../../halo-documents"
+import { pdf } from "../documents";
+import { termDoc } from "../../../halo-documents";
+import { FileText, Printer, ReceiptText } from "lucide-react";
 import {Renew} from "./Renew";
 import { useEffect, useState } from "react";
 import { request } from "../api";
@@ -29,6 +32,12 @@ type Receipt = {
   recorded: string;
 };
 type Statement = { salons: Studio[]; plans: Plan[]; history: Receipt[] };
+const dateLabel = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+});
+const monthLabel = new Intl.DateTimeFormat("en-IN", {
+  month: "long", year: "numeric", timeZone: "Asia/Kolkata",
+});
 const money = (value: number) =>
   value.toLocaleString("en-IN", {
     style: "currency",
@@ -36,6 +45,7 @@ const money = (value: number) =>
     maximumFractionDigits: 0,
   });
 export function Subscriptions({ platform }: { platform: boolean }) {
+  const ask = useQuestion();
   const [data, setData] = useState<Statement>();
   const [salon, select] = useState("");
   const [plan, choose] = useState("");
@@ -80,6 +90,8 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   const selected = plans.find((p) => p.name === plan && p.enabled);
   const price = !cycle ? undefined : cycle === "trial" ? 0 : selected?.[cycle];
   const receipts = history.filter((r) => (!salon || r.salon === salon) && (!month || r.starts.startsWith(month)));
+  const months = [...new Set(history.filter(row => !salon || row.salon === salon)
+    .map(row => row.starts.slice(0, 7)))].sort().reverse();
   const active = salons.filter((s) => s.active && s.status === "Active");
   const recurring = active.reduce(
     (sum, s) => sum + s.amount / (s.cycle === "annual" ? 12 : 1),
@@ -88,7 +100,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
   return (
     <section className="page halo-operations-billing">
       <ShellTitle eyebrow={platform ? "Platform admin" : "Salon admin"} title={platform ? "Subscriptions" : "My subscription"}
-        copy="Coverage ends at the start of the date shown, India time. After the grace period, new bookings pause. Existing appointments remain accessible."/>
+        copy={section === "Statements" ? "View subscription history and print or save a statement for each term." : "Coverage ends at the start of the date shown, India time. After the grace period, new bookings pause. Existing appointments remain accessible."}/>
       <nav className="halo-operations-tabs" aria-label="Billing">
         {["Coverage", platform ? "Plans" : "Manage renewal", "Statements"].map(name =>
           <button key={name} aria-pressed={section === name} onClick={() => navigate(name)}>{name}</button>)}
@@ -202,6 +214,7 @@ export function Subscriptions({ platform }: { platform: boolean }) {
               <td><span className="halo-operations-tag">{s.active ? s.status : "Inactive"}</span></td>
               <td>{s.ends || "—"}{s.coveredUntil !== s.ends && <small>Renewed until {s.coveredUntil}</small>}</td>
               <td><button className="soft" aria-pressed={salon === s.id} onClick={() => {
+                setMonth("");
                 select(salon === s.id ? "" : s.id);
                 if (salon !== s.id) requestAnimationFrame(() => document.getElementById("halo-operations-term")?.focus());
               }}>{salon === s.id ? "Show all" : "Manage"}</button></td>
@@ -219,20 +232,19 @@ export function Subscriptions({ platform }: { platform: boolean }) {
       {platform && current?.active && (
         <form className="halo-operations-form" id="halo-operations-term" tabIndex={-1}
           key={salon}
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
             if (
               !selected ||
               price === undefined ||
-              !window.confirm(
-                (cycle === "trial"
-                  ? "Start a 14-day trial"
-                  : "Confirm payment already received of " + money(price)) +
-                  " for " +
-                  current.name +
-                  "? This records a term without charging a card.",
-              )
+              !(await ask({
+                title: cycle === "trial" ? "Start a 14-day trial?" : "Record payment?",
+                detail: current.name + " · " + plan + " · " + cycle + ". " +
+                  (cycle === "trial" ? "" : "Confirm you received " + money(price) + ". ") +
+                  "This records the term without charging a card.",
+                action: cycle === "trial" ? "Start trial" : "Record payment",
+              }))
             )
               return;
             void post("terms", {
@@ -298,25 +310,60 @@ export function Subscriptions({ platform }: { platform: boolean }) {
       )}
       </section>
       {platform && section === "Coverage" && <p>Use Help → Plans to review limits and request an upgrade or downgrade. For automatic billing, stop the old renewal before authorizing the new plan. Paid coverage is preserved.</p>}
-      <section className="panel halo-operations-box" hidden={section !== "Statements"}>
-      <div className="halo-operations-tools">
-        <label>Term starts in<input type="month" value={month} onChange={e => setMonth(e.target.value)}/></label>
-        <div><span className="eyebrow">FINANCIAL RECORD</span><h2>Statement {current?.name || "Overview"}</h2></div>
-        <span>{receipts.length} {receipts.length === 1 ? "entry" : "entries"}</span>
-      </div>
-      {!receipts.length && <p>No terms recorded.</p>}
-      <div className="halo-operations-scroll"><table>
-        <thead><tr><th>Salon</th><th>Coverage</th><th>Amount</th><th>Reference</th><th>Statement</th></tr></thead>
-        <tbody>{receipts.map(r => {
-          const name = salons.find(s => s.id === r.salon)?.name;
-          return <tr key={r.id}><td>{name}<small>{r.plan} · {r.cycle}</small></td>
-            <td>{r.starts} to {r.ends}</td><td>{money(r.amount)}</td>
-            <td>{r.reference || "Trial"}<small>Recorded {new Date(r.recorded).toLocaleDateString("en-IN")}</small></td>
-            <td><button className="soft" onClick={() => pdf(termDoc(r,name))}>Print / save PDF</button></td>
-          </tr>
-        })}</tbody>
-      </table></div>
-      </section>
+      {section === "Statements" && (
+        <section className="billing-statements" aria-label="Subscription statements">
+          <div className="statement-summary">
+            <div aria-live="polite">
+              <span><ReceiptText size={18}/> Total recorded</span>
+              <strong>{money(receipts.reduce((sum, row) => sum + row.amount, 0))}</strong>
+              <small>{receipts.length} {receipts.length === 1 ? "statement" : "statements"} · {current?.name || (platform ? "All salons" : salons[0]?.name)}</small>
+            </div>
+            <div className="statement-filters">
+              {platform && <label>Salon
+                <select value={salon} onChange={event => { select(event.target.value); setMonth(""); }}>
+                  <option value="">All salons</option>
+                  {salons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>}
+              <label>Coverage starts in
+                <select value={month} onChange={event => setMonth(event.target.value)}>
+                  <option value="">All months</option>
+                  {months.map(key => <option key={key} value={key}>{monthLabel.format(new Date(key + "-01"))}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+          <div className="statement-ledger">
+            <h2>Statement history</h2>
+            {!receipts.length && <p>No statements recorded for this selection.</p>}
+            {receipts.map(row => {
+              const name = salons.find(s => s.id === row.salon)?.name;
+              return (
+                <article key={row.id} className="statement-entry">
+                  <div className="statement-plan">
+                    <span><FileText size={21}/></span>
+                    <div><strong>{platform ? name : row.plan}</strong>
+                      <small>{platform && row.plan + " · "}{row.cycle}</small>
+                    </div>
+                  </div>
+                  <div><small>Coverage period</small>
+                    <b>{dateLabel.format(new Date(row.starts))} – {dateLabel.format(new Date(row.ends))}</b>
+                  </div>
+                  <div><small>Recorded {dateLabel.format(new Date(row.recorded))}</small>
+                    <b>{row.reference || (row.cycle === "trial" ? "Free trial" : "No reference")}</b>
+                  </div>
+                  <strong className="statement-amount">{money(row.amount)}</strong>
+                  <button onClick={() => pdf(termDoc(row, name), ask)}
+                    aria-label={`Print or save PDF for ${name || row.plan}, ${row.starts}`}>
+                    <Printer size={16}/> Print / save PDF
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+          <p className="statement-note">Coverage ends at the start of the end date, India time.</p>
+        </section>
+      )}
     </section>
   );
 }

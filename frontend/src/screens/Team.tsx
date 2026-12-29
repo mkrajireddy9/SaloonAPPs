@@ -1,3 +1,4 @@
+import { useQuestion } from "../components/ActionDialog";
 import { useEffect, useState } from "react";
 import { request } from "../api";
 type Worker = {
@@ -12,6 +13,7 @@ type Worker = {
   clockedIn?: string;
 };
 export function Team() {
+  const ask = useQuestion();
   const [rows, set] = useState<Worker[]>([]);
   const [search, setSearch] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -131,8 +133,8 @@ export function Team() {
             {w.enabled && (
               <button
                 disabled={busy}
-                onClick={() => {
-                  if (confirm("End this staff member’s access immediately?"))
+                onClick={async () => {
+                  if (await ask({ title: "Revoke access?", detail: w.name + " will lose staff access immediately.", action: "Revoke access", danger: true }))
                     void change("/" + w.id + "/revoke", {});
                 }}
               >

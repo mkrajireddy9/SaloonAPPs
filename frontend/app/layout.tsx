@@ -13,6 +13,8 @@ import "../src/secondary.css";
 import "../src/overview.css";
 import "../src/auth.css";
 import "../src/fields.css";
+import "../src/dialog.css";
+import { DialogProvider } from "../src/components/ActionDialog";
 import { geometry } from "../../halo-app";
 const tokens={
  "--halo-control":geometry.control+"px","--halo-card":geometry.card+"px",
@@ -31,7 +33,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-halo={target.id} style={tokens}>
-      <body>{children}</body>
+      <body><DialogProvider>{children}</DialogProvider></body>
     </html>
   );
 }

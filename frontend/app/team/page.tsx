@@ -1,4 +1,5 @@
 "use client";
+import { useQuestion } from "../../src/components/ActionDialog";
 import { useState, useEffect, useRef } from "react";
 import { target } from "../../src/target";
 type Diary = {
@@ -17,6 +18,7 @@ type Diary = {
   }[];
 };
 export default function Team() {
+  const ask = useQuestion();
   const [diary, show] = useState<Diary>();
   const [message, set] = useState("");
   const [busy, lock] = useState(false);
@@ -152,12 +154,9 @@ export default function Team() {
                     <button
                       key={status}
                       disabled={busy}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Mark this appointment " + status + "?",
-                          )
-                        )
+                      onClick={async () => {
+                        const action = status === "Cancelled" ? "Cancel visit" : status === "Confirmed" ? "Confirm visit" : "Complete visit";
+                        if (await ask({ title: action + "?", detail: [v.guestName, v.service, v.date, v.time].join(" · "), action, danger: status === "Cancelled" }))
                           void run("visits/" + v.id, { status });
                       }}
                     >

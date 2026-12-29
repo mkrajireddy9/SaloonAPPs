@@ -1,3 +1,4 @@
+import { useQuestion } from "../components/ActionDialog";
 import { policy } from "../../../halo-launch";
 import { pdf } from "../documents";
 import { visitDoc, type Invoice } from "../../../halo-documents";
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { ShellTitle } from "../components/ShellTitle";
+import { PaymentDialog } from "../components/PaymentDialog";
 import { useToast } from "../components/Toast";
 import { enablePushNotifications, request } from "../api";
 import type { Appointment, Role } from "../types";
@@ -75,6 +77,7 @@ export function ToolsScreen({
   role: Role;
   appointments: Appointment[];
 }) {
+  const ask = useQuestion();
   const { showToast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [online, setOnline] = useState(false);
@@ -210,88 +213,32 @@ export function ToolsScreen({
       );
     }
   };
-  const [collecting, setCollecting] = useState(false);
-  async function collect(
-    invoice: Payment,
-    kind: "collect" | "correct" | "refund" = "collect",
-  ) {
-    if (collecting) return;
-    const expected = invoice.received || 0;
-    const amount =
-      kind === "refund"
-        ? expected
-        : Number(
-            window.prompt(
-              kind === "correct"
-                ? "Amount to reverse in whole rupees"
-                : "Amount received in whole rupees",
-              String(
-                kind === "correct"
-                  ? expected - (invoice.orderAmount || 0)
-                  : invoice.total - expected,
-              ),
-            ),
-          );
-    if (!Number.isInteger(amount) || amount < 1) return;
-    const reason =
-      kind === "collect"
-        ? undefined
-        : window.prompt("Reason for " + kind)?.trim();
-    if (kind !== "collect" && (!reason || reason.length < 3)) return;
-    if (
-      !confirm(
-        (kind === "refund"
-          ? invoice.provider === "razorpay"
-            ? "Request Razorpay refund"
-            : "Confirm money already returned"
-          : kind === "correct"
-            ? "Reverse collection"
-            : "Confirm receipt") +
-          " ₹" +
-          amount +
-          " · " +
-          invoice.invoiceNumber +
-          "?",
-      )
-    )
-      return;
-    setCollecting(true);
-    try {
-      const response = await request<{ refundStatus?: string }>(
-        "/payments/" +
-          invoice.id +
-          "/" +
-          (kind === "refund" ? "refund" : "collect"),
-        {
-          method: "POST",
-          body: JSON.stringify(
-            kind === "refund"
-              ? { reason }
-              : { amount, expected, correction: reason },
-          ),
-        },
-      );
-      refreshPayments();
-      showToast(
-        response.refundStatus === "pending"
-          ? "Awaiting provider refund."
-          : "Invoice updated.",
-      );
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Check the invoice.", "error");
-    } finally {
-      setCollecting(false);
+  const [paymentAction, setPaymentAction] = useState<
+    | { kind: "collect" | "correct" | "refund"; invoice: Payment }
+    | { kind: "checkout"; appointment: Appointment }
+    | null
+  >(null);
+  async function submitPayment(amount?: number, reason?: string) {
+    if (!paymentAction) return;
+    if (paymentAction.kind === "checkout") {
+      setPaymentAction(null);
+      return createPayment(paymentAction.appointment, amount);
     }
+    const { invoice, kind } = paymentAction;
+    const response = await request<{ refundStatus?: string }>(
+      "/payments/" + invoice.id + "/" + (kind === "refund" ? "refund" : "collect"),
+      {
+        method: "POST",
+        body: JSON.stringify(kind === "refund"
+          ? { reason }
+          : { amount, expected: invoice.received || 0, correction: reason }),
+      },
+    );
+    setPaymentAction(null);
+    refreshPayments();
+    showToast(response.refundStatus === "pending" ? "Awaiting provider refund." : "Invoice updated.");
   }
-  const createPayment = async (appointment: Appointment, resume = false) => {
-    const advance =
-      !resume && online
-        ? window.prompt(
-            "Online payment in whole rupees. Leave blank for full payment.",
-            "",
-          )
-        : "";
-    if (advance === null) return;
+  const createPayment = async (appointment: Appointment, advance?: number) => {
     try {
       const result = await request<
         Payment & {
@@ -306,7 +253,7 @@ export function ToolsScreen({
         method: "POST",
         body: JSON.stringify({
           appointmentId: appointment.id,
-          advance: advance ? Number(advance) : undefined,
+          advance,
           idempotencyKey: `${appointment.id}-checkout-${Date.now()}`,
         }),
       });
@@ -400,9 +347,20 @@ export function ToolsScreen({
       (appointment) => appointment.id === payment.appointmentId,
     );
   const downloadInvoice = (payment: Payment) =>
-    pdf(visitDoc(payment, invoiceAppointment(payment)?.service));
+    pdf(visitDoc(payment, invoiceAppointment(payment)?.service), ask);
   return (
     <section className="page tools">
+      {paymentAction && (
+        <PaymentDialog
+          kind={paymentAction.kind}
+          invoice={paymentAction.kind === "checkout" ? undefined : paymentAction.invoice}
+          service={paymentAction.kind === "checkout"
+            ? paymentAction.appointment.service
+            : invoiceAppointment(paymentAction.invoice)?.service}
+          onCancel={() => setPaymentAction(null)}
+          onSubmit={submitPayment}
+        />
+      )}
       <ShellTitle
         eyebrow={role === "admin" ? "STUDIO MANAGEMENT" : "YOUR ACCOUNT"}
         title={
@@ -658,7 +616,7 @@ export function ToolsScreen({
                             <button
                               className="soft"
                               onClick={() =>
-                                void createPayment(appointment, true)
+                                void createPayment(appointment)
                               }
                             >
                               Resume checkout
@@ -672,18 +630,14 @@ export function ToolsScreen({
                                 (payment.orderAmount || 0) && (
                                 <button
                                   className="soft"
-                                  disabled={collecting}
-                                  onClick={() =>
-                                    void collect(payment, "correct")
-                                  }
+                                  onClick={() => setPaymentAction({ kind: "correct", invoice: payment })}
                                 >
                                   Correct
                                 </button>
                               )}
                               <button
                                 className="soft"
-                                disabled={collecting}
-                                onClick={() => void collect(payment, "refund")}
+                                onClick={() => setPaymentAction({ kind: "refund", invoice: payment })}
                               >
                                 Refund
                               </button>
@@ -698,8 +652,7 @@ export function ToolsScreen({
                           ) && (
                             <button
                               className="soft"
-                              disabled={collecting}
-                              onClick={() => void collect(payment)}
+                              onClick={() => setPaymentAction({ kind: "collect", invoice: payment })}
                             >
                               Record payment
                             </button>
@@ -722,7 +675,9 @@ export function ToolsScreen({
                     ) : (
                       <button
                         className="soft invoice-pay"
-                        onClick={() => void createPayment(appointment)}
+                        onClick={() => online
+                          ? setPaymentAction({ kind: "checkout", appointment })
+                          : void createPayment(appointment)}
                       >
                         <FileText size={14} />
                         {online ? "Pay online" : "Pay at salon / invoice"}

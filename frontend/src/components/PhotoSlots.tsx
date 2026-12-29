@@ -1,3 +1,4 @@
+import { useQuestion } from "./ActionDialog";
 import { Camera, GalleryHorizontal, ImagePlus, Images, Upload, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -17,6 +18,7 @@ const privateSlots = [
 ];
 
 export function PhotoSlots({ salon = false }: { salon?: boolean }) {
+  const ask = useQuestion();
   const [rows, set] = useState<Array<{ id: string; purpose: string }>>([]);
   const [message, status] = useState("");
   const [busy, working] = useState(false);
@@ -26,13 +28,16 @@ export function PhotoSlots({ salon = false }: { salon?: boolean }) {
   }, []);
   async function change(kind: string, file?: File, id?: string) {
     if (
-      !window.confirm(
-        id
-          ? "Delete this image?"
+      !(await ask({
+        title: id ? "Delete photo?" : salon ? "Publish photo?" : "Save private photo?",
+        action: id ? "Delete photo" : salon ? "Publish photo" : "Save photo",
+        danger: Boolean(id),
+        detail: id
+          ? "This permanently removes the selected " + kind + " photo."
           : salon
             ? "Publish this photo to Halo customers? Confirm you have permission."
             : "Allow Halo to store this private photo until deleted or its retention period expires?",
-      )
+      }))
     )
       return;
     try {

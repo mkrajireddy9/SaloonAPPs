@@ -1,0 +1,93 @@
+dialog.halo-action {
+  width: min(480px, calc(100vw - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 28px 90px #26131835;
+  background: white;
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.halo-action::backdrop { background: #25191e80; backdrop-filter: blur(5px); }
+body:has(.halo-action[open]) { overflow: hidden; }
+.halo-action .action-heading, .halo-action .action-invoice, .halo-action .action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.halo-action .action-heading { margin-bottom: 22px; }
+.halo-action .action-heading > span, .halo-action .action-heading button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
+  background: var(--sage);
+  color: var(--rust);
+}
+.halo-action .action-heading button {
+  margin-left: auto;
+  background: var(--cream);
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+}
+.halo-action .action-heading h2 {
+  margin: 0;
+  font: 400 clamp(24px, 4vw, 30px)/1.1 var(--display);
+  letter-spacing: -.035em;
+}
+.halo-action .action-invoice {
+  background: var(--cream);
+  border-radius: 14px;
+  padding: 16px;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.halo-action .action-invoice > div + div { flex: none; text-align: right; }
+.halo-action .action-invoice b { font: 500 26px/1.12 var(--display); color: var(--rust); }
+.halo-action .action-invoice small { display: block; color: var(--muted); font: 500 12px/1.6 var(--font-sans); }
+.halo-action form { display: grid; gap: 16px; }
+.halo-action p { margin: 0; color: var(--muted); font: 400 14px/1.55 var(--font-sans); }
+.halo-action p[role=alert] { color: #a32230; }
+.halo-action form label { display: grid; gap: 7px; font: 650 14px/1.4 var(--font-sans); color: var(--ink); letter-spacing: normal; }
+.halo-action input { width: 100%; }
+.halo-action .action-currency { position: relative; }
+.halo-action .action-currency > span { position: absolute; top: 50%; transform: translateY(-50%); left: 15px; font-size: 18px; color: var(--rust); }
+html[data-halo] body dialog.halo-action .action-currency input[inputmode=numeric] { padding-left: 36px; }
+.halo-action .action-buttons {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.halo-action > .action-buttons { margin-top: 24px; }
+.halo-action .action-buttons button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: 650 14px/1.4 var(--font-sans);
+  background: white;
+  color: var(--ink);
+}
+.halo-action .action-buttons .action-submit { background: var(--rust); color: white; border-color: transparent; }
+.halo-action[data-danger] .action-buttons .action-submit { background: #a32b39; }
+.halo-action button:hover:enabled { filter: brightness(.94); }
+.halo-action button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 480px) {
+  .halo-action .action-buttons button { flex: 1 1 auto; }
+  .halo-action .action-heading { gap: 8px; }
+}

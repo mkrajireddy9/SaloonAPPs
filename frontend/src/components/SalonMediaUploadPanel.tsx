@@ -1,3 +1,4 @@
+import { useQuestion } from "./ActionDialog";
 import {PhotoSlots} from "./PhotoSlots";
 import { useMemo, useState } from "react";
 import { ImagePlus, Scissors, Trash2, UserRound, Upload } from "lucide-react";
@@ -13,6 +14,7 @@ export function SalonMediaUploadPanel({
   config: SalonConfig;
   onSave: (config: SalonConfig) => void | Promise<void>;
 }) {
+  const ask = useQuestion();
   const { showToast } = useToast();
   const [kind, setKind] = useState<"service" | "stylist">("service");
   const [name, setName] = useState("");
@@ -88,7 +90,7 @@ export function SalonMediaUploadPanel({
     if (
       !currentImage ||
       !name ||
-      !window.confirm(`Remove the ${kind} image for ${name}?`)
+      !(await ask({ title: "Remove photo?", detail: `Remove the ${kind} image for ${name}?`, action: "Remove photo", danger: true }))
     )
       return;
     setRemoving(true);

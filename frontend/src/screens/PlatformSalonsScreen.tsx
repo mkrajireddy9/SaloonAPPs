@@ -1,3 +1,4 @@
+import { useQuestion } from "../components/ActionDialog";
 import { useEffect, useState } from "react";
 import { Building2, Check, CheckCircle2, Copy, RefreshCw, ShieldOff, X } from "lucide-react";
 import { ShellTitle } from "../components/ShellTitle";
@@ -35,6 +36,7 @@ type AdminRequest = {
 };
 
 export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
+  const ask = useQuestion();
   const { showToast } = useToast();
   const [salons, setSalons] = useState<PlatformSalon[]>([]);
   const [metrics, setMetrics] = useState<PlatformMetrics[]>([]);
@@ -134,8 +136,8 @@ export function PlatformSalonsScreen({ onBack }: { onBack: () => void }) {
             </div>
             <div className="halo-operations-tools">
               <span className={`request-status ${item.adminApprovalStatus}`}>{item.adminApprovalStatus}</span>
-              <button className="soft" onClick={() => window.confirm("Approve admin access for " + item.email + "?") && void updateRequest(item.id, true)}><Check size={14} /> Approve</button>
-              {item.adminApprovalStatus === "pending" && <button className="soft danger" onClick={() => window.confirm("Reject admin access for " + item.email + "?") && void updateRequest(item.id, false)}><X size={14} /> Reject</button>}
+              <button className="soft" onClick={async () => await ask({ title: "Approve admin access?", detail: item.email + " · " + (item.salon?.name || "Salon request"), action: "Approve", danger: false }) && void updateRequest(item.id, true)}><Check size={14} /> Approve</button>
+              {item.adminApprovalStatus === "pending" && <button className="soft danger" onClick={async () => await ask({ title: "Reject admin access?", detail: item.email + " · " + (item.salon?.name || "Salon request"), action: "Reject", danger: true }) && void updateRequest(item.id, false)}><X size={14} /> Reject</button>}
             </div>
           </div>)}
           {!requests.length && <p className="admin-request-empty">No pending admin access requests.</p>}

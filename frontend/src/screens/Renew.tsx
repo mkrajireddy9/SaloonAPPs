@@ -1,3 +1,4 @@
+import { useQuestion } from "../components/ActionDialog";
 import { useState, useEffect } from "react";
 import { request } from "../api";
 
@@ -18,6 +19,7 @@ type Status = {
   };
 };
 export function Renew({ plans }: { plans: Choice[] }) {
+  const ask = useQuestion();
   const [info, set] = useState<Status>(),
     [message, say] = useState(""),
     [busy, lock] = useState(false);
@@ -63,12 +65,8 @@ export function Renew({ plans }: { plans: Choice[] }) {
           )}
           <button
             disabled={busy}
-            onClick={() => {
-              if (
-                confirm(
-                  "Stop recurring charges? Paid coverage remains available.",
-                )
-              )
+            onClick={async () => {
+              if (await ask({ title: "Stop automatic renewal?", detail: "Recurring charges will stop. Paid coverage remains available.", action: "Stop renewal", danger: true }))
                 void run({}, true);
             }}
           >
@@ -91,18 +89,8 @@ export function Renew({ plans }: { plans: Choice[] }) {
                     <button
                       key={p.name + c}
                       disabled={busy}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            "Prepare " +
-                              p.name +
-                              " at ₹" +
-                              p[c] +
-                              " " +
-                              c +
-                              "?",
-                          )
-                        )
+                      onClick={async () => {
+                        if (await ask({ title: "Set up automatic renewal?", detail: p.name + " · ₹" + p[c] + " " + c + ". Authorize recurring payments on Razorpay.", action: "Continue" }))
                           void run({ plan: p.name, cycle: c, amount: p[c] });
                       }}
                     >
