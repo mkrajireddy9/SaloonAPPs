@@ -142,10 +142,8 @@
 .halo-schedule-empty { display: grid; justify-items: center; gap: 14px; padding: 56px 0; color: var(--muted); }
 .halo-schedule-tools, .halo-schedule-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .halo-schedule-tools select { flex: 1 1 130px; max-width: 100%; }
-.halo-schedule-search { position: relative; flex: 2 1 260px; min-width: 0; }
-.halo-schedule-search svg { position: absolute; left: 12px; top: calc(50% - 8px); color: var(--muted); }
-.halo-schedule .halo-schedule-search input { padding-left: 38px; width: 100%; }
-.halo-schedule .halo-schedule-bar input { width: 155px; }
+.halo-schedule-search { flex: 2 1 260px; }
+.halo-schedule .halo-schedule-bar input { width: 166px; }
 .halo-schedule-bar .halo-schedule-tabs { margin-left: auto; }
 .halo-schedule-grid {
   display: grid;

@@ -136,10 +136,10 @@ export function TodayScreen({
         </div>
       ) : (
         <div className="panel halo-schedule-tools">
-          <div className="halo-schedule-search"><Search size={17}/>
+          <label className="halo-schedule-search"><Search size={17} aria-hidden="true"/>
             <input type="search" aria-label="Search appointments" placeholder="Guest, phone, service or date"
               value={query} onChange={e => search(e.target.value)}/>
-          </div>
+          </label>
           <select aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="">All statuses</option>
             {["Requested", "Confirmed", "Cancelled"].map(s => <option key={s}>{s}</option>)}

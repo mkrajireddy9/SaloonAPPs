@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -12,6 +11,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { Dropdown } from "../components/Dropdown";
 import { ShellTitle } from "../components/ShellTitle";
 import { useToast } from "../components/Toast";
 import { getApiErrorMessage, PHONE_PATTERN, request } from "../api";
@@ -72,91 +72,17 @@ function BookingSelect({
   getLabel?: (option: string) => string;
   onChange: (value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState(
-    Math.max(0, options.indexOf(value)),
-  );
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const selectedIndex = Math.max(0, options.indexOf(value));
-  const selectedLabel = options[selectedIndex]
-    ? getLabel
-      ? getLabel(options[selectedIndex])
-      : options[selectedIndex]
-    : "Select an option";
-  useEffect(() => setHighlighted(selectedIndex), [selectedIndex]);
-  useEffect(() => {
-    const close = (event: MouseEvent) => {
-      if (
-        wrapperRef.current &&
-        !wrapperRef.current.contains(event.target as Node)
-      )
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-  const choose = (option: string) => {
-    onChange(option);
-    setOpen(false);
-  };
-  const move = (direction: number) =>
-    setHighlighted((current) =>
-      Math.min(options.length - 1, Math.max(0, current + direction)),
-    );
   return (
-    <div className="field booking-select-field" ref={wrapperRef}>
-      <label>{label}</label>
-      <div className={`booking-select${open ? " is-open" : ""}`}>
-        <button
-          type="button"
-          className="booking-select-trigger"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          onClick={() => setOpen((current) => !current)}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setOpen(true);
-              move(1);
-            }
-            if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setOpen(true);
-              move(-1);
-            }
-            if (event.key === "Enter" && open) {
-              event.preventDefault();
-              if (options[highlighted]) choose(options[highlighted]);
-            }
-            if (event.key === "Escape") setOpen(false);
-          }}
-        >
-          <span>{selectedLabel}</span>
-          <ChevronDown size={16} aria-hidden="true" />
-        </button>
-        {open && (
-          <div
-            className="booking-select-menu"
-            role="listbox"
-            aria-label={label}
-          >
-            {options.map((option, index) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected={option === value}
-                className={`booking-select-option${index === highlighted ? " is-highlighted" : ""}${option === value ? " is-selected" : ""}`}
-                key={option}
-                onMouseEnter={() => setHighlighted(index)}
-                onClick={() => choose(option)}
-              >
-                {getLabel ? getLabel(option) : option}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <label className="field">
+      <span>{label}</span>
+      <Dropdown
+        ariaLabel={label}
+        value={value}
+        placeholder="Select an option"
+        options={options.map(item => ({ value: item, label: getLabel ? getLabel(item) : item }))}
+        onChange={onChange}
+      />
+    </label>
   );
 }
 

@@ -1,3 +1,4 @@
+import { Camera, GalleryHorizontal, ImagePlus, Images, Upload, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   authenticatedImageUrl,
@@ -5,6 +6,16 @@ import {
   request,
   uploadFile,
 } from "../api";
+const publicSlots = [
+  { kind: "logo", title: "Salon logo", icon: ImagePlus },
+  { kind: "cover", title: "Cover photo", icon: GalleryHorizontal },
+  { kind: "gallery", title: "Gallery photos", icon: Images },
+];
+const privateSlots = [
+  { kind: "profile", title: "Profile photo", icon: UserRound },
+  { kind: "reference", title: "Reference photos", icon: Camera },
+];
+
 export function PhotoSlots({ salon = false }: { salon?: boolean }) {
   const [rows, set] = useState<Array<{ id: string; purpose: string }>>([]);
   const [message, status] = useState("");
@@ -37,13 +48,17 @@ export function PhotoSlots({ salon = false }: { salon?: boolean }) {
     }
   }
   return (
-    <section>
+    <section className="photo-slots" aria-busy={busy}>
       <h3>{salon ? "Salon branding and gallery" : "Private photos"}</h3>
-      {(salon ? ["logo", "cover", "gallery"] : ["profile", "reference"]).map(
-        (kind) => (
-          <div key={kind} style={{ marginBlock: 14 }}>
-            <label>
-              Upload {kind} photo
+      <p>{salon ? "Visible to Halo customers after you confirm." : "Only upload photos you have permission to share."} JPEG, PNG or WebP.</p>
+      <div className="photo-slot-grid">
+      {(salon ? publicSlots : privateSlots).map(
+        ({kind, title, icon: Icon}) => (
+          <div key={kind} className="photo-slot">
+            <label className="photo-target">
+              <Icon size={26} aria-hidden="true"/>
+              <strong>{title}</strong>
+              <span><Upload size={16}/> Upload photo</span>
               <input
                 type="file"
                 disabled={busy}
@@ -58,7 +73,7 @@ export function PhotoSlots({ salon = false }: { salon?: boolean }) {
             {rows
               .filter((r) => r.purpose === kind)
               .map((r) => (
-                <div key={r.id}>
+                <div key={r.id} className="photo-thumbnail">
                   <img
                     alt={kind}
                     src={authenticatedImageUrl("/media/" + r.id + "?thumb=1")}
@@ -76,7 +91,8 @@ export function PhotoSlots({ salon = false }: { salon?: boolean }) {
           </div>
         ),
       )}
-      <p role="status">{message}</p>
+      </div>
+      {message && <p role="status">{message}</p>}
     </section>
   );
 }

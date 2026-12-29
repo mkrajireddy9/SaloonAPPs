@@ -140,6 +140,7 @@ export function SalonMediaUploadPanel({
       </div>
       <div className="media-upload-tabs">
         <button
+          aria-pressed={kind === "service"}
           className={kind === "service" ? "soft" : "text-button"}
           onClick={() => changeKind("service")}
         >
@@ -147,6 +148,7 @@ export function SalonMediaUploadPanel({
           Service image
         </button>
         <button
+          aria-pressed={kind === "stylist"}
           className={kind === "stylist" ? "soft" : "text-button"}
           onClick={() => changeKind("stylist")}
         >
@@ -178,12 +180,16 @@ export function SalonMediaUploadPanel({
             ? "Uploading..."
             : currentImage
               ? "Replace image"
-              : "Choose image"}
+              : "Upload photo"}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={uploading || removing || !name || !consentGiven}
-            onChange={(event) => void saveImage(event.target.files?.[0])}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void saveImage(file);
+            }}
           />
         </label>
         {currentImage && (

@@ -12,6 +12,7 @@ import "../src/consultation.css";
 import "../src/secondary.css";
 import "../src/overview.css";
 import "../src/auth.css";
+import "../src/fields.css";
 import { geometry } from "../../halo-app";
 const tokens={
  "--halo-control":geometry.control+"px","--halo-card":geometry.card+"px",

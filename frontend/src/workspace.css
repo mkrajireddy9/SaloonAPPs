@@ -104,8 +104,7 @@ html[data-halo] {
 }
 .workspace .primary:hover {background: var(--halo-alt)}
 .workspace button:disabled {opacity: .58; cursor: not-allowed}
-.workspace .field :is(input:not([type=checkbox],[type=radio]),select,textarea),
-.workspace .booking-select-trigger {
+.workspace .field :is(input:not([type=checkbox],[type=radio]),select,textarea) {
   width: 100%; min-width: 0; background: white; border: 1px solid var(--line);
   color: var(--ink); border-radius: var(--halo-control); padding: 12px;
 }

@@ -40,7 +40,7 @@
   flex-wrap: wrap;
 }
 .visit-row { justify-content: space-between; }
-.visit-line svg, .visit-flow .booking-select-trigger svg { color: var(--rust); flex: none; }
+.visit-line svg { color: var(--rust); flex: none; }
 .visit-caption, .visit-entry time {
   color: var(--rust);
   font: 800 11px/1.5 var(--font-sans);
@@ -180,7 +180,7 @@
 .visit-itinerary { display: grid; gap: 10px; }
 .visit-total strong { font: 400 28px/1.1 var(--display); color: var(--rust); }
 .visit-summary .primary { width: 100%; }
-.visit-flow .calendar-panel, .visit-flow .booking-select-menu { background: white; }
+.visit-flow .calendar-panel { background: white; }
 .visit-flow .calendar-header b { font: 400 21px/1.3 var(--display); }
 .visit-flow .calendar-header .icon-button, .visit-flow .calendar-weekdays span { color: var(--muted); }
 .visit-flow .calendar-day:not(.selected) { background: var(--cream); color: var(--ink); }

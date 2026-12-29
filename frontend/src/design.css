@@ -173,7 +173,7 @@ body, .app, .business-page, .login-page {
 }
 .app .panel { min-width: 0; background-color: white; }
 .app .field :is(input:not([type=checkbox],[type=radio]), textarea, select),
-.app .booking-select-trigger, .halo-help input, .business-page :is(input, select) {
+.halo-help input, .business-page :is(input, select) {
   border-radius: var(--halo-control);
   border: 1px solid var(--line);
   background: var(--halo-subtle);
@@ -210,14 +210,12 @@ body, .app, .business-page, .login-page {
 
 /* Visit selection, history and invoices */
 .app .calendar-day { min-width: 0; min-height: 44px; font-variant-numeric: tabular-nums; }
-.app .calendar-day.selected, .app .tags button.selected, .app .booking-select-option.is-selected {
+.app .calendar-day.selected, .app .tags button.selected {
   background: var(--dark);
   color: white;
   border-color: var(--dark);
 }
 .app .calendar-day.selected small { color: var(--halo-accent); }
-.app .booking-select-option { min-height: 44px; }
-.app .booking-select-option.is-highlighted:not(.is-selected) { color: var(--ink); background: var(--sage); }
 .app .appointment-card, .app .request-row { font-variant-numeric: tabular-nums; }
 .app .invoice-row { align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
 .app .invoice-row > div { flex: 1 1 160px; overflow-wrap: anywhere; }
