@@ -6136,18 +6136,6 @@ button:hover:not(:disabled) svg {
 .login-error {
   display: none;
 }
-.login-page::after {
-  content: "© 2026 Halo Salon. All rights reserved.";
-  position: fixed;
-  left: 0;
-  right: 47.5%;
-  bottom: 18px;
-  text-align: center;
-  color: #a8b9ad;
-  font-size: 12px;
-  letter-spacing: 0.15px;
-  pointer-events: none;
-}
 .recovery-page {
   display: grid;
   grid-template-columns: 1fr;
@@ -6187,35 +6175,10 @@ button:hover:not(:disabled) svg {
 .recovery-page .login-form > input { width: 100%; }
 .recovery-page .login-error { display: block; }
 .recovery-page .demo-hint { line-height: 1.5; }
-.app::after {
-  content: "© 2026 Halo Salon. All rights reserved.";
-  position: fixed;
-  left: 260px;
-  right: 20px;
-  bottom: 12px;
-  text-align: center;
-  color: #9aa39c;
-  font-size: 11px;
-  letter-spacing: 0.15px;
-  pointer-events: none;
-  z-index: 2;
-}
 @media (max-width: 720px) {
   .recovery-page { padding: 20px 16px 52px; }
   .recovery-page .login-panel { min-height: auto; }
   .recovery-page .login-form { padding: 30px 24px 34px; }
-  .login-page::after {
-    left: 0;
-    right: 0;
-    bottom: 12px;
-    color: #8a928c;
-  }
-  .app::after {
-    left: 12px;
-    right: 12px;
-    bottom: 76px;
-    font-size: 8px;
-  }
 }
 .login-art::before {
   content: "";

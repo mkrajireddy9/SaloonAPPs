@@ -4,6 +4,13 @@
 .halo-operations-tabs button { background:transparent; color:var(--muted); border:0; border-radius:10px; padding:12px 16px; font-weight:600 }
 .halo-operations-tabs button[aria-pressed=true], .halo-operations-tag, .halo-operations-note { background:var(--sage); color:var(--rust) }
 .halo-operations-tools { justify-content:space-between; align-items:end; gap:14px }
+.integration-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.workspace .page .integration-heading button.soft { min-height:var(--field-height); }
+.delivery-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; width:min(100%,285px); }
+@media (max-width:600px) {
+  .delivery-actions { width:100%; gap:8px; }
+  .delivery-actions .soft { padding-inline:10px; }
+}
 .halo-operations-tools label, .halo-operations-form label { display:grid; gap:7px; min-width:0; color:var(--muted); font-size:13px }
 .halo-operations-tools label { flex:1 1 160px }
 .halo-operations-tools label:first-child { flex-grow:3 }

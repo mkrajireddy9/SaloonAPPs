@@ -1,5 +1,6 @@
 import { ShellTitle } from "../components/ShellTitle";
 import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { labels, overview, type Overview } from "../../../halo-integrations";
 import { request } from "../api";
 export function Integrations() {
@@ -26,20 +27,30 @@ export function Integrations() {
   useEffect(() => {
     void load();
   }, []);
+  const refresh = (
+    <button className="soft" type="button" onClick={() => void load()}>
+      <RefreshCw size={16} aria-hidden="true" /> Refresh
+    </button>
+  );
   return (
     <section className="page">
       <ShellTitle eyebrow="Notifications" title={section} copy="Manage notification channels, spending limits and delivery logs."/>
       <nav className="halo-operations-tabs" aria-label="Notifications">
         {["Integrations", "Delivery history"].map(name => <button key={name} aria-pressed={section === name} onClick={() => navigate(name)}>{name}</button>)}
       </nav>
-      <div className="halo-operations-tools">
-        <span role="status">{message || (!data ? "Loading settings…" : "")}</span>
-        <button className="soft" onClick={() => void load()}>Refresh</button>
-      </div>
+      {(!data || message) && (
+        <div className="integration-heading">
+          <span role="status">{message || "Loading settings…"}</span>
+          {!data && refresh}
+        </div>
+      )}
       {data && (
         <>
           <div className="halo-operations-box" hidden={section !== "Integrations"}>
-          <h2>Provider health & usage</h2>
+          <div className="integration-heading">
+            <h2>Provider health & usage</h2>
+            {refresh}
+          </div>
           <div className="halo-operations-grid">{overview(data).map((line,i) => {
             const [name, ...detail] = line.split(" · ");
             return <article className="panel halo-operations-provider" key={i}><b>{name}</b>{detail.length > 0 && <span>{detail.join(" · ")}</span>}</article>
@@ -78,11 +89,15 @@ export function Integrations() {
           </button>
           </div>
           <section className="panel halo-operations-box" hidden={section !== "Delivery history"}>
-            <div className="halo-operations-tools"><h2>Recent deliveries</h2>
-              <select aria-label="Delivery channel" value={channel} onChange={e => filter(e.target.value)}>
-                <option value="">All channels</option>
-                {Array.from(new Set(data.history.map(h => h.channel))).map(c => <option key={c}>{c}</option>)}
-              </select>
+            <div className="integration-heading">
+              <h2>Recent deliveries</h2>
+              <div className="delivery-actions">
+                <select aria-label="Delivery channel" value={channel} onChange={e => filter(e.target.value)}>
+                  <option value="">All channels</option>
+                  {Array.from(new Set(data.history.map(h => h.channel))).map(c => <option key={c}>{c}</option>)}
+                </select>
+                {refresh}
+              </div>
             </div>
             <div className="halo-operations-scroll"><table>
               <thead><tr><th>Time</th><th>Channel</th><th>Event</th><th>Status</th><th>Outcome</th></tr></thead>

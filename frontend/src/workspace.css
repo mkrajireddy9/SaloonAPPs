@@ -119,14 +119,6 @@ html[data-halo] {
 .register-heading .register-buttons {display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 6px; border-radius: 14px; background: white}
 .register-heading .register-buttons button {flex: none}
 .workspace .register-heading button[aria-pressed=true] {background: var(--sage); color: var(--rust); border-color: transparent}
-.app.workspace::after {content:none}
-.workspace > main::after {
-  content:"© 2026 Halo Salon. All rights reserved.";
-  display:block; padding:16px 0 28px; text-align:center; font-size:12px; color:var(--muted);
-}
-@media(max-width:720px) {
-  .workspace > main::after {padding-bottom:96px}
-}
 @media (max-width: 1120px) {
   .workspace .top-actions > b, .workspace .crumb span, .workspace .crumb i {display: none}
   .workspace > .sidebar {width: 212px; padding-inline: 10px}
